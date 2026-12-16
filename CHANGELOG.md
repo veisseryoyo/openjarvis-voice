@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.1
+
+- Added a separate, reproducible wake-word benchmark with checksum-verified
+  optional model downloads and generated local fixtures. The first candidate
+  falsely triggered on near-miss phrases, so it remains disabled. No new
+  runtime capability, mic permission, Docker dependency, or cloud service.
+
 ## 0.4.0
 
 - Added a live microphone waveform during an authorized recording. The

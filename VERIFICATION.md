@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.1 file-only wake-word lab
+
+- Fetched and verified three upstream ONNX assets. Ran the benchmark on
+  CPU against 3 positive and 5 negative synthetic clips with no external
+  network. Default gate caught all positives but 3 negatives also triggered;
+  stricter caught all positives and 1 negative. See the
+  [lab notes](lab/wake-word/README.md) for thresholds and limits.
+- Ran 2 Python lab tests for PCM parsing and consecutive-hit rules, 23 Node
+  tests, and the desktop and phone-size browser voice checks. No production
+  mic, live Google or Umbrel setup was changed.
+
 ## 0.4.0 launch interaction checks
 
 - Built and ran 23 Node tests plus the two Compose configuration checks and

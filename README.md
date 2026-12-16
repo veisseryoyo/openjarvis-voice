@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.0.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.1.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -40,6 +40,11 @@ are read from Google; the local model, transcript and recordings stay on the
 home app. If notes cannot be loaded the turn pauses rather than silently
 skipping them. Retry or sign out to chat without notes. Remove a note and
 reload if you also want to clear prior chat context that could mention it.
+
+Version 0.4.1 adds an optional [offline wake-word lab](lab/wake-word/README.md).
+The tested candidate falsely triggered on similar phrases, so push-to-talk
+remains the only production mic path. There is no wake-word dependency or
+installation change for the home app.
 
 ## 1. Check the Umbrel before installing
 

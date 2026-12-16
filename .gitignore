@@ -8,3 +8,6 @@ tls/
 models/*
 
 .speech-venv/
+
+__pycache__/
+.wake-lab-venv/
