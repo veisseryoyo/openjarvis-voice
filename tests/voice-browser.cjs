@@ -112,12 +112,47 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const demoProc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(demoPort),APP_ORIGIN:demoURL,JARVIS_DEMO:'1'},stdio:['ignore','pipe','inherit']});
  try{
  await new Promise((r,j)=>{demoProc.stdout.once('data',r);demoProc.once('exit',j);});
- const b=await browser.newPage({viewport:{width:390,height:844}});b.setDefaultTimeout(10000);
+ const b=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},timezoneId:'America/New_York'});b.setDefaultTimeout(10000);const sampleOutside=[];b.on('request',r=>{if(!r.url().startsWith(demoURL+'/'))sampleOutside.push(r.url());});
  await b.goto(demoURL,{waitUntil:'domcontentloaded'});await b.getByText('Sample mode',{exact:true}).waitFor();await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
  await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();
  await b.getByText(/title: Sample science notes/).waitFor();await b.getByRole('button',{name:'Cancel',exact:true}).click();await b.getByText('Canceled. Nothing changed.').waitFor();
  await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();await b.getByRole('button',{name:'Approve',exact:true}).click();await b.getByText(/Created Sample science notes/).waitFor();
  console.log('Separate Google Docs mock: manual entry displays exact review, Cancel does nothing, Approve creates the simulated document.');
+ const calendarForm=async()=>{
+  await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
+  await b.getByRole('heading',{name:'Prepare a sample change'}).waitFor();
+  await b.getByLabel('Action',{exact:true}).selectOption('calendar_create');
+  await b.getByText('Device time zone: America/New_York',{exact:true}).waitFor();
+  await b.getByLabel('Title',{exact:true}).fill('Sample calendar handoff');
+ };
+ const time=async(start,end)=>{
+  await b.getByLabel('Starts',{exact:true}).fill(start);await b.getByLabel('Ends',{exact:true}).fill(end);
+  await b.getByRole('button',{name:'Review only'}).click();
+ };
+ const exactCalendarReview=async()=>{
+  await b.getByText('SAMPLE WORKSPACE · NO GOOGLE CHANGES',{exact:true}).waitFor();
+  await b.getByText(/Primary Google Calendar; no guests/).waitFor();const panel=b.locator('#review-details');
+  const text=await panel.innerText();assert.match(text,/start: 2026-03-08 01:30:00-05:00/);assert.match(text,/end: 2026-03-08 03:30:00-04:00/);
+  assert.match(text,/time zone: America\/New_York/);assert.match(text,/title: Sample calendar handoff/);
+ };
+ await calendarForm();await time('2026-03-08T02:15','2026-03-08T03:30');
+ await b.getByText(/Start: This local time does not exist/).waitFor();assert.equal(await b.locator('#review[open]').count(),0);
+ await time('2026-11-01T01:15','2026-11-01T03:30');
+ await b.getByText(/Start: This local time occurs twice/).waitFor();assert.equal(await b.locator('#review[open]').count(),0);
+ if(process.env.JARVIS_SCREENSHOTS)await b.screenshot({path:resolve(out,`jarvis-calendar-${desktop?'desktop':'mobile'}-repeated.png`)});
+ await time('2026-03-08T01:30','2026-03-08T03:30');await exactCalendarReview();
+ if(process.env.JARVIS_SCREENSHOTS)await b.screenshot({path:resolve(out,`jarvis-calendar-${desktop?'desktop':'mobile'}-review.png`)});
+ await b.getByRole('button',{name:'Cancel',exact:true}).click();await b.getByText('Canceled. Nothing changed.').waitFor();
+ await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Upcoming events'}).click();
+ await b.getByRole('button',{name:'Show results'}).click();
+ const rendered=b.locator('.bubble .results').last();await rendered.getByText(/Sample planning session/).waitFor();
+ assert.equal(await rendered.locator('div').count(),1);
+ await calendarForm();await time('2026-03-08T01:30','2026-03-08T03:30');await exactCalendarReview();
+ await b.getByRole('button',{name:'Approve',exact:true}).click();await b.getByText(/Created Sample calendar handoff/).waitFor();
+ await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Upcoming events'}).click();
+ await b.getByRole('button',{name:'Show results'}).click();
+ await rendered.getByText(/Sample calendar handoff/).waitFor();assert.equal(await rendered.locator('div').count(),2);assert.deepEqual(sampleOutside,[]);
+ console.log('Simulated Calendar blocks skipped and repeated times, reviews both exact offsets, cancels cleanly and adds exactly one approved event.');
  }finally{if(demoProc.exitCode===null){const exited=once(demoProc,'exit');demoProc.kill();await exited;}}
 
  }finally{await browser?.close();if(proc.exitCode===null){const exited=once(proc,'exit');proc.kill();await exited;}}

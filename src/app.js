@@ -6,6 +6,7 @@ import {startRecording} from './upstream/recording.js';
 import {makeSound,halt,toProviderClip} from './sound.js';
 import {watchMic,micTrace} from './mic-meter.js';
 import {turnMemory} from './turn-memory.js';
+import {localCalendarTime} from './calendar-time.js';
 import {deviceTimeZone} from './upstream/timezone.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message');
@@ -61,13 +62,18 @@ function refresh(){
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
 function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
-function askReview(a,target){
+function askReview(a,target,zone){
  return new Promise(resolve=>{
+  $('#review-label').textContent=cfg?.demo?'SAMPLE WORKSPACE · NO GOOGLE CHANGES':'GOOGLE WORKSPACE';
   $('#review-title').textContent=actionName(a.kind);
   const display={...a.args};
   if(target)display.name=target.name;
   if(a.kind==='drive_trash')display.effect='Move to Google Drive Trash. This is not permanent deletion.';
-  if(a.kind==='calendar_create')display.calendar='Primary Google Calendar; no guests.';
+  if(a.kind==='calendar_create'){
+   display.start=a.args.start.replace('T',' ');display.end=a.args.end.replace('T',' ');
+   if(zone)display['time zone']=zone;
+   display.calendar='Primary Google Calendar; no guests.';
+  }
   $('#review-details').textContent=Object.entries(display).map(([k,v])=>`${k}: ${v}`).join('\n\n')||'Read the list and show results here. Results are not sent to the model.';
   $('#approve').textContent=a.kind==='drive_trash'?'Move to trash':a.kind.endsWith('_list')||a.kind==='docs_read'?'Show results':'Approve';
   review.returnValue='cancel';review.addEventListener('close',()=>resolve(review.returnValue==='approve'),{once:true});review.showModal();
@@ -91,19 +97,19 @@ async function writeRequest(route,payload){
  const r=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json','X-Firebase-Token':await fb.idToken(),'X-Workspace-Token':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(55000)});
  const output=await r.json();if(!r.ok)throw Error(output.error||'Could not complete the Workspace request.');return output;
 }
-async function act(input){
+async function act(input,{zone}={}){
  const a=validateAction(input);
  if(!cfg?.demo&&!token)throw Error('Connect Google Workspace first.');
  if(!cfg.demo&&isWrite(a.kind)){
   const prepared=await writeRequest('/api/review',{action:a});
   const reviewed=validateAction(prepared.action);
-  const confirmed=await askReview(reviewed,prepared.target);
+  const confirmed=await askReview(reviewed,prepared.target,zone);
   const outcome=await writeRequest('/api/decide',{id:prepared.id,decision:confirmed?'approve':'cancel',action:reviewed});
   if(outcome.canceled){feedback('Canceled. Nothing changed.');return;}
   result(reviewed,outcome.result);return;
  }
  const access=workspace(cfg.demo?'fake-token':token,cfg.demo?demoReq:fetch);
- const r=await access.approve(a,askReview);if(!r){feedback('Canceled. Nothing changed.');return;} result(a,r);
+ const r=await access.approve(a,(reviewed,target)=>askReview(reviewed,target,zone));if(!r){feedback('Canceled. Nothing changed.');return;} result(a,r);
 }
 async function getNotes(){return cfg?.demo?[...samples]:fb&&account?fb.list():[];}
 function drawNotes(notes){const container=$('#notes');container.replaceChildren();for(const n of notes){
@@ -118,6 +124,9 @@ for(const b of document.querySelectorAll('[data-action]')) b.onclick=()=>run(()=
 for(const b of document.querySelectorAll('[data-example]')) b.onclick=()=>{msg.value=b.dataset.example;msg.focus();};
 function manualKind(){
  const kind=$('#manual-kind').value;
+ $('#manual-zone').hidden=kind!=='calendar_create';
+ $('#manual-zone').textContent=`Device time zone: ${deviceTimeZone()}`;
+ $('#manual-status').textContent='';
  for(const [id,show,required] of [['title',kind!=='docs_append',true],['id',kind==='docs_append',true],['text',['docs_append','drive_create','docs_create'].includes(kind),kind!=='docs_create'],['start',kind==='calendar_create',true],['end',kind==='calendar_create',true]]){
   $(`#manual-${id}-row`).hidden=!show;$(`#manual-${id}`).disabled=!show;$(`#manual-${id}`).required=show&&required;
  }
@@ -125,24 +134,25 @@ function manualKind(){
 $('#manual-kind').onchange=manualKind;
 $('#manual-workspace').onclick=()=>run(async()=>{
  if(!cfg.demo&&!token)throw Error('Connect Google Workspace before preparing a change.');
- $('#manual-form').reset();manualKind();$('#manual-status').textContent='';$('#settings').close();$('#manual').showModal();
+ $('#manual-heading').textContent=cfg.demo?'Prepare a sample change':'Prepare a Google change';
+ $('#manual-form').reset();manualKind();$('#settings').close();$('#manual').showModal();
 });
 $('#manual-form').onsubmit=e=>{
  e.preventDefault();run(async()=>{
   const kind=$('#manual-kind').value, title=$('#manual-title').value.trim(), id=$('#manual-id').value.trim(), text=$('#manual-text').value;
   try{
-   let args;
+   let args, zone;
    if(kind==='docs_append')args={id,text};
    else if(kind==='drive_folder')args={title};
    else if(kind==='calendar_create'){
-    const useDate=v=>{
-     const d=new Date(v);if(!Number.isFinite(d.valueOf()))throw Error('Check the start and end times.');
-     const [day,clock]=v.split('T'),local=d.getTimezoneOffset(),abs=Math.abs(local),h=n=>String(n).padStart(2,'0');
-     return `${day}T${clock}:00${local>0?'-':'+'}${h(Math.floor(abs/60))}:${h(abs%60)}`;
-    };
-    args={title,start:useDate($('#manual-start').value),end:useDate($('#manual-end').value)};
+    zone=deviceTimeZone();
+    for(const field of ['start','end']){
+     try{args={...args,[field]:localCalendarTime($(`#manual-${field}`).value)};}
+     catch(err){$(`#manual-${field}`).focus();throw Error(`${field==='start'?'Start':'End'}: ${err.message}`);}
+    }
+    args={title,...args};
    }else args={title,text};
-   const next=validateAction({kind,args});$('#manual').close();await act(next);
+   const next=validateAction({kind,args});$('#manual').close();await act(next,{zone});
   }catch(err){$('#manual-status').textContent=err.message;if(!$('#manual').open)feedback(err.message);}
  });
 };

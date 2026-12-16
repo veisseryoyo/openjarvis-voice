@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.4
+
+- Manual Calendar review guards against shifted or ambiguous wall-clock
+  times and shows the complete start and end offsets. Tested with simulated
+  Calendar only. The actual Umbrel and live account checks stay separate.
+
 ## Shipped: 0.4.3
 
 - The [dialogue lab](lab/dialogue/README.md) now measures both local model
@@ -107,6 +113,7 @@ not dates or commitments.
 | Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Idea |
 | Keyboard input should match the reference without accidental recording | Consider opt-in hold-to-talk; test that typing, focus changes and lost key-up cannot leave the mic running. Existing focused mic button works with Enter/Space. | Idea |
 | Small models may overuse the same joke or title | Test a broader joke, greeting and serious-topic set on both local models; explore a tone control without changing the synthetic voice. | Idea |
+| Calendar time may be ambiguous during a clock change or when traveling | Offer a separate event time zone and an explicit earlier/later choice, with exact offsets in review. Verify both sequences on real devices before enabling. | Current app uses the device zone and blocks skipped/repeated times |
 | A few browser layouts do not cover native mobile behavior | Check voice, audio interruptions, keyboard reflow, scrolling and large text on the actual Android/iOS browser. | Idea |
 
 ## Before each release

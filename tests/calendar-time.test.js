@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {localCalendarTime} from '../src/calendar-time.js';
+function inZone(zone,fn){
+ const previous=process.env.TZ;
+ process.env.TZ=zone;
+ try{fn();}finally{if(previous===undefined)delete process.env.TZ;else process.env.TZ=previous;}
+}
+test('valid calendar times retain the chosen device date and UTC offset',()=>{
+ inZone('Asia/Kathmandu',()=>assert.equal(localCalendarTime('2026-12-17T11:00'),'2026-12-17T11:00:00+05:45'));
+ inZone('UTC',()=>assert.equal(localCalendarTime('2026-12-17T00:00'),'2026-12-17T00:00:00+00:00'));
+ inZone('America/New_York',()=>{
+  assert.equal(localCalendarTime('2026-03-08T01:30'),'2026-03-08T01:30:00-05:00');
+  assert.equal(localCalendarTime('2026-03-08T03:30'),'2026-03-08T03:30:00-04:00');
+ });
+});
+test('rejects invalid dates, spring gaps, fall overlaps, and half-hour transitions',()=>{
+ inZone('America/New_York',()=>{
+  for(const key of ['', '2026-02-29T10:00','2026-04-31T00:00','2026-04-01T24:00','2026-04-01T12:00Z'])assert.throws(()=>localCalendarTime(key),/valid date/);
+  assert.throws(()=>localCalendarTime('2026-03-08T02:15'),/does not exist/);
+  assert.throws(()=>localCalendarTime('2026-11-01T01:15'),/occurs twice/);
+ });
+ inZone('Australia/Lord_Howe',()=>{
+  assert.throws(()=>localCalendarTime('2026-04-05T01:45'),/occurs twice/);
+  assert.throws(()=>localCalendarTime('2026-10-04T02:15'),/does not exist/);
+ });
+});

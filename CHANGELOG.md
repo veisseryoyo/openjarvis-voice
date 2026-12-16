@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.4
+
+- The manual Calendar form shows the device time zone and the exact UTC
+  offset of each reviewed time. Skipped and repeated local times are
+  blocked rather than silently shifted or chosen. Sample reviews are
+  labeled as making no Google changes. No new account scope.
+
 ## 0.4.3
 
 - Added a file-only dialogue benchmark for both supported local model sizes.

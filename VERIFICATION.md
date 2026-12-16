@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.4 calendar time review
+
+- Unit checks cover date validation, UTC and a quarter-hour offset, spring
+  gaps, autumn overlaps and a half-hour transition. Sample Calendar in
+  Chromium checks unambiguous review, no write on Cancel, and exactly one
+  mock event on approval. Reviewed the sample-only label and verified the
+  browser made no Google or other external requests.
+- Built, ran 25 Node tests, 2 wake-lab tests, and both desktop and phone-size
+  Chromium local voice checks. Checked actual sample review and validation
+  screens. No physical phone, real Google account or Umbrel tested.
+
 ## 0.4.3 dialogue lab
 
 - Ran both local Qwen3 Q4_K_M models through nine seeded text cases with
