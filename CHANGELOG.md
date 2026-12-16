@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.5
+
+- Added a read-only Linux host preflight for first installation. It checks
+  current TCP listeners, Docker Compose availability, available RAM and
+  checkout disk space. The README now separates first install and Git
+  upgrade/rollback, and protects existing environment files.
+
 ## 0.4.4
 
 - The manual Calendar form shows the device time zone and the exact UTC

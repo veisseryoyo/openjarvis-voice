@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Intended for a first install on the Linux host. No daemon operations or writes.
+set -u
+export LC_ALL=C
+if (( $# > 1 )) || [[ ${1:-} == '--help' ]]; then
+ printf 'Usage: bash scripts/preflight.sh [http-port]\nDefault app port: 8196. The Ollama port is fixed at 11435.\n'
+ [[ $# == 1 && ${1:-} == '--help' ]]; exit $?
+fi
+port=${1-8196}
+if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port < 1024 || port > 65535 || port == 11435 )); then
+ printf 'Choose an app port from 1024 to 65535, other than 11435.\n' >&2
+ exit 2
+fi
+failed=0
+if [[ $(uname -s) != Linux ]]; then printf 'Run this check on the Linux host that will run Jarvis.\n' >&2; exit 2; fi
+if compose_version=$(docker compose version --short 2>&1) && [[ -n $compose_version ]]; then
+ printf 'Compose: Docker Compose command is available (daemon not checked).\n'
+else
+ printf 'Check needed: Docker Compose is unavailable from this shell.\n'
+ failed=1
+fi
+for target in "$port" 11435; do
+ if sockets=$(ss -H -ltn "sport = :$target" 2>&1); then
+  if [[ -n $sockets ]]; then
+   printf 'Blocked: TCP %s already has a listener. Do not stop or replace it.\n' "$target"
+   failed=1
+  else
+   printf 'TCP %s: no listener observed right now.\n' "$target"
+  fi
+ else
+  printf 'Check needed: could not verify TCP %s. Install or use the host ss command and retry.\n' "$target"
+  failed=1
+ fi
+done
+ram=$(awk '$1=="MemAvailable:" {print $2; exit}' /proc/meminfo)
+if [[ $ram =~ ^[0-9]+$ ]]; then
+ awk -v kib="$ram" 'BEGIN {printf "RAM: %.1f GiB available now.\n", kib/1048576}'
+ if (( ram < 4*1024*1024 )); then
+  printf 'Caution: below the 4 GiB available-RAM starting point for the 1.7B model. Do not stop other Umbrel apps to make room.\n'
+ fi
+else
+ printf 'Check needed: available RAM could not be read. Use free -h on the host.\n'
+ failed=1
+fi
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+disk=''
+if [[ -n $root ]] && usage=$(df -Pk -- "$root"); then disk=$(awk 'NR==2 {print $4}' <<< "$usage"); fi
+if [[ $disk =~ ^[0-9]+$ ]]; then
+ awk -v kib="$disk" 'BEGIN {printf "Disk: %.1f GiB available on the checkout filesystem.\n", kib/1048576}'
+ if (( disk < 6*1024*1024 )); then
+  printf 'Caution: below 6 GiB free on the checkout filesystem. Make room before downloading models.\n'
+ fi
+ printf 'Check Docker data storage separately if it is on a different filesystem.\n'
+else
+ printf 'Check needed: could not measure free space on the checkout filesystem.\n'
+ failed=1
+fi
+if (( failed )); then
+ printf 'Preflight has unresolved checks; nothing was started or changed.\n'
+ exit 1
+fi
+printf 'Read-only preflight finished. This is not an install or a complete resource check.\n'

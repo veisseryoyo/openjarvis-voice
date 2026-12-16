@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.5 host preflight
+
+- On an isolated Linux host, checked free and occupied TCP ports with a real
+  loopback listener, alternate app port, bad input, and a simulated socket
+  inspection failure. The Compose availability check used a test command;
+  the preflight also reported missing Compose on the test host correctly.
+- Built, ran 25 Node tests and both wake-lab tests, validated both Compose
+  profiles with the Compose binary, and ran the isolated HTTPS LAN smoke
+  test. No actual Umbrel installation, upgrade or rollback was performed.
+
 ## 0.4.4 calendar time review
 
 - Unit checks cover date validation, UTC and a quarter-hour offset, spring

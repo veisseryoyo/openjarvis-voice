@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.5
+
+- Added a read-only host preflight and documented how to keep local settings
+  during a Git update or rollback. The real host still needs to run its own
+  preflight and voice test; the test machine does not represent its resources.
+
 ## Shipped: 0.4.4
 
 - Manual Calendar review guards against shifted or ambiguous wall-clock

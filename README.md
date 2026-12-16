@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.4.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.5.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -87,7 +87,20 @@ ss -ltn | grep -E ':(8196|11435)[[:space:]]' || true
 Download this repo's ZIP while signed into GitHub, then copy/unpack it on the
 Umbrel using your approved local access. Or clone the private repo there with
 your own GitHub login. Never paste credentials into any shared message or file.
-From the source directory:
+From the source directory on the Umbrel, before downloading or starting:
+
+```sh
+bash scripts/preflight.sh
+```
+
+The check reads current RAM, checkout disk space, Docker Compose availability
+and TCP listeners on ports 8196 and 11435. It does not start Docker, inspect
+your accounts or make changes. If using a different app port, pass it as the
+only argument. Resolve blocked or unverified checks, and check Docker's disk
+space separately if it uses a different filesystem. The preflight is for a
+first install; a running Jarvis will naturally occupy these ports.
+
+Then download speech files:
 
 ```sh
 ./speech/download-models.sh
@@ -102,7 +115,7 @@ passwords, certificate keys, or account data bundled with the repo.
 The app listens only on the Umbrel itself. On the Umbrel:
 
 ```sh
-cp .env.example .env
+test -e .env || cp .env.example .env
 chmod 600 .env
 docker compose -f compose.yaml up -d --build
 docker compose -f compose.yaml exec ollama ollama pull qwen3:1.7b
@@ -130,7 +143,8 @@ to set up a trusted local certificate. Do not dismiss certificate warnings.
 Do **not** forward router ports, start a tunnel, or expose Jarvis or Ollama to
 the internet. The browser requires a [secure microphone origin](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 
-1. Copy `.env.lan.example` to `.env.lan`; set its permissions to `600`.
+1. If `.env.lan` does not exist yet, copy `.env.lan.example` to it. Keep an
+   existing file and set its permissions to `600`.
 2. Edit `HOST` to the Umbrel's actual private IPv4 address, `LAN_CIDR` to your
    trusted subnet, `PORT` to an unused port, and `APP_ORIGIN` to the exact HTTPS
    URL origin (including the port). Choose a new `LAN_USER` and a unique
@@ -180,6 +194,23 @@ Testing reports are in [VERIFICATION.md](VERIFICATION.md). The 1.7B model can
 hold a short English conversation, but it makes mistakes and may describe an
 action it cannot take. The app allows **no** model-generated Workspace writes.
 Never treat a chat sentence as a receipt.
+
+## Updating or rolling back a Git checkout
+
+Use the same project directory and Compose profile. Before updating, record
+`git rev-parse HEAD` and verify `git status --short` shows no source edits you
+need to keep. Leave `.env` or `.env.lan`, `models/`, and `tls/` in place; do not
+replace them with examples. From your tracked `main` branch, use
+`git pull --ff-only`, then rerun `docker compose -f <profile> up -d --build`
+with the profile filename you used to install. Repeat the real-reply check.
+
+If the update fails, stop this profile with `docker compose -f <profile> down`
+(without `-v`), check out the exact earlier revision you recorded with
+`git switch --detach <previous-commit>`, and start the same profile again.
+Confirm it works before relying on it. Return to `main` before trying a later
+update. Do not remove volumes or replace working credentials to roll back.
+This section assumes a Git checkout; don't unpack an update over your
+configured source directory when using ZIP downloads.
 
 ## Optional: Firebase memory and Google Workspace
 
