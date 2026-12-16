@@ -16,7 +16,7 @@ function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
 const canRecord=()=>ready()&&cfg.localSpeechAvailable;
 const stateNames={permission:'MIC PERMISSION',recording:'LISTENING',working:'PROCESSING',speaking:'SPEAKING'};
-const describe={idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Jarvis is speaking.',permission:'Waiting for microphone permission…'};
+const describe={idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
 function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||describe[next];refresh();}
 const feedback=s=>$('#status').textContent=s;
 function elt(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
@@ -50,7 +50,7 @@ function refresh(){
  for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send'))el.disabled=busy||state==='recording'||state==='permission';
  $('#send').disabled ||= !ready();
  $('#mic').disabled=!canRecord()||busy||state==='permission';
- $('#mic').setAttribute('aria-label',state==='recording'?'Stop recording and send':'Start recording');
+ $('#mic').setAttribute('aria-label',state==='recording'?'Stop recording and send':state==='speaking'?'Interrupt and start recording':'Start recording');
  $('#cancel-voice').hidden=state!=='recording';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
  $('#stop-play').hidden=!player||state!=='speaking';
@@ -60,7 +60,7 @@ function refresh(){
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];player=null;playbackBlocked=false;modelWorked=false;speechWorked=false;modelIssue=false;halt();setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 function askReview(a,target){
  return new Promise(resolve=>{
   $('#review-title').textContent=actionName(a.kind);
@@ -161,16 +161,24 @@ function showPlan(p){
  const button=elt('button','Review action');node.append(button);
  button.onclick=()=>run(async()=>{button.disabled=true;try{await act(a);}finally{button.remove();}});
 }
+function clearPlayback(){player=null;playbackBlocked=false;halt();}
 async function playReply(){
- if(!player)return;
- try{player.currentTime=0;await player.play();playbackBlocked=false;setState('speaking');}
- catch(err){
+ const current=player;if(!current)return;
+ if(document.hidden){playbackBlocked=true;setState('idle','Audio is ready. Tap Play audio when you are ready to listen.');return;}
+ try{
+  current.currentTime=0;await current.play();
+  if(current!==player)return;
+  if(document.hidden){current.pause();playbackBlocked=true;setState('idle','Audio is ready. Tap Play audio when you are ready to listen.');return;}
+  playbackBlocked=false;setState('speaking');
+ }catch(err){
+  if(current!==player)return;
   playbackBlocked=err?.name==='NotAllowedError';
+  if(!playbackBlocked)clearPlayback();
   setState('idle',playbackBlocked?'Browser blocked autoplay. Tap Play audio to hear this reply.':'Audio could not play. The reply is in the transcript.');
  }
 }
 $('#play').onclick=()=>{void playReply();};
-function stopPlayback(){player?.pause();setState('idle');}
+function stopPlayback(){clearPlayback();setState('idle');}
 $('#stop-play').onclick=stopPlayback;
 async function converse({clip,message}){
  if(!ready())throw Error('Open Connections to check the local voice service.');
@@ -187,7 +195,8 @@ async function converse({clip,message}){
  setState('working','Preparing the spoken reply…');
  try{
   const speech=await voiceRequest('/api/speak',{id:p.speechId});
-  player=makeSound(await speech.blob(),()=>{if(!document.hidden)setState('idle');});speechWorked=true;
+  const audio=makeSound(await speech.blob(),()=>{if(player===audio){clearPlayback();setState('idle');}});
+  player=audio;speechWorked=true;
   await playReply();
  }catch(e){setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
 }
@@ -212,7 +221,7 @@ $('#cancel-voice').onclick=discardCapture;
 $('#mic').onclick=async()=>{
  if(!canRecord())return;
  if(recorder){await finishRecording();return;}
- if(player){player=null;playbackBlocked=false;halt();}
+ if(player)clearPlayback();
  const epoch=++captureEpoch;pendingCapture=new AbortController();
  setState('permission');feedback('');
  try{
@@ -243,11 +252,13 @@ $('#retry-voice').onclick=()=>void run(async()=>{
 });
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  const message=msg.value.trim();if(!message||!ready())return;
- if(player){player=null;playbackBlocked=false;halt();}
+ if(player)clearPlayback();
  msg.value='';setState('working');try{await converse({message});}catch(err){if(err.savedMemoryUnavailable&&!msg.value)msg.value=message;setState('idle');throw err;}
 });};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)discardCapture();});
-window.addEventListener('pagehide',()=>{discardCapture();if(state==='speaking')stopPlayback();halt();});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){discardCapture();if(state==='speaking')stopPlayback();}
+});
+window.addEventListener('pagehide',()=>{discardCapture();if(state==='speaking')stopPlayback();else clearPlayback();});
 try{
  cfg=await (await fetch('/config.json')).json();
  if(cfg.demo) demoReq=sampleWorkspace();

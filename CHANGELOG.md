@@ -1,5 +1,13 @@
 # Changes
 
+## 0.4.2
+
+- Interrupt playback by tapping the core; current audio stops and is released
+  before the app asks for the mic. The speaking cue describes the action.
+- Moving the tab into the background stops active playback. A newly prepared
+  reply waits for a tap if the tab is hidden. Stale playback events cannot
+  replace the current voice state. No full-duplex or background capture.
+
 ## 0.4.1
 
 - Added a separate, reproducible wake-word benchmark with checksum-verified

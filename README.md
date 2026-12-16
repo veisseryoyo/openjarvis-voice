@@ -11,15 +11,18 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.1.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.2.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
 Tap the blue core to start recording. It turns amber with a stop square while
 recording. The amber waveform reflects the active mic signal when the browser
 can analyze it. Tap again to send, or choose **Discard recording**. Escape
-discards a recording or stops spoken playback. Switching away while recording
-discards it. The app does not listen for a wake phrase. The transcript
+discards a recording or stops spoken playback. Tap the core while Jarvis
+is speaking to interrupt the reply and start your next recording. Switching
+away discards an unsent recording or stops active playback. A reply that
+becomes ready in the background waits for Play audio. The app does not listen
+for a wake phrase or while it speaks. The transcript
 and composer sit below the core. STANDING BY means the mic and local model
 are available; it does not mean the mic is listening or that a turn has run.
 The small status line shows what ran; expand it for details. If local speech
@@ -158,7 +161,8 @@ docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
 2. Tap the mic, say “Hello Jarvis, what can we work on today?”, then tap it to
    stop. Confirm that the transcript is accurate and a new reply shows up.
    The app displays `Local model: replied this session` only after a real
-   model turn. If the browser blocks auto-play, tap **Play audio**. That control is hidden otherwise.
+   model turn. If the browser blocks auto-play, tap **Play audio**. It also appears if audio finishes preparing while the
+   tab is in the background.
 3. Try a chat follow-up. Then try “Move my example file to trash.” Voice chat
    refuses to perform a change, and no Google write should be sent.
 4. Check `free -h` and `docker stats --no-stream` while using it. If the server

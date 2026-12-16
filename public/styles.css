@@ -20,3 +20,5 @@ button,textarea,input,select{font:inherit}button{min-height:44px;padding:.48rem 
 
 #mic-trace{display:block;width:min(220px,70%);height:27px;margin:1px auto;color:var(--hot);filter:drop-shadow(0 0 4px #ffae688f)}#mic-trace path{stroke:currentColor;stroke-linecap:round;stroke-width:2.5;fill:none}
 @media(prefers-reduced-motion:reduce){#mic-trace{visibility:hidden}}
+
+.reactor[data-state=speaking] button:not(:disabled){box-shadow:0 0 22px var(--signal),0 0 55px 12px #39caff87,inset 0 0 19px #57dcff}

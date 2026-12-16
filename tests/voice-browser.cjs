@@ -23,10 +23,12 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1});page.setDefaultTimeout(60000);
  async function checkLayout(){const result=await page.evaluate(()=>{const hero=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {stacked:chat.top>=hero.bottom,centered:Math.abs(mic.left+mic.width/2-window.innerWidth/2)<2,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.ok(result.stacked&&result.centered&&result.viewportFits);assert.ok(result.micSize>=44);}
  await page.addInitScript(()=>{
-  window.testMicTracks=[];window.holdMicPermission=false;
+  window.testMicTracks=[];window.testVoiceElements=new Set();window.audioPlayingAtCapture=[];window.holdMicPermission=false;
+  const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.testVoiceElements.add(this);return play.apply(this,arguments);};
   const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getUserMedia=async(...args)=>{
    if(window.holdMicPermission)await new Promise(r=>{window.unholdMicPermission=r});
+   window.audioPlayingAtCapture.push([...window.testVoiceElements].some(a=>!a.paused));
    const stream=await capture(...args);window.testMicTracks.push(...stream.getAudioTracks());return stream;
   };
  });
@@ -47,7 +49,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();await page.getByText('LISTENING',{exact:true}).waitFor();assert.ok(await page.locator('#mic .stop-icon').isVisible());
  const captureStarted=Date.now();await page.waitForFunction(()=>{const values=[...(document.querySelector('#mic-trace path')?.getAttribute('d')||'').matchAll(/v([\d.]+)/g)].map(m=>Number(m[1]));return values.some(x=>x>2.4);});
  assert.ok(await page.locator('#mic-trace').isVisible());
- if(desktop)await page.screenshot({path:resolve(out,'jarvis-launch-listening.png'),fullPage:true});
+ if(desktop)await page.screenshot({path:resolve(out,'jarvis-interrupt-listening.png'),fullPage:true});
  await page.waitForTimeout(Math.max(0,4400-(Date.now()-captureStarted)));
  const modelResponse=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
  const wavWait=page.waitForResponse(r=>r.url().endsWith('/api/speak'));
@@ -67,13 +69,36 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const styleHTTP=await styleResponse;assert.deepEqual(styleHTTP.request().postDataJSON().memory,[]);const style=await styleHTTP.json();console.log('Real local banter:',style.reply);assert.equal(style.modelReplied,true);assert.equal(style.action,null);assert.match(style.reply,/\bsir\b/i);assert.doesNotMatch(style.reply,/^just kidding[,.!?\s]+sir[.!?]?$/i);
  await page.getByText(style.reply,{exact:true}).waitFor();
  await page.getByText('Browser blocked autoplay. Tap Play audio to hear this reply.',{exact:true}).waitFor();await play.click();
- await page.getByText('SPEAKING',{exact:true}).waitFor();await page.getByRole('button',{name:'Stop playback',exact:true}).click();
+ await page.getByText('SPEAKING',{exact:true}).waitFor();
+ assert.ok(await page.evaluate(()=>[...window.testVoiceElements].some(a=>!a.paused)));
+ if(desktop)await page.screenshot({path:resolve(out,'jarvis-interrupt-speaking.png'),fullPage:true});
+ await page.getByRole('button',{name:'Interrupt and start recording',exact:true}).click();
+ await page.getByText('LISTENING',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.audioPlayingAtCapture.at(-1)),false);
+ assert.ok(await page.evaluate(()=>[...window.testVoiceElements].every(a=>a.paused)));
+ await page.getByRole('button',{name:'Discard recording'}).click();
+ await page.getByText('Recording discarded. Nothing was sent.').waitFor();
  await page.getByText('STANDING BY',{exact:true}).waitFor();assert.equal(await play.count(),0);
- await page.screenshot({path:resolve(out,`jarvis-launch-${desktop?'desktop':'mobile'}.png`),fullPage:true});
- if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout();await page.waitForFunction(()=>{const el=document.querySelector('#thread');return el.scrollHeight-el.scrollTop-el.clientHeight<2});await page.screenshot({path:resolve(out,'jarvis-launch-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
+ await page.screenshot({path:resolve(out,`jarvis-interrupt-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout();await page.waitForFunction(()=>{const el=document.querySelector('#thread');return el.scrollHeight-el.scrollTop-el.clientHeight<2});await page.screenshot({path:resolve(out,'jarvis-interrupt-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.orbit-spin').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.getByRole('textbox',{name:'Type a message'}).fill('Move my example file named notes.txt to trash.');await page.getByRole('button',{name:'Send',exact:true}).click();
  await page.getByText(/This voice mode is chat only/).waitFor();assert.deepEqual(writes,[]);
+ await page.getByText('SPEAKING',{exact:true}).waitFor();
+ await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});
+ await page.getByText('STANDING BY',{exact:true}).waitFor();
+ assert.ok(await page.evaluate(()=>[...window.testVoiceElements].every(a=>a.paused)));
+ const background=await browser.newPage();background.setDefaultTimeout(10000);
+ await background.addInitScript(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}));
+ await background.goto(origin);await background.getByText('STANDING BY',{exact:true}).waitFor();
+ await background.getByRole('textbox',{name:'Type a message'}).fill('Remind me tomorrow');
+ await background.getByRole('button',{name:'Send',exact:true}).click();
+ await background.getByText('Audio is ready. Tap Play audio when you are ready to listen.',{exact:true}).waitFor();
+ assert.equal(await background.getByText('SPEAKING',{exact:true}).count(),0);
+ await background.evaluate(()=>{delete document.hidden;});
+ await background.getByRole('button',{name:'Play audio',exact:true}).click();
+ await background.getByText('SPEAKING',{exact:true}).waitFor();await background.close();
+ console.log('Verified interrupt core stops audio before mic access, and hiding tab stops active playback.');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  console.log('Verified real browser capture, CPU Whisper, local Ollama model reply, CPU Piper WAV, playback, and chat-only action block. No Google or external network requests.');
  const recovery=await browser.newPage();recovery.setDefaultTimeout(10000);

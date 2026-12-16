@@ -1,5 +1,18 @@
 # Local Voice Edition verification
 
+## 0.4.2 interrupt-and-talk
+
+- Real local voice checks in desktop and phone-size Chromium: tested that a
+  tap on the core stops real Piper audio before any mic track is requested,
+  that entering the background cancels active playback, and that a reply
+  prepared while hidden stays silent until the user chooses Play audio.
+  The hidden-page tests use simulated visibility changes.
+- Verified foreground playback, the existing browser block recovery,
+  recording cancellation, local setup recheck and chat-only action boundaries.
+  Built, ran 23 Node tests and the two isolated wake-lab unit tests, and
+  inspected the actual speaking and idle screens. No actual Umbrel, physical
+  phone microphone or live Google account was tested.
+
 ## 0.4.1 file-only wake-word lab
 
 - Fetched and verified three upstream ONNX assets. Ran the benchmark on

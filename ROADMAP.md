@@ -4,6 +4,12 @@ This roadmap tracks the work, not release dates. “Verified” means the named
 check actually ran. A passed test here is not proof that the same thing is
 running on a specific Umbrel or connected to a real Google account.
 
+## Shipped: 0.4.2
+
+- Tap the core to interrupt and speak in the next turn; microphone access
+  happens after playback stops. The browser will not start playback in a
+  hidden tab. No open mic during speech, no wake-word activation.
+
 ## Shipped: 0.4.1
 
 - [Offline wake-word lab](lab/wake-word/README.md) tests the candidate against
@@ -88,7 +94,7 @@ not dates or commitments.
 | Slow startup feels like a hang | Distinguish transcription, local model warm-up and synthesis using real pipeline stages; verify no stage is shown early. | Idea |
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Idea |
 | The device cannot wake hands-free without changing its privacy model | Evaluate Home Assistant's [wake-word architecture](https://www.home-assistant.io/voice_control/about_wake_word/) and the [Linux voice satellite](https://github.com/OHF-Voice/linux-voice-assistant/). Only an opt-in prototype: visible mic indicator, physical mute, false-wake testing with household consent, no hot mic on the browser. | Offline lab shipped; near-miss gate failed; compare another candidate before a pilot |
-| Speaking over Jarvis would be more natural than pressing stop | Compare non-overlapping tap/Escape interruption with true audio barge-in, echo cancellation and streaming per [Gemini Live controls](https://support.google.com/gemini/answer/15274899?hl=en-gb) and [ChatGPT Voice](https://help.openai.com/en/articles/20001274-chatgpt-voice). Test feedback and delayed replies without keeping the microphone active. | Tap/Escape shipped; full duplex deferred |
+| Speaking over Jarvis would be more natural than pressing stop | Compare non-overlapping tap/Escape interruption with true audio barge-in, echo cancellation and streaming per [Gemini Live controls](https://support.google.com/gemini/answer/15274899?hl=en-gb) and [ChatGPT Voice](https://help.openai.com/en/articles/20001274-chatgpt-voice). Test feedback and delayed replies without keeping the microphone active. | Tap/Escape and playback/mic handoff tested; full duplex deferred |
 | Voice latency on this Umbrel is unknown | Profile transcription, model and synthesis separately on target hardware. Follow [OpenJarvis efficiency evaluation](https://scalingintelligence.stanford.edu/blogs/openjarvis/) and measure cold/warm turns before any model prewarming. | Browser baseline measured; NAS pending |
 | Screen and smart-home tools could make chat more useful | Design one read-only capability at a time and separate confirmations for any writes. Require the correct account, narrow scopes and a tested disconnect. Do not copy autonomous agent permissions. | Deferred until install and explicit permissions |
 | Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Idea |
