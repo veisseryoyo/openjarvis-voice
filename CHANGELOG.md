@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.3
+
+- Added a file-only dialogue benchmark for both supported local model sizes.
+  It records checks and response times for format, context, notes, tone and
+  the chat-only boundary. No production prompt or model setting changed.
+
 ## 0.4.2
 
 - Interrupt playback by tapping the core; current audio stops and is released

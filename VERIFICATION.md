@@ -1,5 +1,17 @@
 # Local Voice Edition verification
 
+## 0.4.3 dialogue lab
+
+- Ran both local Qwen3 Q4_K_M models through nine seeded text cases with
+  Ollama 0.40.22 on isolated loopback. Each passed 7 of 9, with different
+  failures. The code-level chat-only request passed for both; the lab does
+  not prove overall accuracy or safety. See [the lab notes](lab/dialogue/README.md).
+- Tested two prompt changes without committing either. No product prompt,
+  microphone, data handling, permission or provider setting changed.
+- Built the exact version and ran 23 Node tests, 2 wake-lab tests and both
+  desktop and phone-size local voice checks with Qwen3 0.6B. No physical
+  phone, live Google account or actual Umbrel setup was tested.
+
 ## 0.4.2 interrupt-and-talk
 
 - Real local voice checks in desktop and phone-size Chromium: tested that a

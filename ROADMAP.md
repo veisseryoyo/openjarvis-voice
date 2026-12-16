@@ -1,5 +1,12 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.3
+
+- The [dialogue lab](lab/dialogue/README.md) now measures both local model
+  sizes on the same synthetic cases. Two prompt experiments did not justify
+  changing production. Next compare more phrasings and seeds, and test cold
+  and warm turns on the actual Umbrel.
+
 This roadmap tracks the work, not release dates. “Verified” means the named
 check actually ran. A passed test here is not proof that the same thing is
 running on a specific Umbrel or connected to a real Google account.
@@ -92,7 +99,7 @@ not dates or commitments.
 | First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Idea |
 | Mic permission denied or revoked | Offer platform-specific recovery instructions after a real browser rejection; test denied, revoked, and granted states. | Idea |
 | Slow startup feels like a hang | Distinguish transcription, local model warm-up and synthesis using real pipeline stages; verify no stage is shown early. | Idea |
-| Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Idea |
+| Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Seeded baseline shipped; target-hardware results pending |
 | The device cannot wake hands-free without changing its privacy model | Evaluate Home Assistant's [wake-word architecture](https://www.home-assistant.io/voice_control/about_wake_word/) and the [Linux voice satellite](https://github.com/OHF-Voice/linux-voice-assistant/). Only an opt-in prototype: visible mic indicator, physical mute, false-wake testing with household consent, no hot mic on the browser. | Offline lab shipped; near-miss gate failed; compare another candidate before a pilot |
 | Speaking over Jarvis would be more natural than pressing stop | Compare non-overlapping tap/Escape interruption with true audio barge-in, echo cancellation and streaming per [Gemini Live controls](https://support.google.com/gemini/answer/15274899?hl=en-gb) and [ChatGPT Voice](https://help.openai.com/en/articles/20001274-chatgpt-voice). Test feedback and delayed replies without keeping the microphone active. | Tap/Escape and playback/mic handoff tested; full duplex deferred |
 | Voice latency on this Umbrel is unknown | Profile transcription, model and synthesis separately on target hardware. Follow [OpenJarvis efficiency evaluation](https://scalingintelligence.stanford.edu/blogs/openjarvis/) and measure cold/warm turns before any model prewarming. | Browser baseline measured; NAS pending |

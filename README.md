@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.2.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.3.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -171,6 +171,10 @@ docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
    To try the smaller model, set `LOCAL_LLM_MODEL=qwen3:0.6b` in the selected
    env file, start it again, and run `ollama pull qwen3:0.6b` through that
    profile's `exec ollama` command. Reload the screen after the pull.
+
+The [local dialogue lab](lab/dialogue/README.md) compares the two model sizes
+on the same English prompts. It uses synthetic examples only and does not
+change the running assistant.
 
 Testing reports are in [VERIFICATION.md](VERIFICATION.md). The 1.7B model can
 hold a short English conversation, but it makes mistakes and may describe an
