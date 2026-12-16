@@ -1,5 +1,19 @@
 # Local Voice Edition verification
 
+## 0.3.3 focused screen and automatic notes
+
+- Ran the real Chromium local voice pipeline at desktop and phone sizes.
+  Checked default autoplay with real Piper WAV, then simulated a browser
+  `NotAllowedError` to verify the one-tap recovery with real audio. Verified
+  that Play audio is absent again after playback, Connections is hidden in
+  the unconfigured app and available in sample mode, and the compact status
+  expands to its separate truthful readouts.
+- Unit-tested automatic signed-in note reads per turn, size caps and
+  error reporting with a simulated note source. Browser checked signed-out
+  chat sends no notes. No live Google sign-in, Firestore read or Umbrel test.
+- Built the release, ran 22 Node tests, both Compose config checks and the
+  isolated LAN smoke. Inspected actual desktop, phone-size and 320px captures.
+
 ## 0.3.2 centered core and butler tone
 
 - Desktop (1440px) and phone-size (390px) Chromium recorded a test WAV,

@@ -23,27 +23,30 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1});page.setDefaultTimeout(60000);
  async function checkLayout(){const result=await page.evaluate(()=>{const hero=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {stacked:chat.top>=hero.bottom,centered:Math.abs(mic.left+mic.width/2-window.innerWidth/2)<2,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.ok(result.stacked&&result.centered&&result.viewportFits);assert.ok(result.micSize>=44);}
  const outside=[], errors=[], writes=[];page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'+origin))outside.push(r.url());if(r.url().endsWith('/api/review')||r.url().endsWith('/api/decide'))writes.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await checkLayout();await page.getByText('STANDING BY',{exact:true}).waitFor();await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
+ await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
  await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();await page.getByText('LISTENING',{exact:true}).waitFor();assert.ok(await page.locator('#mic .stop-icon').isVisible());await page.waitForTimeout(4400);
  const modelResponse=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
  const wavWait=page.waitForResponse(r=>r.url().endsWith('/api/speak'));
  wavWait.catch(()=>{});
  await page.getByRole('button',{name:'Stop recording and send'}).click();
  const result=await (await modelResponse).json();console.log('First turn:',JSON.stringify(result));assert.equal(result.modelReplied,true);assert.match(result.transcript,/what can we work on today/i);assert.equal(result.action,null);
- await page.getByText('Local model: replied this session',{exact:true}).waitFor();await page.getByText(result.reply,{exact:true}).waitFor();
+ await page.getByText('Speech & model local',{exact:true}).waitFor();await page.getByText(result.reply,{exact:true}).waitFor();
  const wave=await (await wavWait).body();assert.equal(wave.toString('ascii',0,4),'RIFF');assert.ok(wave.length>20000);writeFileSync(resolve(out,'actual-local-piper-reply.wav'),wave);
- const play=page.getByRole('button',{name:'Play reply',exact:true}), stop=page.getByRole('button',{name:'Stop playback',exact:true});
- if(!await stop.isVisible()){await play.waitFor();await play.click();await stop.waitFor();}
- await page.getByText('Speech: ran locally',{exact:true}).waitFor();
+ const play=page.getByRole('button',{name:'Play audio',exact:true}), stop=page.getByRole('button',{name:'Stop playback',exact:true});
+ await stop.waitFor();assert.equal(await play.count(),0);
+ await page.locator('.readouts summary').click();await page.getByText('Speech: ran locally',{exact:true}).waitFor();await page.getByText('Local model: replied this session',{exact:true}).waitFor();await page.locator('.readouts summary').click();
  await page.getByRole('button',{name:'Stop playback',exact:true}).click();
+ assert.equal(await play.count(),0);
+ await page.evaluate(()=>{const original=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){HTMLMediaElement.prototype.play=original;return Promise.reject(new DOMException('Test autoplay rejection','NotAllowedError'));};});
  const styleResponse=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
  await page.getByRole('textbox',{name:'Type a message'}).fill('just kidding');await page.getByRole('button',{name:'Send',exact:true}).click();
- const style=await (await styleResponse).json();console.log('Real local banter:',style.reply);assert.equal(style.modelReplied,true);assert.equal(style.action,null);assert.match(style.reply,/\bsir\b/i);assert.doesNotMatch(style.reply,/^just kidding[,.!?\s]+sir[.!?]?$/i);
+ const styleHTTP=await styleResponse;assert.deepEqual(styleHTTP.request().postDataJSON().memory,[]);const style=await styleHTTP.json();console.log('Real local banter:',style.reply);assert.equal(style.modelReplied,true);assert.equal(style.action,null);assert.match(style.reply,/\bsir\b/i);assert.doesNotMatch(style.reply,/^just kidding[,.!?\s]+sir[.!?]?$/i);
  await page.getByText(style.reply,{exact:true}).waitFor();
+ await page.getByText('Browser blocked autoplay. Tap Play audio to hear this reply.',{exact:true}).waitFor();await play.click();
  await page.getByText('SPEAKING',{exact:true}).waitFor();await page.getByRole('button',{name:'Stop playback',exact:true}).click();
- await page.getByText('STANDING BY',{exact:true}).waitFor();
- await page.screenshot({path:resolve(out,`jarvis-core-${desktop?'desktop':'mobile'}.png`),fullPage:true});
- if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout();await page.waitForFunction(()=>{const el=document.querySelector('#thread');return el.scrollHeight-el.scrollTop-el.clientHeight<2});await page.screenshot({path:resolve(out,'jarvis-core-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
+ await page.getByText('STANDING BY',{exact:true}).waitFor();assert.equal(await play.count(),0);
+ await page.screenshot({path:resolve(out,`jarvis-clean-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout();await page.waitForFunction(()=>{const el=document.querySelector('#thread');return el.scrollHeight-el.scrollTop-el.clientHeight<2});await page.screenshot({path:resolve(out,'jarvis-clean-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.orbit-spin').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.getByRole('textbox',{name:'Type a message'}).fill('Move my example file named notes.txt to trash.');await page.getByRole('button',{name:'Send',exact:true}).click();
  await page.getByText(/This voice mode is chat only/).waitFor();assert.deepEqual(writes,[]);
@@ -54,7 +57,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  try{
  await new Promise((r,j)=>{demoProc.stdout.once('data',r);demoProc.once('exit',j);});
  const b=await browser.newPage({viewport:{width:390,height:844}});b.setDefaultTimeout(10000);
- await b.goto(demoURL,{waitUntil:'domcontentloaded'});await b.getByText('Sample Workspace only',{exact:true}).waitFor();await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
+ await b.goto(demoURL,{waitUntil:'domcontentloaded'});await b.getByText('Sample mode',{exact:true}).waitFor();await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
  await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();
  await b.getByText(/title: Sample science notes/).waitFor();await b.getByRole('button',{name:'Cancel',exact:true}).click();await b.getByText('Canceled. Nothing changed.').waitFor();
  await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();await b.getByRole('button',{name:'Approve',exact:true}).click();await b.getByText(/Created Sample science notes/).waitFor();

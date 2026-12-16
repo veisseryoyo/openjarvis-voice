@@ -4,7 +4,10 @@ import { getFirestore, collection, addDoc, query, orderBy, limit, getDocsFromSer
 import { SCOPES } from './google.js';
 export function connectFirebase(config) {
  const app=initializeApp(config), auth=initializeAuth(app,{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver}), db=getFirestore(app);
- const notes=()=>collection(db,'users',auth.currentUser.uid,'jarvisMemory');
+ const notes=(uid=auth.currentUser?.uid)=>{
+  if(!uid||auth.currentUser?.uid!==uid)throw Error('Google account is not available.');
+  return collection(db,'users',uid,'jarvisMemory');
+ };
  return {
   async signIn(withWorkspace=false) {
    const previous=auth.currentUser?.uid;
@@ -16,7 +19,7 @@ export function connectFirebase(config) {
    return {uid:r.user.uid,email:r.user.email,token:withWorkspace?GoogleAuthProvider.credentialFromResult(r)?.accessToken:null};
   },
   signOut:()=>signOut(auth), idToken:()=>auth.currentUser?.getIdToken(),
-  async list(){const r=await getDocsFromServer(query(notes(),orderBy('createdAt','desc'),limit(30)));return r.docs.map(d=>({id:d.id,text:d.data().text}));},
+  async list(uid=auth.currentUser?.uid,maxNotes=30){const r=await getDocsFromServer(query(notes(uid),orderBy('createdAt','desc'),limit(maxNotes)));if(auth.currentUser?.uid!==uid)throw Error('Google account changed.');return r.docs.map(d=>({id:d.id,text:d.data().text}));},
   async save(text){await addDoc(notes(),{text,createdAt:serverTimestamp()});},
   async forget(id){await deleteDoc(doc(notes(),id));},
  };

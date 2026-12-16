@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.3.2.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.3.3.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -19,14 +19,22 @@ Tap the blue core to start recording. It turns amber with a stop square while
 recording. Tap again to send, or choose **Discard recording**. The transcript
 and composer sit below the core. STANDING BY means the mic and local model
 are available; it does not mean the mic is listening or that a turn has run.
-Check the speech and model readouts for what ran. Jarvis uses a light English
+The small status line shows what ran; expand it for details. Jarvis uses a light English
 butler tone for casual chat; the local model generates the words and Piper
 uses its usual synthetic voice.
 
-If you already installed 0.3.0 or 0.3.1, update the source from this private
+If you already installed 0.3.0 through 0.3.2, update the source from this private
 repo and rebuild using the same Compose profile. Keep your `.env` or `.env.lan`,
 certificates, and model volumes. No new download, key, or Google setup is required.
 To revert, rebuild from the prior version's source with the same settings.
+
+Connections appears when Google is configured, so you can sign in. Once signed
+in, each chat turn automatically reads and includes up to four recent saved
+notes, up to 160 characters each, in the local model context. Only saved notes
+are read from Google; the local model, transcript and recordings stay on the
+home app. If notes cannot be loaded the turn pauses rather than silently
+skipping them. Retry or sign out to chat without notes. Remove a note and
+reload if you also want to clear prior chat context that could mention it.
 
 ## 1. Check the Umbrel before installing
 
@@ -140,7 +148,7 @@ docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
 2. Tap the mic, say “Hello Jarvis, what can we work on today?”, then tap it to
    stop. Confirm that the transcript is accurate and a new reply shows up.
    The app displays `Local model: replied this session` only after a real
-   model turn. If the browser blocks auto-play, tap **Play reply**.
+   model turn. If the browser blocks auto-play, tap **Play audio**. That control is hidden otherwise.
 3. Try a chat follow-up. Then try “Move my example file to trash.” Voice chat
    refuses to perform a change, and no Google write should be sent.
 4. Check `free -h` and `docker stats --no-stream` while using it. If the server

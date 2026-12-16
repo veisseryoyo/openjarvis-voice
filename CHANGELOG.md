@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.3
+
+- Removed the duplicate app header and always-present replay/memory controls.
+  Replies autoplay; a Play audio recovery appears only if the browser blocks
+  playback. Local health is in a small expandable status line.
+- Connections stays out of the way unless Google setup is available (or
+  sample mode is enabled). Signed-in chats automatically get the latest
+  bounded saved-note context without a checkbox or repeat prompt.
+
 ## 0.3.2
 
 - Replaced the split cockpit with a centered, glowing J.A.R.V.I.S. core, an
