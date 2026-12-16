@@ -1,5 +1,20 @@
 # Local Voice Edition verification
 
+## 0.3.2 centered core and butler tone
+
+- Desktop (1440px) and phone-size (390px) Chromium recorded a test WAV,
+  transcribed it with real Whisper, generated replies with local Qwen3 0.6B
+  and played Piper WAV. The browser also typed “just kidding” and checked
+  that the model generated a “sir” reply rather than echoing the input. No
+  hosted model or Google requests. The wording can vary by run and model.
+- Checked recording discard, STANDING BY versus LISTENING, playback,
+  reduced motion, simulated Docs Cancel/Approve and chat-only action blocking.
+  Inspected desktop/phone pixels and checked the latest line remains visible
+  after reflow to 320px.
+- Ran the build, 20 Node tests, both Compose configurations and the isolated
+  LAN security smoke. No install on an Umbrel, physical phone mic test, live
+  Google sign-in/write, or full 1.7B browser run.
+
 ## 0.3.1 cockpit update
 
 - Ran the exact app in Chromium at desktop (1440 × 960) and phone

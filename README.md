@@ -11,20 +11,22 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.3.1.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.3.2.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
-The voice console and transcript sit side by side on a desktop and stack on
-phone screens. The microphone turns amber and shows a stop square while it
-is recording. The Speech and Text Model readouts show what was actually
-verified in this session. Connections are separate from chat.
+Tap the blue core to start recording. It turns amber with a stop square while
+recording. Tap again to send, or choose **Discard recording**. The transcript
+and composer sit below the core. STANDING BY means the mic and local model
+are available; it does not mean the mic is listening or that a turn has run.
+Check the speech and model readouts for what ran. Jarvis uses a light English
+butler tone for casual chat; the local model generates the words and Piper
+uses its usual synthetic voice.
 
-If you already installed 0.3.0, update the source from this private repo and
-rebuild using the same Compose profile you installed with. Keep your `.env`
-or `.env.lan`, certificates, and model volumes. No model download, new key or
-Google setup is required for the UI update. To revert, rebuild from the prior
-version's source with the same profile and settings.
+If you already installed 0.3.0 or 0.3.1, update the source from this private
+repo and rebuild using the same Compose profile. Keep your `.env` or `.env.lan`,
+certificates, and model volumes. No new download, key, or Google setup is required.
+To revert, rebuild from the prior version's source with the same settings.
 
 ## 1. Check the Umbrel before installing
 

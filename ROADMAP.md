@@ -4,6 +4,13 @@ This roadmap tracks the work, not release dates. “Verified” means the named
 check actually ran. A passed test here is not proof that the same thing is
 running on a specific Umbrel or connected to a real Google account.
 
+## Shipped: 0.3.2
+
+- Centered luminous core, real voice-state captions and compact transcript;
+  responsive Chromium captures at 1440px, 390px and 320px.
+- English butler-style local generation, tested on a greeting and a joke.
+  No imitation of the film voice, no always-on mic, and no chat actions.
+
 ## Shipped: 0.3.1
 
 - Original voice cockpit with an animated mic dial, distinct recording state,
@@ -62,6 +69,8 @@ not dates or commitments.
 | Mic permission denied or revoked | Offer platform-specific recovery instructions after a real browser rejection; test denied, revoked, and granted states. | Idea |
 | Slow startup feels like a hang | Distinguish transcription, local model warm-up and synthesis using real pipeline stages; verify no stage is shown early. | Idea |
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Idea |
+| Keyboard input should match the reference without accidental recording | Consider opt-in hold-to-talk; test that typing, focus changes and lost key-up cannot leave the mic running. Existing focused mic button works with Enter/Space. | Idea |
+| Small models may overuse the same joke or title | Test a broader joke, greeting and serious-topic set on both local models; explore a tone control without changing the synthetic voice. | Idea |
 | A few browser layouts do not cover native mobile behavior | Check voice, audio interruptions, keyboard reflow, scrolling and large text on the actual Android/iOS browser. | Idea |
 
 ## Before each release

@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.2
+
+- Replaced the split cockpit with a centered, glowing J.A.R.V.I.S. core, an
+  honest STANDING BY state, and a compact transcript below the microphone.
+- Tuned the local model for a light English butler tone and dry banter. Piper
+  keeps its original synthetic voice. No new tools, account or cloud service.
+- Fixed transcript clipping after a narrow resize while retaining scrollback.
+  Updated setup guidance, tests and the [ideas backlog](ROADMAP.md#ideas-backlog).
+
 ## 0.3.1
 
 - Replaced the centered voice screen with an original cockpit-style display:

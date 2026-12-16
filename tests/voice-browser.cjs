@@ -21,10 +21,10 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${input}`]});
  const desktop=process.env.JARVIS_VIEWPORT==='desktop';
  const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1});page.setDefaultTimeout(60000);
- async function checkLayout(wide){const result=await page.evaluate(()=>{const voice=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {sideBySide:chat.left>=voice.right&&chat.top===voice.top,stacked:chat.top>=voice.bottom,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.equal(wide?result.sideBySide:result.stacked,true);assert.ok(result.viewportFits);assert.ok(result.micSize>=44);}
+ async function checkLayout(){const result=await page.evaluate(()=>{const hero=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {stacked:chat.top>=hero.bottom,centered:Math.abs(mic.left+mic.width/2-window.innerWidth/2)<2,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.ok(result.stacked&&result.centered&&result.viewportFits);assert.ok(result.micSize>=44);}
  const outside=[], errors=[], writes=[];page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'+origin))outside.push(r.url());if(r.url().endsWith('/api/review')||r.url().endsWith('/api/decide'))writes.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await checkLayout(desktop);await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
- await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();assert.ok(await page.locator('#mic .stop-icon').isVisible());await page.waitForTimeout(4400);
+ await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await checkLayout();await page.getByText('STANDING BY',{exact:true}).waitFor();await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
+ await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();await page.getByText('LISTENING',{exact:true}).waitFor();assert.ok(await page.locator('#mic .stop-icon').isVisible());await page.waitForTimeout(4400);
  const modelResponse=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
  const wavWait=page.waitForResponse(r=>r.url().endsWith('/api/speak'));
  wavWait.catch(()=>{});
@@ -35,8 +35,15 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const play=page.getByRole('button',{name:'Play reply',exact:true}), stop=page.getByRole('button',{name:'Stop playback',exact:true});
  if(!await stop.isVisible()){await play.waitFor();await play.click();await stop.waitFor();}
  await page.getByText('Speech: ran locally',{exact:true}).waitFor();
- await page.screenshot({path:resolve(out,`jarvis-hud-${desktop?'desktop':'mobile'}.png`),fullPage:true});
- if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout(false);await page.screenshot({path:resolve(out,'jarvis-hud-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
+ await page.getByRole('button',{name:'Stop playback',exact:true}).click();
+ const styleResponse=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
+ await page.getByRole('textbox',{name:'Type a message'}).fill('just kidding');await page.getByRole('button',{name:'Send',exact:true}).click();
+ const style=await (await styleResponse).json();console.log('Real local banter:',style.reply);assert.equal(style.modelReplied,true);assert.equal(style.action,null);assert.match(style.reply,/\bsir\b/i);assert.doesNotMatch(style.reply,/^just kidding[,.!?\s]+sir[.!?]?$/i);
+ await page.getByText(style.reply,{exact:true}).waitFor();
+ await page.getByText('SPEAKING',{exact:true}).waitFor();await page.getByRole('button',{name:'Stop playback',exact:true}).click();
+ await page.getByText('STANDING BY',{exact:true}).waitFor();
+ await page.screenshot({path:resolve(out,`jarvis-core-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout();await page.waitForFunction(()=>{const el=document.querySelector('#thread');return el.scrollHeight-el.scrollTop-el.clientHeight<2});await page.screenshot({path:resolve(out,'jarvis-core-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.orbit-spin').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.getByRole('textbox',{name:'Type a message'}).fill('Move my example file named notes.txt to trash.');await page.getByRole('button',{name:'Send',exact:true}).click();
  await page.getByText(/This voice mode is chat only/).waitFor();assert.deepEqual(writes,[]);

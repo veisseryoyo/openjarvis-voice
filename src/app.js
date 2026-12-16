@@ -10,13 +10,20 @@ const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message
 let cfg, fb, account, token, demoReq, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false;
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
 const canRecord=()=>ready()&&cfg.localSpeechAvailable;
+const stateNames={permission:'MIC PERMISSION',recording:'LISTENING',working:'PROCESSING',speaking:'SPEAKING'};
 const describe={idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Jarvis is speaking.',permission:'Waiting for microphone permission…'};
 function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||describe[next];refresh();}
 const feedback=s=>$('#status').textContent=s;
 function elt(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
-function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';const follow=thread.scrollHeight-thread.scrollTop-thread.clientHeight<48;thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
+let followThread=true;
+const threadAtEnd=()=>thread.scrollHeight-thread.scrollTop-thread.clientHeight<24;
+thread.addEventListener('scroll',()=>{followThread=threadAtEnd();},{passive:true});
+window.addEventListener('resize',()=>{if(followThread)thread.scrollTop=thread.scrollHeight;},{passive:true});
+function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';const follow=threadAtEnd();thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
 function refresh(){
- $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':canRecord()?'English voice ready':ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
+ const modelReady=cfg?.localModelStatus==='configured';
+ $('#state-title').textContent=stateNames[state]??(!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):canRecord()?'STANDING BY':'TEXT ONLY');
+ $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':canRecord()?(modelReady?'English voice ready':'English speech installed'):ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
  const fixture=cfg?.verificationFixture===true;
  const si=$('#speech-indicator'), mi=$('#model-indicator');
  si.textContent=speechWorked?'Speech: ran locally':cfg?.localSpeechAvailable?'Local speech: files installed':'Local speech: not installed';
@@ -42,7 +49,7 @@ function refresh(){
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];player=null;modelWorked=false;speechWorked=false;modelIssue=false;halt();setState('idle');thread.replaceChildren();hero.hidden=false;$('#notes').replaceChildren();$('#include-memory').checked=false;msg.value='';}
+function clearPrivate(){token=undefined;account=undefined;history=[];player=null;modelWorked=false;speechWorked=false;modelIssue=false;halt();setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();$('#include-memory').checked=false;msg.value='';}
 function askReview(a,target){
  return new Promise(resolve=>{
   $('#review-title').textContent=actionName(a.kind);
@@ -160,7 +167,7 @@ async function converse({clip,message}){
  const p=await r.json();
  modelIssue=false;modelWorked||=p.modelReplied===true;speechWorked||=!!(clip&&p.transcript);
  if(clip&&p.transcript)bubble('You',p.transcript);
- bubble('Jarvis · chat only',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);showPlan(p);
+ bubble('Jarvis',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);showPlan(p);
  if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
  setState('working','Preparing the spoken reply…');
  try{
