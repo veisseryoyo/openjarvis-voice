@@ -1,0 +1,175 @@
+# Jarvis Home Voice Console
+
+Push-to-talk English voice chat on your Umbrel. The browser sends the recording
+only to your home server. Whisper transcribes it, Ollama runs Qwen3 locally,
+and Piper reads the reply. No hosted API account, key, or subscription is
+required. **Chat is not an action:** the local model cannot touch files, send
+messages or set reminders. Manage Google tools separately in Connections.
+
+This is a focused [OpenJarvis](https://github.com/open-jarvis/OpenJarvis)
+companion, not a full upstream runtime fork. It adapts the pinned upstream
+recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
+before installing it alongside other apps.
+
+## 1. Check the Umbrel before installing
+
+On the same home network, open Umbrel Settings, then its built-in Terminal,
+or use [local SSH](https://umbrel.com/support/advanced/ssh-access) from a second
+computer. Keep this project in its own directory on persistent storage. Do not
+change Home Assistant, Family Hub or other apps to fit Jarvis.
+
+```sh
+uname -m
+free -h
+df -h .
+docker compose version
+ss -ltn | grep -E ':(8196|11435)[[:space:]]' || true
+```
+
+- Check `available` in `free -h` while your usual apps are running. With
+  **8 GB total and about 4 GB available**, start with Qwen3 **1.7B**: 2,048
+  context tokens, one request, two CPU threads, and unload after each turn.
+  The Ollama service has a 3 GiB cap. It may still be slow; keep an eye on
+  server memory and the responsiveness of your other apps during the first
+  few turns. Do not stop the other apps to make the test pass.
+- If RAM is too low, Ollama runs out of memory, or existing apps get sluggish,
+  stop Jarvis. `qwen3:0.6b` is a smaller conversational fallback, not a
+  comparable replacement for a hosted model. It may misread instructions.
+- The app's default port is `8196`; its dedicated local Ollama port is `11435`.
+  If either is already used, do not replace the existing service. `8196` is
+  configurable in the env file; `11435` is fixed in this version. If `11435`
+  is occupied, stop and choose a safe deployment plan before proceeding.
+- Both Docker images, Python wheels and models need disk space. Allow several
+  GB free before downloading; models alone are about 1.4 GB for Ollama's 1.7B
+  tag and about 135 MiB for the speech files. No GPU is required for the test;
+  actual response time depends on the hardware and other workloads.
+
+## 2. Copy the private source and prepare speech
+
+Download this repo's ZIP while signed into GitHub, then copy/unpack it on the
+Umbrel using your approved local access. Or clone the private repo there with
+your own GitHub login. Never paste credentials into any shared message or file.
+From the source directory:
+
+```sh
+./speech/download-models.sh
+```
+
+The script downloads the English Whisper and Piper files and checks SHA-256.
+It does not upload audio or change a server account. There are no model weights,
+passwords, certificate keys, or account data bundled with the repo.
+
+## 3A. Desktop first boot (loopback, simplest)
+
+The app listens only on the Umbrel itself. On the Umbrel:
+
+```sh
+cp .env.example .env
+chmod 600 .env
+docker compose -f compose.yaml up -d --build
+docker compose -f compose.yaml exec ollama ollama pull qwen3:1.7b
+curl -fsS http://localhost:8196/healthz
+```
+
+If port `8196` was occupied, set both `PORT` and `APP_ORIGIN` to the new local
+port in `.env` before starting, and use that port below. On your desktop, open
+an existing authorized SSH connection to your Umbrel and forward the app:
+
+```sh
+ssh -N -L 8196:127.0.0.1:8196 umbrel@umbrel.local
+```
+
+Replace `umbrel.local` with the actual Umbrel host if needed. In desktop
+Chrome open `http://localhost:8196`. `localhost` is a browser secure context
+for microphone use; `http://` to a different device's private IP is not.
+
+## 3B. Phone (authenticated, private HTTPS LAN)
+
+The phone must be on your home Wi-Fi and trust the HTTPS certificate. Use a
+hostname you control that resolves inside your LAN to the Umbrel's private IP.
+Use an existing trusted certificate for that name, or ask your administrator
+to set up a trusted local certificate. Do not dismiss certificate warnings.
+Do **not** forward router ports, start a tunnel, or expose Jarvis or Ollama to
+the internet. The browser requires a [secure microphone origin](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
+
+1. Copy `.env.lan.example` to `.env.lan`; set its permissions to `600`.
+2. Edit `HOST` to the Umbrel's actual private IPv4 address, `LAN_CIDR` to your
+   trusted subnet, `PORT` to an unused port, and `APP_ORIGIN` to the exact HTTPS
+   URL origin (including the port). Choose a new `LAN_USER` and a unique
+   `LAN_PASSWORD` of at least 20 characters. Do not put these in the repo.
+3. Place `fullchain.pem` and `privkey.pem` in `tls/`. Make the files readable
+   by the container's non-root `node` user without making the key publicly
+   readable. This is a read-only mount. For certificate changes restart Jarvis.
+4. Stop the loopback profile before starting the LAN profile; they are one
+   app. Start the LAN profile and load the model if not already downloaded:
+
+```sh
+docker compose -f compose.yaml down
+docker compose -f compose.lan.yaml up -d --build
+docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
+```
+
+5. Open the configured HTTPS URL in Chrome on your phone, log in with the LAN
+   password, and grant permission to use the mic. The browser's **Add to Home
+   screen** is optional. This is a web app, not an Android APK. The optional
+   [Umbrel dashboard card](umbrel/README.md) is a separate, untested launcher
+   template; you don't need it to use the app.
+
+## 4. Verify a real reply before relying on it
+
+1. Open the app and check that `Local speech: files installed` and `Local model:
+   installed, not yet verified` appear. If the latter says not installed or not
+   connected, check `docker compose -f <profile> logs --tail=30 jarvis ollama`.
+2. Tap the mic, say “Hello Jarvis, what can we work on today?”, then tap it to
+   stop. Confirm that the transcript is accurate and a new reply shows up.
+   The app displays `Local model: replied this session` only after a real
+   model turn. If the browser blocks auto-play, tap **Play reply**.
+3. Try a chat follow-up. Then try “Move my example file to trash.” Voice chat
+   refuses to perform a change, and no Google write should be sent.
+4. Check `free -h` and `docker stats --no-stream` while using it. If the server
+   or other apps struggle, stop Jarvis using `docker compose -f <profile> down`
+   from this directory. That stops this app without deleting its cached model.
+   To try the smaller model, set `LOCAL_LLM_MODEL=qwen3:0.6b` in the selected
+   env file, start it again, and run `ollama pull qwen3:0.6b` through that
+   profile's `exec ollama` command. Reload the screen after the pull.
+
+Testing reports are in [VERIFICATION.md](VERIFICATION.md). The 1.7B model can
+hold a short English conversation, but it makes mistakes and may describe an
+action it cannot take. The app allows **no** model-generated Workspace writes.
+Never treat a chat sentence as a receipt.
+
+## Optional: Firebase memory and Google Workspace
+
+You do not need Google sign-in for local chat. To turn on private saved notes
+and Workspace, set up a separate approved Firebase web project, enable Google
+Auth and Firestore, register the approved app origin's hostname under
+**Authentication > Settings > Authorized domains**, and deploy `firestore.rules`.
+Use a separate test Google account before your main account. Enable Calendar,
+Drive, and Docs APIs, and set up the OAuth consent/test-user configuration.
+Scopes are `calendar.events.owned` and `drive.file`. Set the Firebase web
+config in the selected server env file; this config is public application
+metadata, not a model key. Use the popup flow. If a supervised account is
+restricted, follow its normal approval process.
+
+Sign in through Connections, then choose **Connect Google Workspace** only
+when you want to grant it. For server-side reviewed writes, set
+`ALLOWED_FIREBASE_UID` to the exact approved sign-in's UID, then recreate the
+app container. Firebase and Google access from a real account weren't tested.
+Memories require deliberate saving, and including notes in a local chat turn
+is optional. The app does not keep full chat history after closing the session.
+Workspace reads and results aren't sent to the model. Independent manual
+Workspace controls can list events/files, read app-accessible Docs, and create a primary Calendar event, text file, folder or Doc through
+**Prepare a change**. You can append to a Doc or move
+an eligible single file to Trash after exact review. There is no permanent
+delete, folder Trash or Google Picker. Live service checks need a test account.
+
+## Privacy and license
+
+The Ollama API is bound to `127.0.0.1:11435`, not an external URL. Nothing falls
+back to a cloud model. The private HTTPS profile restricts application access
+to your configured LAN subnet and password. Neither chat nor voice needs an
+API key. An external hosted-provider integration is not part of this release.
+
+App code: Apache-2.0. Qwen3, Whisper and Piper are separate upstream projects;
+see [VOICE.md](VOICE.md) for licenses and sources. Not affiliated with the
+film, any actor, or the upstream research project.

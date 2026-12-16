@@ -1,0 +1,202 @@
+import {connectFirebase} from './firebase.js';
+import {workspace} from './google.js';
+import {actionName,isWrite,validateAction} from './actions.js';
+import {sampleWorkspace} from './demo.js';
+import {startRecording} from './upstream/recording.js';
+import {makeSound,halt,toProviderClip} from './sound.js';
+import {deviceTimeZone} from './upstream/timezone.js';
+const $=s=>document.querySelector(s);
+const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message');
+let cfg, fb, account, token, demoReq, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false;
+const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
+const canRecord=()=>ready()&&cfg.localSpeechAvailable;
+const describe={idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Jarvis is speaking.',permission:'Waiting for microphone permission…'};
+function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||describe[next];refresh();}
+const feedback=s=>$('#status').textContent=s;
+function elt(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';thread.append(e);return e;}
+function refresh(){
+ $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':canRecord()?'English voice ready':ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
+ const fixture=cfg?.verificationFixture===true;
+ const si=$('#speech-indicator'), mi=$('#model-indicator');
+ si.textContent=speechWorked?'Speech: ran locally':cfg?.localSpeechAvailable?'Local speech: files installed':'Local speech: not installed';
+ si.dataset.tested=String(speechWorked);
+ mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelWorked?'Local model: replied this session':cfg.localModelStatus==='configured'?'Local model: installed, not yet verified':cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
+ mi.dataset.tested=String(!fixture&&modelWorked&&!modelIssue);
+ mi.dataset.fixture=String(fixture);
+ $('#voice-disclosure').textContent=!fixture&&modelWorked?'SYNTHETIC VOICE / AI-GENERATED REPLIES / NO ALWAYS-ON MIC':'ENGLISH VOICE / NO ALWAYS-ON MIC';
+ $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':'Firebase not configured.';
+ $('#sign-in').hidden=!fb||!!account;
+ $('#sign-out').hidden=!account;
+ $('#workspace').hidden=!account;
+ $('#workspace').textContent=token?'Reconnect Workspace':'Connect Google Workspace';
+ $('#model-note').textContent=cfg?.demo?'Use the Workspace buttons for local test data.':cfg?.voiceAvailable?`Local chat only: ${cfg.voiceModel}. Cloud model: not connected. ${cfg.localSpeechAvailable?'Local speech files installed.':'Local speech files missing.'}${account?` Account UID: ${account.uid}`:''}`:'Local chat is off.';
+ for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send'))el.disabled=busy||state==='recording'||state==='permission';
+ $('#send').disabled ||= !ready();
+ $('#mic').disabled=!canRecord()||busy||state==='permission';
+ $('#mic').setAttribute('aria-label',state==='recording'?'Stop recording and send':'Start recording');
+ $('#cancel-voice').hidden=state!=='recording';
+ $('#play').hidden=!player||state==='speaking';
+ $('#stop-play').hidden=!player||state!=='speaking';
+ if(state==='idle'&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
+ if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':account?'Voice is not set up yet. See Connections.':fb?'Sign in with Google to use the microphone.':'Voice needs Firebase and an approved API provider.';
+}
+async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
+function clearPrivate(){token=undefined;account=undefined;history=[];player=null;modelWorked=false;speechWorked=false;modelIssue=false;halt();state='idle';thread.replaceChildren();hero.hidden=false;$('#notes').replaceChildren();$('#include-memory').checked=false;msg.value='';}
+function askReview(a,target){
+ return new Promise(resolve=>{
+  $('#review-title').textContent=actionName(a.kind);
+  const display={...a.args};
+  if(target)display.name=target.name;
+  if(a.kind==='drive_trash')display.effect='Move to Google Drive Trash. This is not permanent deletion.';
+  if(a.kind==='calendar_create')display.calendar='Primary Google Calendar; no guests.';
+  $('#review-details').textContent=Object.entries(display).map(([k,v])=>`${k}: ${v}`).join('\n\n')||'Read the list and show results here. Results are not sent to the model.';
+  $('#approve').textContent=a.kind==='drive_trash'?'Move to trash':a.kind.endsWith('_list')||a.kind==='docs_read'?'Show results':'Approve';
+  review.returnValue='cancel';review.addEventListener('close',()=>resolve(review.returnValue==='approve'),{once:true});review.showModal();
+ });
+}
+function result(a,r){
+ const rows=r.files??r.items;
+ if(!rows){bubble('Workspace',r.warning||({drive_trash:`Moved to trash: ${r.name||a.args.id}`,docs_read:`${r.title}\n\n${r.text}`,docs_append:'Text appended.'}[a.kind]||`Created ${r.name||r.title||r.summary||a.args.title||'item'}${r.id?`\nID: ${r.id}`:''}.`));return;}
+ const node=bubble('Workspace',r.nextPageToken?`Showing the first ${rows.length} results.`:rows.length?`${rows.length} result${rows.length===1?'':'s'}.`:'No results.');
+ const list=elt('div',undefined,'results');node.append(list);
+ for(const item of rows){
+  const rawDate=item.start?.dateTime;
+  list.append(elt('div',`${item.name||item.summary||'Untitled'}${rawDate?` · ${new Date(rawDate).toLocaleString()}`:item.start?.date?` · ${item.start.date}`:''}${item.name?`\nID: ${item.id}`:''}`));
+  if(item.id&&item.name){
+   if(item.mimeType==='application/vnd.google-apps.document'){const open=elt('button','Read document');open.onclick=()=>run(()=>act({kind:'docs_read',args:{id:item.id}}));list.append(open);}
+   if(item.mimeType!=='application/vnd.google-apps.folder'){const trash=elt('button','Review move to trash');trash.onclick=()=>run(()=>act({kind:'drive_trash',args:{id:item.id}}));list.append(trash);}
+  }
+ }
+}
+async function writeRequest(route,payload){
+ const r=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json','X-Firebase-Token':await fb.idToken(),'X-Workspace-Token':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(55000)});
+ const output=await r.json();if(!r.ok)throw Error(output.error||'Could not complete the Workspace request.');return output;
+}
+async function act(input){
+ const a=validateAction(input);
+ if(!cfg?.demo&&!token)throw Error('Connect Google Workspace first.');
+ if(!cfg.demo&&isWrite(a.kind)){
+  const prepared=await writeRequest('/api/review',{action:a});
+  const reviewed=validateAction(prepared.action);
+  const confirmed=await askReview(reviewed,prepared.target);
+  const outcome=await writeRequest('/api/decide',{id:prepared.id,decision:confirmed?'approve':'cancel',action:reviewed});
+  if(outcome.canceled){feedback('Canceled. Nothing changed.');return;}
+  result(reviewed,outcome.result);return;
+ }
+ const access=workspace(cfg.demo?'fake-token':token,cfg.demo?demoReq:fetch);
+ const r=await access.approve(a,askReview);if(!r){feedback('Canceled. Nothing changed.');return;} result(a,r);
+}
+async function getNotes(){return cfg?.demo?[...samples]:fb&&account?fb.list():[];}
+function drawNotes(notes){const container=$('#notes');container.replaceChildren();for(const n of notes){
+ const row=elt('div',undefined,'note'), text=elt('span',n.text), del=elt('button','Forget');text.dir='auto';row.append(text,del);container.append(row);
+ del.onclick=()=>run(async()=>{if(!confirm('Remove this saved memory?'))return;if(cfg.demo)samples=samples.filter(x=>x.id!==n.id);else await fb.forget(n.id);drawNotes(await getNotes());});
+}if(!notes.length)container.append(elt('p','No saved memories.'));}
+$('#settings-open').onclick=()=>$('#settings').showModal();
+$('#sign-in').onclick=()=>run(async()=>{account=await fb.signIn(false);if(ready())setState('idle');});
+$('#workspace').onclick=()=>run(async()=>{try{const s=await fb.signIn(true);account=s;token=s.token;if(!token)throw Error('Google did not grant Workspace access.');}catch(e){if(e.message.startsWith('The account changed'))clearPrivate();throw e;}});
+$('#sign-out').onclick=()=>run(async()=>{await fb.signOut();clearPrivate();});
+for(const b of document.querySelectorAll('[data-action]')) b.onclick=()=>run(()=>{$('#settings').close();return act({kind:b.dataset.action,args:{}});});
+for(const b of document.querySelectorAll('[data-example]')) b.onclick=()=>{msg.value=b.dataset.example;msg.focus();};
+function manualKind(){
+ const kind=$('#manual-kind').value;
+ for(const [id,show,required] of [['title',kind!=='docs_append',true],['id',kind==='docs_append',true],['text',['docs_append','drive_create','docs_create'].includes(kind),kind!=='docs_create'],['start',kind==='calendar_create',true],['end',kind==='calendar_create',true]]){
+  $(`#manual-${id}-row`).hidden=!show;$(`#manual-${id}`).disabled=!show;$(`#manual-${id}`).required=show&&required;
+ }
+}
+$('#manual-kind').onchange=manualKind;
+$('#manual-workspace').onclick=()=>run(async()=>{
+ if(!cfg.demo&&!token)throw Error('Connect Google Workspace before preparing a change.');
+ $('#manual-form').reset();manualKind();$('#manual-status').textContent='';$('#settings').close();$('#manual').showModal();
+});
+$('#manual-form').onsubmit=e=>{
+ e.preventDefault();run(async()=>{
+  const kind=$('#manual-kind').value, title=$('#manual-title').value.trim(), id=$('#manual-id').value.trim(), text=$('#manual-text').value;
+  try{
+   let args;
+   if(kind==='docs_append')args={id,text};
+   else if(kind==='drive_folder')args={title};
+   else if(kind==='calendar_create'){
+    const useDate=v=>{
+     const d=new Date(v);if(!Number.isFinite(d.valueOf()))throw Error('Check the start and end times.');
+     const [day,clock]=v.split('T'),local=d.getTimezoneOffset(),abs=Math.abs(local),h=n=>String(n).padStart(2,'0');
+     return `${day}T${clock}:00${local>0?'-':'+'}${h(Math.floor(abs/60))}:${h(abs%60)}`;
+    };
+    args={title,start:useDate($('#manual-start').value),end:useDate($('#manual-end').value)};
+   }else args={title,text};
+   const next=validateAction({kind,args});$('#manual').close();await act(next);
+  }catch(err){$('#manual-status').textContent=err.message;if(!$('#manual').open)feedback(err.message);}
+ });
+};
+$('#memory-button').onclick=()=>run(async()=>{if(!account&&!cfg?.demo)throw Error('Sign in with Google to use saved memory.');drawNotes(await getNotes());$('#memo-status').textContent='';$('#settings').close();$('#memory').showModal();});
+$('#memo-form').onsubmit=e=>{e.preventDefault();run(async()=>{const field=$('#memo-text'), text=field.value.trim();if(!text)return;
+ try{if(cfg.demo)samples.unshift({id:crypto.randomUUID(),text});else await fb.save(text);field.value='';drawNotes(await getNotes());$('#memo-status').textContent='Memory saved.';}catch(err){$('#memo-status').textContent=err.message||'Could not save memory.';}});};
+async function voiceRequest(path,payload,signal){
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal||AbortSignal.timeout(95000)});
+ if(!r.ok){const data=await r.json().catch(()=>null);throw Error(data?.error||'The voice connection failed.');}
+ return r;
+}
+function rememberTurn(role,text){if(text)history=[...history,{role,text:text.slice(0,2000)}].slice(-8);}
+function showPlan(p){
+ if(!p.action)return;
+ const a=validateAction(p.action), node=bubble('Action proposed',actionName(a.kind));
+ const button=elt('button','Review action');node.append(button);
+ button.onclick=()=>run(async()=>{button.disabled=true;try{await act(a);}finally{button.remove();}});
+}
+async function playReply(){
+ if(!player)return;
+ try{player.currentTime=0;await player.play();setState('speaking');}
+ catch{setState('idle','Your browser blocked playback. Tap Play reply to hear it.');}
+}
+$('#play').onclick=()=>{void playReply();};
+$('#stop-play').onclick=()=>{player?.pause();setState('idle');};
+async function converse({clip,message}){
+ if(!ready())throw Error('Open Connections to check the local voice service.');
+ const memory=$('#include-memory').checked?(await getNotes()).slice(0,8).map(n=>n.text):[];
+ if(memory.length&&!confirm(`Include ${memory.length} saved memories in this local model turn?`)){setState('idle');return;}
+ $('#include-memory').checked=false;
+ if(message)bubble('You',message);
+ let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()});}catch(e){modelIssue=true;throw e;}
+ const p=await r.json();
+ modelIssue=false;modelWorked||=p.modelReplied===true;speechWorked||=!!(clip&&p.transcript);
+ if(clip&&p.transcript)bubble('You',p.transcript);
+ bubble('Jarvis · chat only',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);showPlan(p);
+ if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
+ setState('working','Preparing the spoken reply…');
+ try{
+  const speech=await voiceRequest('/api/speak',{id:p.speechId});
+  player=makeSound(await speech.blob(),()=>setState('idle'));speechWorked=true;
+  await playReply();
+ }catch(e){setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
+}
+async function finishRecording(discard=false){
+ const session=recorder;if(!session)return;recorder=null;
+ if(discard){await session.stop(true);setState('idle','Recording discarded. Nothing was sent.');return;}
+ setState('working','Sending your recording…');
+ await run(async()=>{
+  try{const blob=await session.stop();if(!blob)throw Error('No audio was recorded.');await converse({clip:await toProviderClip(blob)});}
+  catch(e){setState('idle');throw e;}
+ });
+}
+$('#cancel-voice').onclick=()=>void finishRecording(true);
+$('#mic').onclick=async()=>{
+ if(!canRecord())return;
+ if(recorder){await finishRecording();return;}
+ if(player){player=null;halt();}
+ setState('permission');feedback('');
+ try{recorder=await startRecording({onAutoStop:()=>void finishRecording()});setState('recording');}
+ catch(e){setState('idle');feedback(e.message);}
+};
+$('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
+ const message=msg.value.trim();if(!message||!ready())return;
+ if(player){player=null;halt();}
+ msg.value='';setState('working');try{await converse({message});}catch(err){setState('idle');throw err;}
+});};
+window.addEventListener('pagehide',()=>{if(recorder){void recorder.stop(true);recorder=null;}halt();});
+try{
+ cfg=await (await fetch('/config.json')).json();
+ if(cfg.demo) demoReq=sampleWorkspace();
+ else if(cfg.firebase&&window.isSecureContext)fb=connectFirebase(cfg.firebase);
+ else if(cfg.firebase)feedback('Open the app from its configured HTTPS address for Google sign-in.');
+}catch{feedback('Could not load the app configuration.');}
+setState('idle');

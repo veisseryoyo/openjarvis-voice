@@ -1,0 +1,35 @@
+# Local Voice Edition 0.3.0 verification
+
+- **Real local browser pipeline:** Chromium's test mic played a prerecorded
+  English WAV. The actual app recorded it, Whisper transcribed, Ollama 0.40.22
+  used a locally imported Qwen3 **0.6B Q4_K_M** model to generate a non-scripted
+  reply, Piper generated a WAV, and Chromium played it. The browser test also
+  checked discard, no Google write, and phone-sized layout. A separate
+  manual Docs browser test used a simulated document and confirmed Cancel did
+  nothing, whereas the reviewed OK created it. The test network
+  could reach only itself. No hosted inference or real Google account.
+- **Real 1.7B local server voice call:** sent English PCM directly to the app
+  in an isolated network namespace. It used real Whisper, native Ollama
+  0.40.22 with an imported Qwen3 **1.7B Q4_K_M** file, and returned real Piper WAV.
+  The test host had 1.9 GB RAM and the full browser + 1.7B together exhausted
+  it. That is not a test on your NAS. The package specifies the regular Ollama
+  model tag; the controlled run used locally imported GGUF quantizations.
+- **Static and mocked coverage:** Node tests check the fixed local endpoint,
+  request/response schema, session status, no fabricated Google write, rejected
+  `Origin`, and a server-issued one-use write review. Google paths use simulated
+  API responses here. Firestore rules were previously tested in its emulator
+  with two users and an anonymous client. No actual server or account changes.
+- **LAN security:** tested TLS, LAN password, allowed source subnet, wrong-host
+  rejection and outside-subnet rejection in an isolated network. Profile
+  configuration is separate from running a container on an actual Umbrel.
+
+To rerun browser smoke, install Node 24.12+, Chrome, Playwright, Python speech
+libraries from `speech/requirements.txt`, and the verified model files from
+`speech/download-models.sh`. Start local Ollama on `127.0.0.1:11435` with the
+selected tag downloaded. Run `npm ci`, `npm run build`, `npm test`, and
+`tests/lan-smoke.sh`. Give `tests/voice-browser.cjs` a mono 48 kHz WAV of
+“Hello Jarvis, what can we work on today?”, padded with three seconds of
+silence, through `JARVIS_TEST_MIC_WAV`. Set `LOCAL_SPEECH_PYTHON` and
+`LOCAL_SPEECH_MODELS` to the installed paths, plus `LOCAL_LLM_MODEL` if testing
+0.6B. No external account or key should be present. The browser smoke checks
+its microphone source is transcribed and the local model returned a reply.

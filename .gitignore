@@ -1,0 +1,10 @@
+node_modules/
+.env
+public/app.js*
+
+.env.lan
+tls/
+
+models/*
+
+.speech-venv/

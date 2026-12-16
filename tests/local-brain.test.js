@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeLocalBrain,readPcm} from '../src/local-brain.js';
+const speech={transcribe:async()=> 'My English chat test',speak:async t=>Buffer.from(t)};
+test('only the local fixed endpoint is contacted and returned actions are discarded',async()=>{
+ const brain=makeLocalBrain({speech,fetcher:async(u,o)=>{
+  assert.equal(new URL(u).origin,'http://127.0.0.1:11435');assert.equal(o.redirect,'error');
+  const input=JSON.parse(o.body);assert.equal(input.model,'qwen3:1.7b');assert.equal(input.options.num_ctx,2048);assert.equal(input.think,false);assert.equal(input.tools,undefined);
+  assert.ok(input.messages[1].content.includes('My English chat test'));assert.ok(!input.messages[1].content.includes('audio/pcm'));
+  return Response.json({message:{content:JSON.stringify({reply:'Hello from the tested model.',action:{kind:'drive_trash',args:{id:'abc'}}})}});
+ }});
+ const clip={mimeType:'audio/pcm',audio:Buffer.alloc(20000).toString('base64')};
+ const r=await brain.converse({clip});assert.equal(r.reply,'Hello from the tested model.');assert.equal(r.transcript,'My English chat test');assert.equal(r.action,null);
+});
+test('imperative Workspace requests get a deterministic chat-only reply, with no model action',async()=>{
+ const brain=makeLocalBrain({speech,fetcher:()=>{throw Error('should not be called');}});
+ for(const message of ['Move my file named notes.txt to trash.','Remind me tomorrow','Create a document called notes','Schedule a calendar event']){
+  const r=await brain.converse({message});assert.match(r.reply,/chat only/);assert.equal(r.action,null);assert.equal(r.modelReplied,false);
+ }
+});
+test('a fabricated receipt is suppressed even for an ordinary chat request',async()=>{
+ const brain=makeLocalBrain({speech,fetcher:async()=>Response.json({message:{content:'{"reply":"I deleted your file successfully."}'}})});
+ const r=await brain.converse({message:'Can you talk?'});assert.match(r.reply,/haven’t taken any action/);assert.equal(r.action,null);
+});
+test('local status distinguishes offline, missing model and installed but unverified',async()=>{
+ for(const [state,fetcher] of [['offline',()=>{throw Error();}],['model-missing',async()=>Response.json({models:[]})],['configured',async()=>Response.json({models:[{name:'qwen3:1.7b'}]})]])assert.equal(await makeLocalBrain({speech,fetcher}).status(),state);
+ assert.throws(()=>makeLocalBrain({speech,model:'user/provider'}),/approved small local/);
+});
+
+test('invalid PCM and cloud model IDs fail before network',()=>{
+ assert.throws(()=>readPcm({mimeType:'audio/mp4',audio:'data'}),/supported format/);
+ assert.throws(()=>makeLocalBrain({speech,model:'cloud-model'}),/approved small local/);
+});

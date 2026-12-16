@@ -1,0 +1,18 @@
+manifestVersion: 1
+id: atelier-openjarvis
+name: OpenJarvis API Edition
+tagline: A home-hosted assistant with a hosted model
+category: ai
+version: '0.3.0'
+port: 8197
+description: >-
+  A separate API edition that uses Firebase memory and Google Workspace. Set up
+  the private LAN HTTPS address before installing this dashboard launcher.
+developer: OpenJarvis API Edition contributors
+website: https://open-jarvis.github.io/OpenJarvis/
+repo: https://github.com/open-jarvis/OpenJarvis
+support: https://umbrel.com/support/apps/running-custom-docker-containers
+dependencies: []
+path: ''
+defaultUsername: ''
+defaultPassword: ''

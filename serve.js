@@ -1,0 +1,138 @@
+import {createServer} from 'node:http';
+import {createServer as createHttpsServer} from 'node:https';
+import {isIPv4,BlockList} from 'node:net';
+import {readFile} from 'node:fs/promises';
+import {createVerify, createHash, timingSafeEqual} from 'node:crypto';
+import {isValidTimeZone} from './src/upstream/timezone.js';
+import {workspace} from './src/google.js';
+import {writeApprovalFlow} from './src/approval.js';
+import {makeLocalBrain} from './src/local-brain.js';
+import {localSpeech} from './src/local-speech.js';
+import {randomBytes} from 'node:crypto';
+const e=process.env;
+const project=e.FIREBASE_PROJECT_ID??'';
+const origin=new URL(e.APP_ORIGIN||'http://localhost:8196');
+const authDomain=e.FIREBASE_AUTH_DOMAIN||`${project}.firebaseapp.com`;
+if(project&&!/^[a-z0-9][a-z0-9-]{2,60}$/.test(project)) throw Error('Invalid Firebase project ID');
+if(project&&!/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/i.test(authDomain)) throw Error('Invalid Firebase auth domain');
+if(origin.origin!==(e.APP_ORIGIN||'http://localhost:8196') || (!['localhost','127.0.0.1'].includes(origin.hostname) && origin.protocol!=='https:')) throw Error('Set APP_ORIGIN to an HTTPS origin or localhost.');
+const paths=new Map([['/','index.html'],['/index.html','index.html'],['/app.js','app.js'],['/app.js.LEGAL.txt','app.js.LEGAL.txt'],['/styles.css','styles.css'],['/icon.svg','icon.svg'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/manifest.webmanifest','manifest.webmanifest']]);
+const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',txt:'text/plain; charset=utf-8',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
+const demo=e.JARVIS_DEMO==='1';
+const digest = x => createHash('sha256').update(x).digest();
+const lan = e.JARVIS_LAN==='1';
+const host=e.HOST||'127.0.0.1';
+const privateRanges=new BlockList();
+for (const [base,prefix] of [['10.0.0.0',8],['172.16.0.0',12],['192.168.0.0',16]]) privateRanges.addSubnet(base,prefix,'ipv4');
+let lanRange, lanHash, tls;
+if (lan) {
+ if(origin.protocol!=='https:'||!isIPv4(host)||!privateRanges.check(host,'ipv4')||!e.LAN_CIDR||!e.LAN_USER||e.LAN_USER.includes(':')||!(e.LAN_PASSWORD?.length>=20)) throw Error('LAN profile requires HTTPS, a private IPv4 bind address, trusted LAN CIDR, username, and long password.');
+ const [base,prefix,...rest]=e.LAN_CIDR.split('/');
+ if(!isIPv4(base)||!/^\d{1,2}$/.test(prefix||'')||Number(prefix)<16||Number(prefix)>30||rest.length||!privateRanges.check(base,'ipv4')) throw Error('Set LAN_CIDR to your trusted private subnet, for example a /24.');
+ lanRange=new BlockList();lanRange.addSubnet(base,Number(prefix),'ipv4');
+ if(!lanRange.check(host,'ipv4'))throw Error('The bind address must be in LAN_CIDR.');
+ lanHash=digest(`${e.LAN_USER}:${e.LAN_PASSWORD}`);
+ tls={cert:await readFile(e.TLS_CERT_PATH||'/tls/fullchain.pem'),key:await readFile(e.TLS_KEY_PATH||'/tls/privkey.pem'),minVersion:'TLSv1.2'};
+}
+if(!lan&&!['localhost','127.0.0.1'].includes(origin.hostname))throw Error('Network access requires the authenticated LAN profile.');
+if(!lan&&host!=='127.0.0.1')throw Error('The loopback profile must bind only to 127.0.0.1.');
+const provider='ollama';
+const voiceModel=e.LOCAL_LLM_MODEL||'qwen3:1.7b';
+const speech=localSpeech({python:e.LOCAL_SPEECH_PYTHON,modelDir:e.LOCAL_SPEECH_MODELS});
+const voiceApi=makeLocalBrain({model:voiceModel,speech});
+const config={localMode:true,voiceAvailable:!demo,localSpeechAvailable:speech.available(),voiceModel,speechModel:'Piper (local)',firebase:project&&e.FIREBASE_WEB_API_KEY&&e.FIREBASE_APP_ID?{projectId:project,apiKey:e.FIREBASE_WEB_API_KEY,appId:e.FIREBASE_APP_ID,authDomain}:null,provider,model:voiceModel,demo};
+let cached={}, until=0, verifyPending=null, active=false, lastStart=0;
+const speechSlots=new Map();
+const parsePart = s=>JSON.parse(Buffer.from(s,'base64url').toString('utf8'));
+async function authorize(h) {
+ if (!project||!e.ALLOWED_FIREBASE_UID||typeof h!=='string'||!/^Bearer [\w.-]{100,8192}$/.test(h)) return false;
+ try {
+  const parts=h.slice(7).split('.');if(parts.length!==3)return false;
+  const [a,b,sig]=parts;
+  const header=parsePart(a), p=parsePart(b), now=Math.floor(Date.now()/1000);
+  if(header.alg!=='RS256'||typeof header.kid!=='string'||p.aud!==project||p.iss!==`https://securetoken.google.com/${project}`||p.sub!==e.ALLOWED_FIREBASE_UID||!Number.isInteger(p.exp)||p.exp<=now||!Number.isInteger(p.iat)||p.iat>now+30||!Number.isInteger(p.auth_time)||p.auth_time>now+30||p.firebase?.sign_in_provider!=='google.com') return false;
+  if(Date.now()>=until){
+   verifyPending??=(async()=>{const r=await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',{redirect:'error',signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error(); cached=await r.json();until=Date.now()+Math.min(21600,Number(/max-age=(\d+)/.exec(r.headers.get('cache-control')||'')?.[1]||60))*1000;})().finally(()=>{verifyPending=null;});
+   await verifyPending;
+  }
+  if(!Object.hasOwn(cached,header.kid))return false;
+  if(!createVerify('RSA-SHA256').update(`${a}.${b}`).verify(cached[header.kid],Buffer.from(sig,'base64url')))return false;
+  const subject=p.firebase?.identities?.['google.com']?.[0];
+  return typeof subject==='string'&&subject.length>0?{uid:p.sub,subject}:false;
+ } catch {return false;}
+}
+const approvals=writeApprovalFlow({makeWorkspace:workspace,googleSubject:async token=>{
+ const r=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(!r.ok)return null;
+ return (await r.json()).sub;
+}});
+async function body(req,max=32768){let size=0, data=[];for await(const c of req){size+=c.length;if(size>max)throw Error('Request too large.');data.push(c);}return JSON.parse(Buffer.concat(data).toString('utf8'));}
+function headers(res){
+ res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
+ res.setHeader('Content-Security-Policy',`default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self'; media-src 'self' blob:; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src https://${authDomain} https://accounts.google.com; connect-src 'self' https://*.googleapis.com https://docs.googleapis.com https://accounts.google.com https://${authDomain}`);
+ res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');res.setHeader('Permissions-Policy','microphone=(self), camera=(), geolocation=()');
+ if(origin.protocol==='https:')res.setHeader('Strict-Transport-Security','max-age=86400');
+}
+async function handler(req,res){
+ headers(res); const send=(code,val)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(val));};
+ if(lan){
+  const peer=req.socket.remoteAddress;
+  if(!isIPv4(peer)||!lanRange.check(peer,'ipv4'))return send(403,{error:'This service is restricted to its home LAN.'});
+ }
+ if(req.headers.host!==origin.host) return send(421,{error:'Open the configured app URL.'});
+ if(lan){
+  const basic=/^Basic ([A-Za-z0-9+/=]+)$/i.exec(req.headers.authorization||'');
+  if(!basic||!timingSafeEqual(digest(Buffer.from(basic[1],'base64')),lanHash)){
+   res.setHeader('WWW-Authenticate','Basic realm="OpenJarvis home", charset="UTF-8"');
+   return send(401,{error:'Sign in to the home app.'});
+  }
+ }
+ try{
+  if(req.method==='GET'&&req.url==='/healthz')return send(200,{status:'ok'});
+  if(req.method==='GET'&&req.url==='/config.json')return send(200,{...config,localModelStatus:demo?'demo':await voiceApi.status()});
+  if(req.method==='POST'&&['/api/converse','/api/speak'].includes(req.url)){
+   if(demo)return send(503,{error:'Local conversation is disabled in sample mode.'});
+   if(req.headers.origin!==origin.origin||req.headers['content-type']!=='application/json')return send(403,{error:'Open the local app to request a reply.'});
+   const uid='host-authorized-local-chat';
+   let input;try{input=await body(req,req.url==='/api/speak'?4096:2_800_000);if(!input||typeof input!=='object'||Array.isArray(input))throw Error();}catch{return send(400,{error:'Invalid voice request or recording too large.'});}
+   for(const [id,x] of speechSlots)if(x.until<=Date.now())speechSlots.delete(id);
+   if(req.url==='/api/speak'){
+    const slot=speechSlots.get(input.id);
+    if(!slot||slot.uid!==uid)return send(403,{error:'That spoken reply expired. Its text is still in the transcript.'});
+    speechSlots.delete(input.id);
+    try{const wav=await voiceApi.speak({text:slot.text,uid});res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.'});}
+   }
+   const {clip=null,message='',memory=[],history=[],timeZone='UTC'}=input;
+   if((!clip&&(typeof message!=='string'||message.length>6000||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});
+   if(active||Date.now()-lastStart<1200)return send(429,{error:'Wait for the current request to finish.'});
+   active=true;lastStart=Date.now();
+   try{
+    const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid});
+    const id=randomBytes(24).toString('base64url');
+    if(!plan.noSpeech){if(speechSlots.size>=20)speechSlots.delete(speechSlots.keys().next().value);
+    speechSlots.set(id,{text:plan.reply.slice(0,1600),uid,until:Date.now()+90000});}
+    return send(200,{...plan,speechId:plan.noSpeech?null:id});
+   }catch(err){return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.'});}finally{active=false;}
+  }
+  if(req.method==='POST'&&['/api/review','/api/decide'].includes(req.url)){
+   if(demo)return send(503,{error:'Live Workspace writes are disabled in sample mode.'});
+   const user=req.headers.origin===origin.origin&&req.headers['content-type']==='application/json'&&await authorize(`Bearer ${req.headers['x-firebase-token']||''}`);
+   if(!user)return send(403,{error:'Sign in with the allowed Google account.'});
+   const token=req.headers['x-workspace-token'];
+   if(typeof token!=='string'||token.length>4096||!/^[-_.~+/=\w]{8,4096}$/.test(token))return send(403,{error:'Connect Workspace first.'});
+   let input;try {input=await body(req);if(!input||typeof input!=='object'||Array.isArray(input))throw Error();}catch{return send(400,{error:'Invalid request.'});}
+   const payload={action:input.action,id:input.id,decision:input.decision,token,...user};
+   try {return send(200,await (req.url==='/api/review'?approvals.prepare(payload):approvals.decide(payload)));}
+   catch(err){return send(err.status||400,{error:err.message||'The Workspace request did not finish.'});}
+  }
+  if(req.method==='POST'&&req.url==='/api/plan')return send(503,{error:'Use the local chat endpoint.'});
+  if(req.method==='GET'&&paths.has(req.url)){
+   const file=paths.get(req.url), bytes=await readFile(new URL(`./public/${file}`,import.meta.url));
+   res.writeHead(200,{'Content-Type':types[file.split('.').at(-1)]});return res.end(bytes);
+  }
+  return send(404,{error:'Not found.'});
+ }catch{return send(500,{error:'Server could not complete this request.'});}
+}
+const limits={requestTimeout:30000,headersTimeout:10000};
+const server=lan?createHttpsServer({...limits,...tls},handler):createServer(limits,handler);
+server.listen(Number(e.PORT||8196),host,()=>console.log(`OpenJarvis API Edition: ${origin.origin}${demo?' (sample workspace)':''}`));

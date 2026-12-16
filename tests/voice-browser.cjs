@@ -1,0 +1,53 @@
+// Real voice smoke test. Server, local Ollama, speech engines and browser run;
+// no hosted model, Firebase or Google commands. The microphone source is a WAV.
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+const {spawn}=require('node:child_process');
+const {createServer}=require('node:net');
+const {mkdirSync,writeFileSync}=require('node:fs');
+const {once}=require('node:events');
+const {resolve}=require('node:path');
+const appRoot=resolve(__dirname,'..'),out=resolve(process.env.JARVIS_SCREENSHOTS||'/tmp/openjarvis-local-verified');
+mkdirSync(out,{recursive:true});
+const input=process.env.JARVIS_TEST_MIC_WAV,py=process.env.LOCAL_SPEECH_PYTHON,modelDir=process.env.LOCAL_SPEECH_MODELS;
+if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local speech paths.');
+(async()=>{
+ const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));const origin=`http://localhost:${port}`;
+ const proc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin,LOCAL_SPEECH_PYTHON:py,LOCAL_SPEECH_MODELS:modelDir,LOCAL_LLM_MODEL:process.env.LOCAL_LLM_MODEL||'qwen3:1.7b'},stdio:['ignore','pipe','inherit']});
+ await new Promise((r,j)=>{proc.stdout.once('data',r);proc.once('exit',j);});
+ let browser;
+ try{
+ const realCfg=await (await fetch(origin+'/config.json')).json();assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${input}`]});
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});page.setDefaultTimeout(60000);
+ const outside=[], errors=[], writes=[];page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'+origin))outside.push(r.url());if(r.url().endsWith('/api/review')||r.url().endsWith('/api/decide'))writes.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
+ await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();await page.waitForTimeout(4400);
+ const modelResponse=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
+ const wavWait=page.waitForResponse(r=>r.url().endsWith('/api/speak'));
+ wavWait.catch(()=>{});
+ await page.getByRole('button',{name:'Stop recording and send'}).click();
+ const result=await (await modelResponse).json();console.log('First turn:',JSON.stringify(result));assert.equal(result.modelReplied,true);assert.match(result.transcript,/what can we work on today/i);assert.equal(result.action,null);
+ await page.getByText('Local model: replied this session',{exact:true}).waitFor();await page.getByText(result.reply,{exact:true}).waitFor();
+ const wave=await (await wavWait).body();assert.equal(wave.toString('ascii',0,4),'RIFF');assert.ok(wave.length>20000);writeFileSync(resolve(out,'actual-local-piper-reply.wav'),wave);
+ const play=page.getByRole('button',{name:'Play reply',exact:true}), stop=page.getByRole('button',{name:'Stop playback',exact:true});
+ if(!await stop.isVisible()){await play.waitFor();await play.click();await stop.waitFor();}
+ await page.screenshot({path:resolve(out,'jarvis-local-model-verified.png')});
+ await page.getByRole('textbox',{name:'Type a message'}).fill('Move my example file named notes.txt to trash.');await page.getByRole('button',{name:'Send',exact:true}).click();
+ await page.getByText(/This voice mode is chat only/).waitFor();assert.deepEqual(writes,[]);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+ console.log('Verified real browser capture, CPU Whisper, local Ollama model reply, CPU Piper WAV, playback, and chat-only action block. No Google or external network requests.');
+ const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const demoPort=probe.address().port;await new Promise(r=>probe.close(r));const demoURL=`http://localhost:${demoPort}`;
+ const demoProc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(demoPort),APP_ORIGIN:demoURL,JARVIS_DEMO:'1'},stdio:['ignore','pipe','inherit']});
+ try{
+ await new Promise((r,j)=>{demoProc.stdout.once('data',r);demoProc.once('exit',j);});
+ const b=await browser.newPage({viewport:{width:390,height:844}});b.setDefaultTimeout(10000);
+ await b.goto(demoURL,{waitUntil:'domcontentloaded'});await b.getByText('Sample Workspace only',{exact:true}).waitFor();await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
+ await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();
+ await b.getByText(/title: Sample science notes/).waitFor();await b.getByRole('button',{name:'Cancel',exact:true}).click();await b.getByText('Canceled. Nothing changed.').waitFor();
+ await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();await b.getByRole('button',{name:'Approve',exact:true}).click();await b.getByText(/Created Sample science notes/).waitFor();
+ console.log('Separate Google Docs mock: manual entry displays exact review, Cancel does nothing, Approve creates the simulated document.');
+ }finally{if(demoProc.exitCode===null){const exited=once(demoProc,'exit');demoProc.kill();await exited;}}
+
+ }finally{await browser?.close();if(proc.exitCode===null){const exited=once(proc,'exit');proc.kill();await exited;}}
+})().catch(e=>{console.error(e);process.exitCode=1;});
