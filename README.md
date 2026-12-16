@@ -11,19 +11,24 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.3.3.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
-[release checks](VERIFICATION.md). The roadmap also records the checks and bug
+**Version 0.4.0.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+[release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
 Tap the blue core to start recording. It turns amber with a stop square while
-recording. Tap again to send, or choose **Discard recording**. The transcript
+recording. The amber waveform reflects the active mic signal when the browser
+can analyze it. Tap again to send, or choose **Discard recording**. Escape
+discards a recording or stops spoken playback. Switching away while recording
+discards it. The app does not listen for a wake phrase. The transcript
 and composer sit below the core. STANDING BY means the mic and local model
 are available; it does not mean the mic is listening or that a turn has run.
-The small status line shows what ran; expand it for details. Jarvis uses a light English
+The small status line shows what ran; expand it for details. If local speech
+or the model is unavailable, use **Check local setup** after restarting or
+installing the missing component. Jarvis uses a light English
 butler tone for casual chat; the local model generates the words and Piper
 uses its usual synthetic voice.
 
-If you already installed 0.3.0 through 0.3.2, update the source from this private
+If you already installed 0.3.0 through 0.3.3, update the source from this private
 repo and rebuild using the same Compose profile. Keep your `.env` or `.env.lan`,
 certificates, and model volumes. No new download, key, or Google setup is required.
 To revert, rebuild from the prior version's source with the same settings.

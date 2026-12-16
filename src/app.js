@@ -4,11 +4,15 @@ import {actionName,isWrite,validateAction} from './actions.js';
 import {sampleWorkspace} from './demo.js';
 import {startRecording} from './upstream/recording.js';
 import {makeSound,halt,toProviderClip} from './sound.js';
+import {watchMic,micTrace} from './mic-meter.js';
 import {turnMemory} from './turn-memory.js';
 import {deviceTimeZone} from './upstream/timezone.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false;
+let meterStop=()=>{}, captureEpoch=0, pendingCapture;
+const trace=$('#mic-trace');
+function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
 const canRecord=()=>ready()&&cfg.localSpeechAvailable;
 const stateNames={permission:'MIC PERMISSION',recording:'LISTENING',working:'PROCESSING',speaking:'SPEAKING'};
@@ -50,6 +54,8 @@ function refresh(){
  $('#cancel-voice').hidden=state!=='recording';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
  $('#stop-play').hidden=!player||state!=='speaking';
+ $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&modelReady&&cfg.localSpeechAvailable);
+ $('#hero').dataset.phase=state;
  if(state==='idle'&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
@@ -164,11 +170,14 @@ async function playReply(){
  }
 }
 $('#play').onclick=()=>{void playReply();};
-$('#stop-play').onclick=()=>{player?.pause();setState('idle');};
+function stopPlayback(){player?.pause();setState('idle');}
+$('#stop-play').onclick=stopPlayback;
 async function converse({clip,message}){
  if(!ready())throw Error('Open Connections to check the local voice service.');
+ if(fb&&account)setState('working','Loading saved notes…');
  const memory=await turnMemory(fb,account);
  if(message)bubble('You',message);
+ setState('working',clip?'Transcribing and preparing a local reply…':'Preparing a local reply…');
  let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()});}catch(e){modelIssue=true;throw e;}
  const p=await r.json();
  modelIssue=false;modelWorked||=p.modelReplied===true;speechWorked||=!!(clip&&p.transcript);
@@ -178,34 +187,67 @@ async function converse({clip,message}){
  setState('working','Preparing the spoken reply…');
  try{
   const speech=await voiceRequest('/api/speak',{id:p.speechId});
-  player=makeSound(await speech.blob(),()=>setState('idle'));speechWorked=true;
+  player=makeSound(await speech.blob(),()=>{if(!document.hidden)setState('idle');});speechWorked=true;
   await playReply();
  }catch(e){setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
 }
 async function finishRecording(discard=false){
- const session=recorder;if(!session)return;recorder=null;
- if(discard){await session.stop(true);setState('idle','Recording discarded. Nothing was sent.');return;}
- setState('working','Sending your recording…');
+ const session=recorder;if(!session)return;recorder=null;stopMeter();
+ if(discard){
+  try{await session.stop(true);setState('idle','Recording discarded. Nothing was sent.');}
+  catch{setState('idle','Microphone stopped. Nothing was sent.');}
+  return;
+ }
+ setState('working','Preparing your recording…');
  await run(async()=>{
   try{const blob=await session.stop();if(!blob)throw Error('No audio was recorded.');await converse({clip:await toProviderClip(blob)});}
   catch(e){setState('idle');throw e;}
  });
 }
-$('#cancel-voice').onclick=()=>void finishRecording(true);
+function discardCapture(){
+ if(state==='permission'){captureEpoch++;pendingCapture?.abort();pendingCapture=null;setState('idle','Microphone request canceled. Nothing was sent.');return;}
+ if(recorder)void finishRecording(true);
+}
+$('#cancel-voice').onclick=discardCapture;
 $('#mic').onclick=async()=>{
  if(!canRecord())return;
  if(recorder){await finishRecording();return;}
  if(player){player=null;playbackBlocked=false;halt();}
+ const epoch=++captureEpoch;pendingCapture=new AbortController();
  setState('permission');feedback('');
- try{recorder=await startRecording({onAutoStop:()=>void finishRecording()});setState('recording');}
- catch(e){setState('idle');feedback(e.message);}
+ try{
+  const session=await startRecording({signal:pendingCapture.signal,onAutoStop:()=>{if(epoch===captureEpoch)void finishRecording();},onFault:()=>{
+   if(epoch!==captureEpoch||!recorder)return;
+   recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
+  }});
+  if(epoch!==captureEpoch||document.hidden){await session.stop(true);if(epoch===captureEpoch)setState('idle');return;}
+  pendingCapture=null;recorder=session;setState('recording');
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  trace.append(path);
+  meterStop=watchMic(session.stream,samples=>{trace.removeAttribute('hidden');path.setAttribute('d',micTrace(samples));});
+ }catch(e){if(epoch===captureEpoch){pendingCapture=null;stopMeter();setState('idle');feedback(e.message);}}
 };
+window.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+ if(state==='permission'||state==='recording'){e.preventDefault();discardCapture();}
+ else if(state==='speaking'){e.preventDefault();stopPlayback();}
+});
+$('#retry-voice').onclick=()=>void run(async()=>{
+ const response=await fetch('/config.json',{signal:AbortSignal.timeout(8500),cache:'no-store'});
+ if(!response.ok)throw Error('Could not check the local voice setup.');
+ const health=await response.json();
+ cfg={...cfg,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus};modelIssue=false;
+ const modelUp=cfg.localModelStatus==='configured';
+ const note=modelUp?(cfg.localSpeechAvailable?'Local voice setup is ready. Try the microphone.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';
+ setState('idle',note);
+});
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  const message=msg.value.trim();if(!message||!ready())return;
  if(player){player=null;playbackBlocked=false;halt();}
  msg.value='';setState('working');try{await converse({message});}catch(err){if(err.savedMemoryUnavailable&&!msg.value)msg.value=message;setState('idle');throw err;}
 });};
-window.addEventListener('pagehide',()=>{if(recorder){void recorder.stop(true);recorder=null;}halt();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)discardCapture();});
+window.addEventListener('pagehide',()=>{discardCapture();if(state==='speaking')stopPlayback();halt();});
 try{
  cfg=await (await fetch('/config.json')).json();
  if(cfg.demo) demoReq=sampleWorkspace();

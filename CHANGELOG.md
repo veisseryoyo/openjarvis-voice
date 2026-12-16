@@ -1,5 +1,17 @@
 # Changes
 
+## 0.4.0
+
+- Added a live microphone waveform during an authorized recording. The
+  browser samples the same stream for display; nothing extra is uploaded.
+- Escape cancels pending permission or recording and stops speaking. Switching
+  away during capture discards the unsent recording. The waveform and audio
+  stream are released when capture stops or permission is withdrawn.
+- Added context-sensitive local setup recheck and clearer waiting messages.
+  No wake word, cloud inference, new account, or tool execution was added.
+- Compared the public [voice-assistant landscape](LANDSCAPE.md) and logged
+  the decisions and backlog in [ROADMAP.md](ROADMAP.md#ideas-backlog).
+
 ## 0.3.3
 
 - Removed the duplicate app header and always-present replay/memory controls.

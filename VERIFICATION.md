@@ -1,5 +1,24 @@
 # Local Voice Edition verification
 
+## 0.4.0 launch interaction checks
+
+- Built and ran 23 Node tests plus the two Compose configuration checks and
+  isolated LAN HTTPS/auth/subnet/host smoke test.
+- In desktop and phone-size Chromium with the WAV test mic, actual live
+  signal moved the amber trace during capture. Checked that Escape while the
+  permission request is delayed discards it, a backgrounded tab cancels an
+  active recording, microphone tracks stop, and the indicator disappears.
+  Also checked Escape interrupts real Piper playback, simulated autoplay
+  block recovery, and a simulated offline-to-real-ready setup recheck.
+- Verified real Whisper, Ollama Qwen3 0.6B, Piper, and no external browser
+  request; simulated Docs Cancel/Approve still worked. Browser timings for
+  the first voice turn in the two launch runs were 3.6–4.2 seconds from Send
+  to text and 4.7–5.5 seconds to audio starting. These are two test-host
+  samples, not an Umbrel prediction, a tail-latency measure, or live streaming.
+- Inspected desktop, phone and 320px captures and the amber recording state.
+  No physical-phone mic, actual Umbrel or live Google account was tested.
+  Wake words and hands-free continuous conversation were not added.
+
 ## 0.3.3 focused screen and automatic notes
 
 - Ran the real Chromium local voice pipeline at desktop and phone sizes.
