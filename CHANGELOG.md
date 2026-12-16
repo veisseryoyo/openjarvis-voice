@@ -1,5 +1,18 @@
 # Changes
 
+## 0.3.1
+
+- Replaced the centered voice screen with an original cockpit-style display:
+  a mic dial with an amber recording state and stop control, separate speech
+  and model readouts, and a desktop transcript pane that stacks on phones.
+- Fixed narrow-screen spacing, corrected the old cloud/sign-in fallback copy,
+  and reset the visible mic state on sign-out. The desktop transcript follows
+  new replies while you're at the bottom, without pulling you out of older text.
+- Kept local-only speech and inference, reduced motion support, and separate
+  manual review for Google changes. No install or credential changes.
+- Added a [roadmap ideas log](ROADMAP.md#ideas-backlog). See
+  [Verification](VERIFICATION.md) for checks and their limits.
+
 ## 0.3.0
 
 - Added real local Qwen3 chat through Ollama, with speech recognized by Whisper

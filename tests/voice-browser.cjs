@@ -19,10 +19,12 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  try{
  const realCfg=await (await fetch(origin+'/config.json')).json();assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${input}`]});
- const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});page.setDefaultTimeout(60000);
+ const desktop=process.env.JARVIS_VIEWPORT==='desktop';
+ const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1});page.setDefaultTimeout(60000);
+ async function checkLayout(wide){const result=await page.evaluate(()=>{const voice=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {sideBySide:chat.left>=voice.right&&chat.top===voice.top,stacked:chat.top>=voice.bottom,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.equal(wide?result.sideBySide:result.stacked,true);assert.ok(result.viewportFits);assert.ok(result.micSize>=44);}
  const outside=[], errors=[], writes=[];page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'+origin))outside.push(r.url());if(r.url().endsWith('/api/review')||r.url().endsWith('/api/decide'))writes.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
- await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();await page.waitForTimeout(4400);
+ await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await checkLayout(desktop);await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
+ await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();assert.ok(await page.locator('#mic .stop-icon').isVisible());await page.waitForTimeout(4400);
  const modelResponse=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
  const wavWait=page.waitForResponse(r=>r.url().endsWith('/api/speak'));
  wavWait.catch(()=>{});
@@ -32,7 +34,10 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const wave=await (await wavWait).body();assert.equal(wave.toString('ascii',0,4),'RIFF');assert.ok(wave.length>20000);writeFileSync(resolve(out,'actual-local-piper-reply.wav'),wave);
  const play=page.getByRole('button',{name:'Play reply',exact:true}), stop=page.getByRole('button',{name:'Stop playback',exact:true});
  if(!await stop.isVisible()){await play.waitFor();await play.click();await stop.waitFor();}
- await page.screenshot({path:resolve(out,'jarvis-local-model-verified.png')});
+ await page.getByText('Speech: ran locally',{exact:true}).waitFor();
+ await page.screenshot({path:resolve(out,`jarvis-hud-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout(false);await page.screenshot({path:resolve(out,'jarvis-hud-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
+ await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.orbit-spin').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.getByRole('textbox',{name:'Type a message'}).fill('Move my example file named notes.txt to trash.');await page.getByRole('button',{name:'Send',exact:true}).click();
  await page.getByText(/This voice mode is chat only/).waitFor();assert.deepEqual(writes,[]);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);

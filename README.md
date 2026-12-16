@@ -11,9 +11,20 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.3.0.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.3.1.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
+
+The voice console and transcript sit side by side on a desktop and stack on
+phone screens. The microphone turns amber and shows a stop square while it
+is recording. The Speech and Text Model readouts show what was actually
+verified in this session. Connections are separate from chat.
+
+If you already installed 0.3.0, update the source from this private repo and
+rebuild using the same Compose profile you installed with. Keep your `.env`
+or `.env.lan`, certificates, and model volumes. No model download, new key or
+Google setup is required for the UI update. To revert, rebuild from the prior
+version's source with the same profile and settings.
 
 ## 1. Check the Umbrel before installing
 

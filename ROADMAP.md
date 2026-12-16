@@ -4,6 +4,13 @@ This roadmap tracks the work, not release dates. “Verified” means the named
 check actually ran. A passed test here is not proof that the same thing is
 running on a specific Umbrel or connected to a real Google account.
 
+## Shipped: 0.3.1
+
+- Original voice cockpit with an animated mic dial, distinct recording state,
+  persistent speech/model readouts, and a responsive transcript and composer.
+- Local 0.6B voice flow checked in desktop and phone-size Chromium, with layout
+  and reduced-motion checks. No new cloud connection or installs.
+
 ## Shipped: 0.3.0
 
 - English push-to-talk from browser to local Whisper, Ollama/Qwen3 and Piper.
@@ -41,6 +48,21 @@ running on a specific Umbrel or connected to a real Google account.
 - Recheck accessibility and phone/desktop layouts after visible changes.
   Improve conversational context and latency against test prompts before
   expanding capabilities. Keep the app reporting what it actually did.
+
+## Ideas backlog
+
+Record every improvement idea here when it comes up, even if it isn't ready
+for a release. Record the problem, the idea, and how to verify it. Update the
+entry with its decision or release rather than deleting it. These are ideas,
+not dates or commitments.
+
+| Problem | Idea and what to verify | Status |
+| --- | --- | --- |
+| First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Idea |
+| Mic permission denied or revoked | Offer platform-specific recovery instructions after a real browser rejection; test denied, revoked, and granted states. | Idea |
+| Slow startup feels like a hang | Distinguish transcription, local model warm-up and synthesis using real pipeline stages; verify no stage is shown early. | Idea |
+| Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Idea |
+| A few browser layouts do not cover native mobile behavior | Check voice, audio interruptions, keyboard reflow, scrolling and large text on the actual Android/iOS browser. | Idea |
 
 ## Before each release
 

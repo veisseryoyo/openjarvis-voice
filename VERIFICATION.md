@@ -1,4 +1,20 @@
-# Local Voice Edition 0.3.0 verification
+# Local Voice Edition verification
+
+## 0.3.1 cockpit update
+
+- Ran the exact app in Chromium at desktop (1440 × 960) and phone
+  (390 × 844) sizes with a prerecorded test mic. The two runs used real
+  Whisper transcription, local Ollama Qwen3 0.6B, Piper synthesis and browser
+  playback. Both checked mic discard, recording control state, no external
+  browser requests and the chat-only boundary. This is not a physical phone test.
+- Checked side-by-side desktop layout, 390px and 320px phone fit, reduced
+  motion, and captured/inspected the actual UI with a local reply. Separately
+  exercised Cancel and Approve on a simulated manual Google Docs change.
+- Rebuilt, ran 20 Node tests, and checked the two Compose configurations and
+  the LAN security smoke. Did not install on an Umbrel, perform live Google
+  sign-in or writes, or retest full browser voice with the 1.7B model.
+
+## 0.3.0 baseline
 
 - **Real local browser pipeline:** Chromium's test mic played a prerecorded
   English WAV. The actual app recorded it, Whisper transcribed, Ollama 0.40.22
@@ -33,3 +49,4 @@ silence, through `JARVIS_TEST_MIC_WAV`. Set `LOCAL_SPEECH_PYTHON` and
 `LOCAL_SPEECH_MODELS` to the installed paths, plus `LOCAL_LLM_MODEL` if testing
 0.6B. No external account or key should be present. The browser smoke checks
 its microphone source is transcribed and the local model returned a reply.
+Run it a second time with `JARVIS_VIEWPORT=desktop` for the desktop layout.

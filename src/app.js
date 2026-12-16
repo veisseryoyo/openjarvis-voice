@@ -14,7 +14,7 @@ const describe={idle:'Tap the microphone, speak in English, then tap again to se
 function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||describe[next];refresh();}
 const feedback=s=>$('#status').textContent=s;
 function elt(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
-function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';thread.append(e);return e;}
+function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';const follow=thread.scrollHeight-thread.scrollTop-thread.clientHeight<48;thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
 function refresh(){
  $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':canRecord()?'English voice ready':ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
  const fixture=cfg?.verificationFixture===true;
@@ -39,10 +39,10 @@ function refresh(){
  $('#play').hidden=!player||state==='speaking';
  $('#stop-play').hidden=!player||state!=='speaking';
  if(state==='idle'&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
- if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':account?'Voice is not set up yet. See Connections.':fb?'Sign in with Google to use the microphone.':'Voice needs Firebase and an approved API provider.';
+ if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];player=null;modelWorked=false;speechWorked=false;modelIssue=false;halt();state='idle';thread.replaceChildren();hero.hidden=false;$('#notes').replaceChildren();$('#include-memory').checked=false;msg.value='';}
+function clearPrivate(){token=undefined;account=undefined;history=[];player=null;modelWorked=false;speechWorked=false;modelIssue=false;halt();setState('idle');thread.replaceChildren();hero.hidden=false;$('#notes').replaceChildren();$('#include-memory').checked=false;msg.value='';}
 function askReview(a,target){
  return new Promise(resolve=>{
   $('#review-title').textContent=actionName(a.kind);
