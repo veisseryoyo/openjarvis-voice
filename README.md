@@ -11,6 +11,10 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
+**Version 0.3.0.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+[release checks](VERIFICATION.md). The roadmap also records the checks and bug
+fixes required before handing off each version.
+
 ## 1. Check the Umbrel before installing
 
 On the same home network, open Umbrel Settings, then its built-in Terminal,
