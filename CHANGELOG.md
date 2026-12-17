@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.85
+
+- A detected server version change now holds Workspace controls as well
+  as chat and warns what to copy before a page reload.
+
 ## 0.4.84
 
 - Pause audio immediately if the tab is hidden while playback is starting.

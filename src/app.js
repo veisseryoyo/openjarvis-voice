@@ -51,7 +51,7 @@ function refresh(){
  const proven=!fixture&&modelReady&&modelWorked&&!modelIssue;
  $('#status-summary').textContent=proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
  $('#status-dot').dataset.active=String(proven||(!speechIssue&&speechReady&&speechWorked));
- $('#settings-open').hidden=!(fb||cfg?.demo||incompleteGoogleSetup());
+ $('#settings-open').hidden=setupVersionChanged||!(fb||cfg?.demo||incompleteGoogleSetup());
  const si=$('#speech-indicator'), mi=$('#model-indicator'), ti=$('#voice-timing');
  const version=$('#app-version');
  version.hidden=typeof cfg?.version!=='string'||!/^\d+\.\d+\.\d+$/.test(cfg.version);
@@ -78,6 +78,7 @@ function refresh(){
  $('#model-note').textContent=cfg?.demo?'Use the Workspace buttons for local test data.':cfg?.voiceAvailable?`Local chat only: ${cfg.voiceModel}. Cloud model: not connected. ${cfg.localSpeechAvailable?'Local speech files installed.':'Local speech files missing.'}${account?` Account UID: ${account.uid}`:''}`:'Local chat is off.';
  for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send,#memo-form button[type=submit]'))el.disabled=busy||recordingLocked;
  if(incompleteGoogleSetup())for(const el of document.querySelectorAll('[data-action],#memory-button,#manual-workspace'))el.disabled=true;
+ if(setupVersionChanged)for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#memo-form button[type=submit]'))el.disabled=true;
  $('#send').disabled ||= !canChat();
  $('#open-fresh-chat').hidden=!thread.querySelector('[data-chat]');
  $('#open-fresh-chat').disabled=busy||recordingLocked;
@@ -102,7 +103,7 @@ function refresh(){
  $('#hero').dataset.phase=state;
  if(state==='idle'&&$('#voice-state').textContent===describe.idle&&canChat()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&ready()&&!modelReady)$('#voice-state').textContent=cfg.localModelStatus==='model-missing'?`Ollama does not list ${cfg.voiceModel}. Pull that tag on your home server, then check local setup.`:'Local Ollama is not reachable. Check it on your home server, then check local setup.';
- if(state==='idle'&&!ready())$('#voice-state').textContent=setupVersionChanged?'The home app version changed. Reload this page before using chat again.':cfg?.demo?'Voice is off in sample mode. No recording is sent.':cfg?'Local voice is not ready. Check the home server setup.':'Setup did not load. Check your home server, then try again.';
+ if(state==='idle'&&!ready())$('#voice-state').textContent=setupVersionChanged?'The home app version changed. Copy any draft or transcript you want to keep before reloading.':cfg?.demo?'Voice is off in sample mode. No recording is sent.':cfg?'Local voice is not ready. Check the home server setup.':'Setup did not load. Check your home server, then try again.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){if(e?.workspaceExpired)token=undefined;feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
 function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();document.body.classList.remove('chat-started');followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
@@ -538,7 +539,7 @@ $('#retry-voice').onclick=()=>void run(async()=>{
  const health=await readConfiguration();
  modelWorked=false;speechWorked=false;lastVoiceTiming={};lastTurnNotes=null;clearPlayback();
  if(cfg.version!==health.version){
-  setupVersionChanged=true;setState('idle');
+  setupVersionChanged=true;for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close('cancel');setState('idle');
   return;
  }
  cfg={...cfg,voiceModel:health.voiceModel,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus};

@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.85 version change and draft recovery
+
+- Synthetic signed-in Chromium tests at phone and desktop sizes confirmed
+  a detected app version change disabled chat and Workspace, warned before
+  reload and preserved the existing draft. No live account operations.
+- Build, 55 Node tests, both four-test labs and both staged authenticated
+  HTTPS voice checks passed.
+
 ## 0.4.84 pending playback and tab visibility
 
 - At both staged authenticated HTTPS Chromium sizes, real Piper audio

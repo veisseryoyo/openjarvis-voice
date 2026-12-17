@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.85
+
+- Keep text readable and do not run old Workspace controls after a server
+  update. Test signed-in recovery on the synthetic account.
+
 ## Shipped: 0.4.84
 
 - Cover the gap between an audio play request and its confirmation.

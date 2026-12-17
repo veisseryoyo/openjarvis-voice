@@ -22,6 +22,7 @@ const root=resolve(__dirname,'..');
   const desktop=process.env.JARVIS_VIEWPORT==='desktop';
   const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});page.setDefaultTimeout(10000);
   const requests=[],outside=[],workspaceCalls=[];
+  let modelError=false,fixtureVersion='0.0.1';
   await page.route('**/*',async route=>{
    const r=route.request(),u=new URL(r.url());
    if(u.origin==='https://www.googleapis.com'&&u.pathname==='/calendar/v3/calendars/primary/events'){
@@ -39,9 +40,10 @@ const root=resolve(__dirname,'..');
    if(u.pathname==='/api/decide'){workspaceCalls.push('unexpected decision');await route.abort();return;}
 
    if(u.pathname==='/app.js'){await route.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text});return;}
-   if(u.pathname==='/config.json'){await route.fulfill({json:{demo:false,voiceAvailable:true,localSpeechAvailable:false,localModelStatus:'configured',voiceModel:'qwen3:0.6b',verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
+   if(u.pathname==='/config.json'){await route.fulfill({json:{demo:false,voiceAvailable:true,localSpeechAvailable:false,localModelStatus:'configured',voiceModel:'qwen3:0.6b',version:fixtureVersion,verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
    if(u.pathname==='/api/converse'){
     const body=r.postDataJSON();requests.push(body);
+    if(modelError){await route.fulfill({status:502,json:{component:'model',error:'Fixture model error.'}});return;}
     await route.fulfill({json:{reply:`Fixture reply ${requests.length}`,modelReplied:true,speechId:null,action:null}});return;
    }
    await route.continue();
@@ -137,5 +139,21 @@ const root=resolve(__dirname,'..');
   assert.equal(await page.locator('#memory-readout').getAttribute('hidden'),'');
   const signedOut=await turn('Signed out again');assert.deepEqual(signedOut.memory,[]);assert.deepEqual(signedOut.history,[]);
   assert.deepEqual(outside,[]);console.log('Synthetic signed-in browser test verified bounded saved notes, Forget, fresh chat and sign-out. No Google request.');
+  await open();await page.getByRole('button',{name:'Sign in with Google',exact:true}).click();await page.getByText(/fixture@example.invalid/).waitFor();await close();
+  modelError=true;
+  const preserved=page.getByRole('textbox',{name:'Type a message'});
+  await preserved.fill('Keep this draft for after reload.');await page.getByRole('button',{name:'Send',exact:true}).click();
+  await page.getByText('MODEL ERROR',{exact:true}).waitFor();
+  fixtureVersion='0.0.2';await page.getByRole('button',{name:'Check local setup'}).click();
+  await page.getByText('RELOAD REQUIRED',{exact:true}).waitFor();
+  await page.getByText(/Copy any draft or transcript you want to keep/).waitFor();
+  assert.equal(await preserved.inputValue(),'Keep this draft for after reload.');
+  assert.equal(await page.getByRole('button',{name:'Connections',exact:true}).count(),0);
+  assert.ok(await page.locator('#manual-workspace').isDisabled());
+  assert.ok(await page.locator('#send').isDisabled());
+  assert.deepEqual(workspaceCalls,['read','prepare']);
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(process.env.JARVIS_SCREENSHOTS,`jarvis-reload-draft-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  console.log('A simulated update held chat and manual Workspace controls and left the draft readable before reload.');
+
  }finally{await browser?.close();if(server.exitCode===null){const exit=once(server,'exit');server.kill();await exit;}}
 })().catch(error=>{console.error(error);process.exitCode=1;});
