@@ -12,15 +12,23 @@ mkdirSync(out,{recursive:true});
 const input=process.env.JARVIS_TEST_MIC_WAV,py=process.env.LOCAL_SPEECH_PYTHON,modelDir=process.env.LOCAL_SPEECH_MODELS;
 if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local speech paths.');
 (async()=>{
- const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));const origin=`http://localhost:${port}`;
- const proc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin,LOCAL_SPEECH_PYTHON:py,LOCAL_SPEECH_MODELS:modelDir,LOCAL_LLM_MODEL:process.env.LOCAL_LLM_MODEL||'qwen3:1.7b'},stdio:['ignore','pipe','inherit']});
+ const lanTest=process.env.JARVIS_TEST_HTTPS_LAN==='1';
+ if(lanTest&&process.env.JARVIS_FIRST_TURN_ONLY!=='1')throw Error('The isolated HTTPS fixture is first-turn-only.');
+ const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
+ const origin=lanTest?`https://192.168.123.50:${port}`:`http://localhost:${port}`;
+ const credentials={username:'fixture-lan-user',password:'test-only-password-not-a-real-secret'};
+ const lanEnv=lanTest?{JARVIS_LAN:'1',HOST:'192.168.123.50',LAN_CIDR:'192.168.123.0/24',LAN_USER:credentials.username,LAN_PASSWORD:credentials.password,TLS_CERT_PATH:process.env.JARVIS_TEST_TLS_CERT,TLS_KEY_PATH:process.env.JARVIS_TEST_TLS_KEY}:{};
+ if(lanTest&&(!lanEnv.TLS_CERT_PATH||!lanEnv.TLS_KEY_PATH||!process.env.JARVIS_TEST_TLS_SPKI))throw Error('Only the isolated TLS test wrapper may start this fixture.');
+ const proc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin,LOCAL_SPEECH_PYTHON:py,LOCAL_SPEECH_MODELS:modelDir,LOCAL_LLM_MODEL:process.env.LOCAL_LLM_MODEL||'qwen3:1.7b',...lanEnv},stdio:['ignore','pipe','inherit']});
  await new Promise((r,j)=>{proc.stdout.once('data',r);proc.once('exit',j);});
  let browser;
  try{
- const realCfg=await (await fetch(origin+'/config.json')).json();assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
- browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${input}`]});
+ const auth=lanTest?{headers:{Authorization:`Basic ${Buffer.from(`${credentials.username}:${credentials.password}`).toString('base64')}`}}:{};
+ if(lanTest)assert.equal((await fetch(origin+'/healthz')).status,401);
+ const realCfg=await (await fetch(origin+'/config.json',auth)).json();assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${input}`,...(lanTest?['--no-proxy-server',`--ignore-certificate-errors-spki-list=${process.env.JARVIS_TEST_TLS_SPKI}`]:[])]});
  const desktop=process.env.JARVIS_VIEWPORT==='desktop';
- const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1});page.setDefaultTimeout(60000);await page.context().grantPermissions(['microphone'],{origin});
+ const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,...(lanTest?{httpCredentials:{...credentials,origin}}:{})});page.setDefaultTimeout(60000);await page.context().grantPermissions(['microphone'],{origin});
  async function checkLayout(){const result=await page.evaluate(()=>{const hero=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {stacked:chat.top>=hero.bottom,centered:Math.abs(mic.left+mic.width/2-window.innerWidth/2)<2,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.ok(result.stacked&&result.centered&&result.viewportFits);assert.ok(result.micSize>=44);}
  await page.addInitScript(()=>{
   window.testMicTracks=[];window.testVoiceElements=new Set();window.audioPlayingAtCapture=[];window.holdMicPermission=false;
@@ -33,7 +41,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   };
  });
  const outside=[], errors=[], writes=[];page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'+origin))outside.push(r.url());if(r.url().endsWith('/api/review')||r.url().endsWith('/api/decide'))writes.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();
+ await page.goto(origin,{waitUntil:'domcontentloaded'});if(lanTest)assert.equal(await page.evaluate(()=>window.isSecureContext),true);await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();
  const composer=page.getByRole('textbox',{name:'Type a message'});await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Start recording',exact:true}).focus();await page.keyboard.press('Space');await page.getByText('LISTENING',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
@@ -71,8 +79,8 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await page.locator('.readouts summary').click();
  if(process.env.JARVIS_FIRST_TURN_ONLY==='1'){
   await checkLayout();assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
-  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-first-turn-${desktop?'desktop':'mobile'}.png`),fullPage:true});
-  console.log(`First-turn-only verified ${realCfg.voiceModel}: real browser capture, Whisper transcript, model reply and Piper playback.`);
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-first-turn-${lanTest?'https-':''}${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  console.log(`First-turn-only verified ${realCfg.voiceModel}${lanTest?' over fixture HTTPS with LAN login':''}: real browser capture, Whisper transcript, model reply and Piper playback.`);
   return;
  }
  await page.keyboard.press('Escape');await page.getByText('STANDING BY',{exact:true}).waitFor();

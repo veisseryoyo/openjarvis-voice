@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.24
+
+- Added an isolated HTTPS LAN voice smoke test. It starts a real staged
+  server and verifies authentication, secure browser capture, local
+  transcription, model reply and speech playback. No runtime setting changed.
+
 ## 0.4.23
 
 - Added an optional read-only LAN certificate check for the origin, hostname

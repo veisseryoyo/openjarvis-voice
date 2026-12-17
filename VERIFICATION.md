@@ -1,5 +1,17 @@
 # Local Voice Edition verification
 
+## 0.4.24 staged HTTPS LAN voice test
+
+- Started the real staged LAN server on an isolated private IPv4 address.
+  Missing login was rejected. Desktop and phone-size Chromium used only a
+  pin for the freshly generated fixture certificate and authenticated to
+  that origin. In both sizes the browser reported a secure context; real
+  WAV capture, Whisper, Qwen3 0.6B and Piper playback passed. This trust pin
+  is test-only, not an instruction for your browser or server.
+- Built, ran 38 Node tests, 3 wake tests and 2 overlap tests, and reran both
+  full staged loopback voice browsers, in addition to the first-turn HTTPS
+  fixture. No actual phone, Docker daemon or Umbrel install.
+
 ## 0.4.23 LAN certificate and staged HTTPS checks
 
 - Generated disposable TLS certificates and checked a valid DNS name and
@@ -346,6 +358,14 @@ For a constrained test, set `JARVIS_FIRST_TURN_ONLY=1` before running the
 same browser command. This exits after one successful real voice turn. It
 will fail rather than silently fall back to a smaller model. Use the full
 suite for interaction verification.
+
+For the isolated authenticated HTTPS first-turn test, use
+`tests/lan-voice-smoke.sh` on a Linux development host that supports
+unprivileged namespaces. Give it the same local voice and WAV inputs as the
+regular browser smoke plus `JARVIS_TEST_OLLAMA` (the executable path) and
+`JARVIS_TEST_OLLAMA_MODELS` (a directory with a supported model already
+installed). Select `LOCAL_LLM_MODEL=qwen3:0.6b` for the small model. It
+creates only temporary test credentials and a temporary certificate.
 
 To rerun browser smoke, install Node 24.12+, Chrome, Playwright, Python speech
 libraries from `speech/requirements.txt`, and the verified model files from

@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.24
+
+- A first browser voice turn passed through staged authenticated HTTPS on
+  a simulated LAN. Actual Docker-engine runtime, native handset trust and
+  Umbrel hardware checks remain separate.
+
 ## Shipped: 0.4.23
 
 - Added a local TLS preflight and ran the authenticated LAN endpoint from
