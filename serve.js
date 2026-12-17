@@ -133,8 +133,8 @@ async function handler(req,res){
    }
    if(req.url==='/api/transcribe'){
     if(Object.keys(input).length!==1||!Object.hasOwn(input,'clip'))return send(400,{error:'Only a recording can be transcribed here.',component:'recording'});
-    if(active)return send(429,{error:'The previous local turn is still finishing. Try again shortly.'});
-    if(Date.now()-lastTranscribeStart<1200)return send(429,{error:'Wait a moment before transcribing another recording.'});
+    if(active)return send(429,{error:'The previous local turn is still finishing. Try again shortly.',recordingNotProcessed:true});
+    if(Date.now()-lastTranscribeStart<1200)return send(429,{error:'Wait a moment before transcribing another recording.',recordingNotProcessed:true});
     active=true;lastTranscribeStart=Date.now();
     try{
      const started=performance.now();
@@ -147,8 +147,9 @@ async function handler(req,res){
    }
    const {clip=null,message='',memory=[],history=[],timeZone='UTC',spokenReply=true}=input;
    if(typeof spokenReply!=='boolean'||(!clip&&(typeof message!=='string'||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});
-   if(active)return send(429,{error:'The previous local turn is still finishing. Try again shortly.'});
-   if(Date.now()-lastStart<1200)return send(429,{error:'Wait a moment before starting another local turn.'});
+   const rejectedRecording=clip?{recordingNotProcessed:true}:{};
+   if(active)return send(429,{error:'The previous local turn is still finishing. Try again shortly.',...rejectedRecording});
+   if(Date.now()-lastStart<1200)return send(429,{error:'Wait a moment before starting another local turn.',...rejectedRecording});
    active=true;lastStart=Date.now();
    try{
     const timings={};const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid,signal,timings});

@@ -262,6 +262,39 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
   chatAttempts.length=0;page.off('request',checkRequest);
   console.log('Timed-out direct voice kept the recognized words. Only the explicitly edited text was sent again.');
+  const rejectedClip=()=>page.route('**/api/converse',route=>route.fulfill({status:429,json:{error:'Fixture busy before the engine.',recordingNotProcessed:true}}),{times:1});
+  const retryRecording=page.getByRole('button',{name:'Retry recording',exact:true});
+  const triggerBusyMic=async(ms=650)=>{
+   await rejectedClip();
+   await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByText('LISTENING',{exact:true}).waitFor();await page.waitForTimeout(ms);
+   await page.getByRole('button',{name:'Stop recording and send'}).click();await retryRecording.waitFor();
+  };
+  const busyClips=[];const watchBusy=r=>{if(r.url().endsWith('/api/converse'))busyClips.push(r.postDataJSON());};page.on('request',watchBusy);
+  await triggerBusyMic();
+  assert.equal(busyClips.length,1);
+  await page.getByText('The home app was busy and did not process the recording. Retry or discard it.',{exact:true}).waitFor();
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-recording-busy-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});
+  await page.getByText('Recording discarded. No further attempt was sent.',{exact:true}).waitFor();
+  assert.equal(busyClips.length,1);
+  await page.clock.install();
+  await triggerBusyMic();
+  assert.equal(busyClips.length,2);
+  await page.clock.fastForward(60100);
+  await page.getByText('Recording retry expired. No further attempt was sent.',{exact:true}).waitFor();
+  assert.equal(busyClips.length,2);
+  await triggerBusyMic(4400);
+  assert.equal(busyClips.length,3);
+  const retryClipReply=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
+  await retryRecording.click();
+  const audioBody=await (await retryClipReply).json();
+  assert.equal(audioBody.modelReplied,true);
+  assert.equal(busyClips.length,4);
+  assert.deepEqual(busyClips[2].clip,busyClips[3].clip);
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  await stop.waitFor();await stop.click();page.off('request',watchBusy);
+  console.log('Confirmed busy clip kept for explicit retry, discarded on tab hide or expiry, and resent unchanged only when chosen.');
+
 
   const beforeRecheck=await page.locator('[data-chat]').count();
   await page.locator('.readouts summary').click();

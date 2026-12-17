@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.10
+
+- Offer a time-limited retry of a busy recording. Keep it in the tab only,
+  discard it on hide or expiry and do not infer safety from a lost reply.
+
 ## Shipped: 0.5.9
 
 - Check two simultaneous browser clients of one local engine. Preserve

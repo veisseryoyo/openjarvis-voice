@@ -110,9 +110,11 @@ printf '%s' 'RIFF0000WAVE00000000000000000000000000000000000000000000'
    let started=false;
    for(let i=0;i<75&&!started;i++){started=await stat(join(modelDir,'started')).then(()=>true,()=>false);if(!started)await wait(15);}
    assert.ok(started);
-   assert.equal((await post('speak',{id:second.speechId})).status,429);
-   assert.equal((await post('converse',text)).status,429);
-   assert.equal((await post('transcribe',{clip:{audio:Buffer.alloc(10000).toString('base64'),mimeType:'audio/pcm'}})).status,429);
+   const clip={audio:Buffer.alloc(10000).toString('base64'),mimeType:'audio/pcm'};
+   for(const [path,request,flag] of [['speak',{id:second.speechId},undefined],['converse',text,undefined],['converse',{clip},true],['transcribe',{clip},true]]){
+    const busy=await post(path,request);assert.equal(busy.status,429);
+    assert.equal((await busy.json()).recordingNotProcessed,flag);
+   }
    await writeFile(join(modelDir,'release'),'');
    assert.equal((await pending).status,200);
    const audio=await post('speak',{id:second.speechId});assert.equal(audio.status,200);

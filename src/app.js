@@ -100,7 +100,7 @@ function refresh(){
  cancelVoice.hidden=state!=='permission'&&state!=='recording'&&!heldRecording;
  cancelVoice.textContent=state==='permission'?'Cancel microphone request':'Discard recording';
  $('#use-held-recording').hidden=state!=='held'||!heldRecording?.blob;
- $('#use-held-recording').textContent=heldRecording?.notesExpiry?'Retry with saved notes':reviewTranscriptMode.checked?'Review recording':'Send recording';
+ $('#use-held-recording').textContent=heldRecording?.retryKind==='notes'?'Retry with saved notes':heldRecording?.retryKind==='busy'?'Retry recording':reviewTranscriptMode.checked?'Review recording':'Send recording';
  $('#review-transcript-setting').hidden=!canRecord();
  reviewTranscriptMode.disabled=busy||recordingLocked;
  $('#hold-key-setting').hidden=!canRecord();holdKeyMode.disabled=busy||recordingLocked;
@@ -292,7 +292,7 @@ async function voiceRequest(path,payload,signal){
   signal?.throwIfAborted();
   throw Error(deadline.aborted?'The home app took too long to answer. Check the server and try again.':'The connection to the home app failed. Check that it is reachable and try again.');
  }
- if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component,httpStatus:r.status,transcript:data?.transcript});}
+ if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component,httpStatus:r.status,transcript:data?.transcript,recordingNotProcessed:r.status===429&&data?.recordingNotProcessed===true});}
  return r;
 }
 function rememberTurn(role,text){if(text)history=[...history,{role,text:text.slice(0,2000)}].slice(-8);}
@@ -457,7 +457,7 @@ function clearHeldRecording(){
  if(heldRecording)clearTimeout(heldRecording.timeout);
  heldRecording=null;
 }
-function discardHeldRecording(notice='Recording discarded. Nothing was sent.'){
+function discardHeldRecording(notice=heldRecording?.sentToHome?'Recording discarded. No further attempt was sent.':'Recording discarded. Nothing was sent.'){
  if(!heldRecording)return;
  clearHeldRecording();setState('idle',notice);
 }
@@ -471,34 +471,37 @@ async function holdRecording({atLimit=false}={}){
   if(heldRecording!==pending)return;
   if(!blob||document.hidden){discardHeldRecording();return;}
   pending.blob=blob;
+  pending.expiresAt=Date.now()+60000;
   pending.timeout=setTimeout(()=>{if(heldRecording===pending)discardHeldRecording('Unsent recording expired. Nothing was sent.');},60000);
   const lead=atLimit?'Recording limit reached.':'Recording stopped.';
   setState('held',`${lead} ${reviewTranscriptMode.checked?'Review':'Send'} or discard. Nothing has been sent.`);
  }catch{if(heldRecording===pending)discardHeldRecording('Microphone stopped. Nothing was sent.');}
 }
-function keepRecordingForNotes(blob,notesExpiry=Date.now()+60000){
- const left=notesExpiry-Date.now();if(document.hidden||left<=0)return false;
- const pending={blob,notesExpiry};heldRecording=pending;
- pending.timeout=setTimeout(()=>{if(heldRecording===pending)discardHeldRecording('Unsent recording expired. Nothing was sent.');},left);
- setState('held','Saved notes did not load. Retry or discard the recording. Nothing was sent.');
+const recordingExpired=pending=>pending?.sentToHome?'Recording retry expired. No further attempt was sent.':'Unsent recording expired. Nothing was sent.';
+function keepRecordingForRetry(blob,retryKind,prior={}){
+ const expiresAt=prior.expiresAt??Date.now()+60000,left=expiresAt-Date.now();
+ if(document.hidden||left<=0)return false;
+ const pending={blob,expiresAt,retryKind,sentToHome:prior.sentToHome||retryKind==='busy'};heldRecording=pending;
+ pending.timeout=setTimeout(()=>{if(heldRecording===pending)discardHeldRecording(recordingExpired(pending));},left);
+ const note=retryKind==='busy'?'The home app was busy and did not process the recording. Retry or discard it.':pending.sentToHome?'Saved notes did not load. No further attempt was sent. Retry or discard the recording.':'Saved notes did not load. Retry or discard the recording. Nothing was sent.';
+ setState('held',note);
  return true;
 }
-async function sendRecording(blobPromise,notesExpiry){
+async function sendRecording(blobPromise,prior){
  await run(()=>runReply(async reply=>{
   const {signal}=reply.controller;reply.fromRecording=true;setState('working','Preparing your recording…');
   const blob=await blobPromise;signal.throwIfAborted();
   if(!blob)throw Error('No audio was recorded.');
   const clip=await waitForReplyStep(toProviderClip(blob),signal);
-  if(reviewTranscriptMode.checked)await transcribeForReview(clip,reply);
-  else{
-   try{await converse({clip},reply);}
-   catch(error){
-    signal.throwIfAborted();
-    if(error.savedMemoryUnavailable&&keepRecordingForNotes(blob,notesExpiry))return;
-    const contextOverflow=error.component==='conversation'&&error.httpStatus===413,modelTimeout=error.component==='model'&&error.httpStatus===504;
-    if((!contextOverflow&&!modelTimeout)||typeof error.transcript!=='string'||!error.transcript.trim())throw error;
-    await reviewTranscriptDraft(error.transcript,reply,{contextOverflow,modelTimeout});
-   }
+  const reviewing=reviewTranscriptMode.checked;
+  try{if(reviewing)await transcribeForReview(clip,reply);else await converse({clip},reply);}
+  catch(error){
+   signal.throwIfAborted();
+   if(error.recordingNotProcessed&&keepRecordingForRetry(blob,'busy',prior))return;
+   if(error.savedMemoryUnavailable&&!reviewing&&keepRecordingForRetry(blob,'notes',prior))return;
+   const contextOverflow=error.component==='conversation'&&error.httpStatus===413,modelTimeout=error.component==='model'&&error.httpStatus===504;
+   if(reviewing||(!contextOverflow&&!modelTimeout)||typeof error.transcript!=='string'||!error.transcript.trim())throw error;
+   await reviewTranscriptDraft(error.transcript,reply,{contextOverflow,modelTimeout});
   }
  }));
 }
@@ -512,9 +515,9 @@ async function finishRecording(discard=false){
  await sendRecording(session.stop());
 }
 $('#use-held-recording').onclick=()=>{
- const {blob,notesExpiry}=heldRecording??{};if(!blob||document.hidden)return;
- if(notesExpiry&&notesExpiry<=Date.now()){discardHeldRecording('Unsent recording expired. Nothing was sent.');return;}
- clearHeldRecording();void sendRecording(Promise.resolve(blob),notesExpiry);
+ const pending=heldRecording;if(!pending?.blob||document.hidden||busy)return;
+ if(pending.expiresAt<=Date.now()){discardHeldRecording(recordingExpired(pending));return;}
+ clearHeldRecording();void sendRecording(Promise.resolve(pending.blob),pending);
 };
 function discardCapture(){
  holdingCaptureKey=false;

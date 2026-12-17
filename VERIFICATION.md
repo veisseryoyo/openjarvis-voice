@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.5.10 busy recording recovery
+
+- The actual HTTP handler marks only the appropriate before-processing
+  busy recording cases. A typed request or busy playback has no such flag.
+- Staged Chromium checked explicit retry, tab hide, expiry and a real
+  voice reply with the same fixture clip on official 0.6B. Build and 64
+  Node tests passed. No Docker engine or Umbrel was used.
+
 ## 0.5.9 two local clients
 
 - Desktop and phone-size Chromium contexts shared the same real staged

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.10
+
+- Keep a recording briefly when the home app confirms it was not processed
+  because it was busy. Retry only when the user asks.
+
 ## 0.5.9
 
 - Add a two-browser contention check against one real local model. No

@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.9.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.10.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -105,7 +105,11 @@ ss -ltn | grep -E ':(8196|11435)[[:space:]]' || true
 - The app handles one local processing request at a time, including speech
   synthesis. If another tab is using the engine, wait for it to finish.
   If a typed message was blocked, the draft stays and you choose when to
-  send it again. If audio was blocked by a busy engine after the text arrived, **Try audio
+  send it again. If the server confirms it did not process a recording,
+  you can choose **Retry recording** or discard it. The browser keeps it
+  for up to one minute and discards it if you leave the tab. A lost connection
+  does not establish that the server did not process the clip. If audio was
+  blocked by a busy engine after the text arrived, **Try audio
   again** requests only that audio while the original request is still valid.
 - The app's default port is `8196`; its dedicated local Ollama port is `11435`.
   If either is already used, do not replace the existing service. `8196` is
