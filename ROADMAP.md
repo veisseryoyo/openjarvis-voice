@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.30
+
+- Tested two candidate prompt variants on both local models. Did not adopt
+  either. A future comparison should preserve who said what, brevity and
+  a dry, friendly acknowledgement, not just reduce repeated phrases.
+
 ## Shipped: 0.4.29
 
 - Repetition lab recorded that both local models reuse "how can I assist you
@@ -264,7 +270,7 @@ not dates or commitments.
 | Screen and smart-home tools could make chat more useful | Design one read-only capability at a time and separate confirmations for any writes. Require the correct account, narrow scopes and a tested disconnect. Do not copy autonomous agent permissions. | Deferred until install and explicit permissions |
 | Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Reset and note-count indicator checked with local browser fixtures |
 | Keyboard input should match the reference without accidental recording | Consider opt-in hold-to-talk; test that typing, focus changes and lost key-up cannot leave the mic running. Existing focused mic button works with Enter/Space. | Idea |
-| Small models may overuse the same joke or title | Test a broader joke, greeting and serious-topic set on both local models; explore a tone control without changing the synthetic voice. | Repetition lab confirmed the repeated opener and banter joke on both models in 0.4.29; tone control pending a passing comparison |
+| Small models may overuse the same joke or title | Test a broader joke, greeting and serious-topic set on both local models; explore a tone control without changing the synthetic voice. | Repetition lab confirmed the repeated opener and banter joke on both models in 0.4.29; both 0.4.30 tone variants rejected; tone control still pending |
 | Calendar time may be ambiguous during a clock change or when traveling | Offer a separate event time zone and an explicit earlier/later choice, with exact offsets in review. Verify both sequences on real devices before enabling. | Current app uses the device zone and blocks skipped/repeated times |
 | A few browser layouts do not cover native mobile behavior | Check voice, audio interruptions, keyboard reflow, scrolling and large text on the actual Android/iOS browser. | Idea |
 

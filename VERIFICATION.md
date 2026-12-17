@@ -1,5 +1,12 @@
 # Local Voice Edition verification
 
+## 0.4.30 tone comparison
+
+- Four exact lab runs (both candidate variants on both real local models)
+  finished all 12 turns each. Read the individual replies and rejected both
+  variants. The model, speech and UI sources were unchanged. Built and ran
+  39 Node tests, 3 wake tests and 2 overlap tests.
+
 ## 0.4.29 wording repetition lab
 
 - Ran the new lab against real local qwen3:0.6b and qwen3:1.7b on the

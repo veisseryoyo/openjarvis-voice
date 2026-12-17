@@ -124,3 +124,25 @@ Both models reuse the same opener and the same banter joke across
 paraphrases, matching the roadmap concern. Serious-topic replies stayed
 distinct and free of canned jokes. A tone control was not shipped; any prompt
 change needs the comparison gate from 0.4.25, which stayed mixed.
+
+### Two rejected prompt variants (0.4.30)
+
+The optional fourth argument compares lab-only prompt edits against `stock`.
+Use `-` for the default implementation. `less-formal` asks for a less
+scripted greeting and more flexible address; `no-banter-example` changes only
+how the stock prompt asks for a short joking acknowledgement. Neither changes
+runtime configuration.
+
+```sh
+node lab/dialogue/repetition.mjs qwen3:0.6b - 917 less-formal
+node lab/dialogue/repetition.mjs qwen3:1.7b - 917 no-banter-example
+```
+
+Four runs (both variants on both models, seed 917) completed all 12 turns
+each. The repeated patience line disappeared in these runs. The same greeting
+still appeared on every 1.7B greeting in both variants. More importantly,
+changing the joke prompt made some replies attribute the user's joke to
+Jarvis. Some 1.7B replies instead chided the user or ran long. Passing the
+phrase count alone did not make the conversation better. The stock prompt
+stays unchanged. These short runs are diagnostics, not quantitative proof of
+quality across devices or sampling runs.

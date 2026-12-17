@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.30
+
+- Added two reproducible lab-only tone comparisons; both dropped the canned
+  joke but conversational regressions kept both out of production.
+
 ## 0.4.29
 
 - Added a wording-repetition lab for greetings, banter and serious topics on
