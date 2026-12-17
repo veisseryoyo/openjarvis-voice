@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.42 bounded saved-note wait
+
+- Phone-size and desktop account fixtures verified the timeout restores a
+  typed draft, sends no model request when delayed notes eventually arrive,
+  and lets a new turn load notes normally. No live Google account was used.
+- Build, 43 Node tests, 4 wake tests, 4 overlap tests, both staged full voice
+  suites and both authenticated HTTPS first-turn checks passed.
+
 ## 0.4.41 Docker storage preflight
 
 - Isolated fixture used a real local Unix socket and filesystem with a

@@ -11,6 +11,7 @@ export function connectFirebase(config){
   async list(uid=account?.uid,limit=30){
    if(!account||uid!==account.uid)throw Error('Fixture account changed.');
    globalThis.jarvisTestNotesTrace.push({uid,limit});
+   if(globalThis.jarvisHoldFixtureNotes)await new Promise(resolve=>{globalThis.jarvisReleaseFixtureNotes=resolve;});
    return notes.slice(0,limit);
   },
   async save(text){notes=[{id:'new-note',text},...notes];},

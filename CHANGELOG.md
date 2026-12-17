@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.42
+
+- Stop waiting for saved notes after 12 seconds. No message is sent to the
+  model when that lookup stalls, and a typed draft is kept.
+
 ## 0.4.41
 
 - First-install preflight checks free space on the local Docker data

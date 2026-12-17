@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.42
+
+- A slow saved-note lookup cannot hang chat indefinitely or silently bypass
+  the signed-in note behavior. Retry remains a user choice.
+
 ## Shipped: 0.4.41
 
 - Preflight checks both checkout and Docker storage. It does not check

@@ -18,3 +18,12 @@ test('saved context is bounded, and an account or fetch failure is not silently 
  assert.deepEqual(result,['x'.repeat(160),'note0','note1','note2']);
  await assert.rejects(()=>turnMemory({list:async()=>{throw Error('account changed');}},account),{savedMemoryUnavailable:true});
 });
+
+
+test('a slow saved-note read fails closed and a later turn can read normally',async()=>{
+ const account={uid:'signed-in-user'};
+ const slow=Promise.withResolvers();
+ await assert.rejects(()=>turnMemory({list:()=>slow.promise},account,{timeoutMs:5}),{savedMemoryUnavailable:true,message:/Nothing was sent to the model/});
+ slow.resolve([{text:'late note'}]);
+ assert.deepEqual(await turnMemory({list:async()=>[{text:'current note'}]},account),['current note']);
+});
