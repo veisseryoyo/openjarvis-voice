@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.91
+
+- Add quiet-overlap and changing-room stress cases to the offline voice
+  probe. The stress gate still blocks live use.
+
 ## 0.4.90
 
 - Compare two offline playback-similarity checks. They suppressed measured

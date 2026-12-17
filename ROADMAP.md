@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.91
+
+- A lower threshold found quiet voices in simple fixtures but failed on
+  drifting echo or noise. Keep live microphone behavior unchanged.
+
 ## Shipped: 0.4.90
 
 - Add playback similarity tests for changing echo. Keep live full duplex

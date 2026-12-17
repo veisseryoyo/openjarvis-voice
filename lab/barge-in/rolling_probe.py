@@ -99,11 +99,50 @@ def evaluate(reference, speaker):
         rolling = rolling_residual(reference, mixture)
         filtered = suppress_coherent_blocks(reference, rolling)
         projected = suppress_coherent_blocks(reference, rolling, subtract=True)
-        for method, candidate in [('fixed', fixed), ('rolling', rolling),
-                                  ('rolling+coherence', filtered), ('rolling+projection', projected)]:
-            hit = residual_hit(candidate, CALIBRATION)
+        for method, candidate, threshold, streak in [
+            ('fixed', fixed, .041, 4), ('rolling', rolling, .041, 4),
+            ('rolling+coherence', filtered, .041, 4),
+            ('rolling+projection', projected, .041, 4),
+            ('projection+quiet', projected, .018, 5),
+        ]:
+            hit = residual_hit(candidate, CALIBRATION, threshold=threshold, streak=streak)
             passes = (hit is None) if not expected else (hit is not None and 2000 <= hit <= 2400)
             rows.append(dict(case=name, method=method, expectsVoice=expected, hitMs=hit, passGate=passes))
+    return rows
+
+
+def stress_cases(reference, speaker):
+    reference = padded(normalized(reference))
+    speaker = normalized(speaker)
+    speaker = shift(padded(speaker[np.flatnonzero(np.abs(speaker) >= .04)[0]:]), START)
+    first = .58 * shift(reference, int(.065 * RATE))
+    rng = np.random.default_rng(806)
+    constant_noise = rng.normal(0, .006, DURATION)
+    stronger_noise = rng.normal(0, .023, DURATION)
+    positions = np.arange(DURATION)
+    changing_delay = np.rint(np.linspace(.035 * RATE, .135 * RATE, DURATION)).astype(int)
+    drift = .58 * reference[(positions - changing_delay).clip(min=0)]
+    drift[:changing_delay[0]] = 0
+    long_echo = first + .40 * shift(reference, int(.180 * RATE))
+    distorted_echo = np.clip(first * 3, -.63, .63)
+    burst_noise = constant_noise.copy()
+    burst_noise[START:START + RATE // 6] += rng.normal(0, .04, RATE // 6)
+    fixtures = [
+        ('drifting echo, no speaker', False, drift + constant_noise),
+        ('long echo, no speaker', False, long_echo + constant_noise),
+        ('distorted echo, no speaker', False, distorted_echo + constant_noise),
+        ('stronger room noise, no speaker', False, first + stronger_noise),
+        ('brief noise burst, no speaker', False, first + burst_noise),
+        ('quiet speaker on drifting echo', True, drift + constant_noise + .095 * speaker),
+        ('quiet speaker on stronger noise', True, first + stronger_noise + .095 * speaker),
+    ]
+    rows = []
+    for name, speech, signal in fixtures:
+        residual = rolling_residual(reference, np.clip(signal, -1, 1))
+        projected = suppress_coherent_blocks(reference, residual, subtract=True)
+        hit = residual_hit(projected, CALIBRATION, threshold=.018, streak=5)
+        rows.append(dict(case=name, expectsVoice=speech, hitMs=hit,
+                         passGate=(hit is not None and 2000 <= hit <= 2400) if speech else hit is None))
     return rows
 
 
@@ -111,11 +150,15 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--playback', type=Path, required=True)
     cli.add_argument('--speaker', type=Path, required=True)
+    cli.add_argument('--stress', action='store_true', help='also check non-stationary synthetic noise and echo')
     args = cli.parse_args()
     if args.playback.samefile(args.speaker):
         cli.error('use different local fixtures for playback and speaker')
-    rows = evaluate(read_samples(args.playback), read_samples(args.speaker))
-    print(json.dumps(dict(speakerStartsMs=2000, gateEndsMs=2400, rows=rows), indent=2))
+    reference, speaker = read_samples(args.playback), read_samples(args.speaker)
+    output = dict(speakerStartsMs=2000, gateEndsMs=2400, rows=evaluate(reference, speaker))
+    if args.stress:
+        output['stress'] = stress_cases(reference, speaker)
+    print(json.dumps(output, indent=2))
 
 
 if __name__ == '__main__':

@@ -79,3 +79,22 @@ synthetic results do not show that the apparent quiet detections were real
 speech, or that the new checks are safe with quiet users. **No live change:**
 keep tap interruption and the current microphone behavior. Next test more
 quiet speech and range of echo changes off device before revisiting.
+
+
+## Quiet overlap and the stress gate (0.4.91)
+
+The quiet projection trial scores five consecutive 20 ms residual blocks
+at 0.018 RMS instead of four at 0.041. Run the same offline command with
+`--stress` to add drifting delay, a long echo, clipping, strong noise and
+noise bursts. All of these are synthetic file mixtures.
+
+- Across four fixture pairs, all 12 basic playback-only cases stayed quiet,
+  all eight ordinary voices and all eight quiet overlaps were detected in
+  the basic cases. Quiet hits came at 2.14 to 2.16 seconds in those files.
+- Under the separate stress conditions, all 20 playback/noise-only cases
+  falsely triggered. All eight stress voice cases triggered too early to
+  represent the simulated speaker. The basic pass is not enough to ship.
+
+Do not use this method in a live mic or replace tap interruption. More
+varied synthetic noise and real-room data with permission would be needed
+before a production decision. No user audio was involved here.

@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.91 quiet overlap stress gate
+
+- Four synthetic pairs passed the basic quiet-projection gate: no false
+  flags in 12 negatives, 16 out of 16 voice hits. The separate stress set
+  failed all 28 cases, including all 20 playback/noise-only cases. No
+  live listening or interruption changed.
+- Build, 56 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS voice checks passed.
+
 ## 0.4.90 playback similarity lab
 
 - Across three synthetic playback/speaker pairs: original rolling had 5/9
