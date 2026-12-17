@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.18
+
+- Added a signed-in-only note-count readout and a synthetic browser test for
+  note caps, removal, fresh chat and sign-out. Actual Google sign-in and
+  production rule checks still require a dedicated test account.
+
 ## Shipped: 0.4.17
 
 - Slow-turn feedback describes what the browser is still waiting for and
@@ -190,7 +196,7 @@ not dates or commitments.
 | Speaking over Jarvis would be more natural than pressing stop | Compare non-overlapping tap/Escape interruption with true audio barge-in, echo cancellation and streaming per [Gemini Live controls](https://support.google.com/gemini/answer/15274899?hl=en-gb) and [ChatGPT Voice](https://help.openai.com/en/articles/20001274-chatgpt-voice). Test feedback and delayed replies without keeping the microphone active. | Tap/Escape tested; offline fixed echo subtraction tripped early; full duplex deferred |
 | Voice latency on this Umbrel is unknown | Profile transcription, model and synthesis separately on target hardware. Follow [OpenJarvis efficiency evaluation](https://scalingintelligence.stanford.edu/blogs/openjarvis/) and measure cold/warm turns before any model prewarming. | Browser baseline, unloaded/warm lab and actual stage readouts recorded; NAS pending |
 | Screen and smart-home tools could make chat more useful | Design one read-only capability at a time and separate confirmations for any writes. Require the correct account, narrow scopes and a tested disconnect. Do not copy autonomous agent permissions. | Deferred until install and explicit permissions |
-| Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Reset shipped and checked; note-use indicator pending |
+| Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Reset and note-count indicator checked with local browser fixtures |
 | Keyboard input should match the reference without accidental recording | Consider opt-in hold-to-talk; test that typing, focus changes and lost key-up cannot leave the mic running. Existing focused mic button works with Enter/Space. | Idea |
 | Small models may overuse the same joke or title | Test a broader joke, greeting and serious-topic set on both local models; explore a tone control without changing the synthetic voice. | Idea |
 | Calendar time may be ambiguous during a clock change or when traveling | Offer a separate event time zone and an explicit earlier/later choice, with exact offsets in review. Verify both sequences on real devices before enabling. | Current app uses the device zone and blocks skipped/repeated times |

@@ -13,7 +13,7 @@ import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message'), freshChat=$('#fresh-chat');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
-let activeReply,lastVoiceTiming={};
+let activeReply,lastVoiceTiming={},lastTurnNotes=null;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
@@ -42,6 +42,9 @@ function refresh(){
  const si=$('#speech-indicator'), mi=$('#model-indicator'), ti=$('#voice-timing');
  const timingCopy=describeVoiceTiming(lastVoiceTiming);
  ti.hidden=!timingCopy||fixture;ti.textContent=timingCopy?`Last turn on server: ${timingCopy}`:'';
+ const ni=$('#memory-readout');
+ ni.hidden=!account||lastTurnNotes===null;
+ ni.textContent=ni.hidden?'':`Saved notes included: ${lastTurnNotes} (last model turn)`;
  si.textContent=speechIssue?'Speech: last request failed':!speechReady?'Local speech: not installed':speechWorked?'Speech: ran locally':'Local speech: files installed';
  si.dataset.tested=String(speechWorked&&speechReady&&!speechIssue);
  mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelReady?(modelWorked?'Local model: replied this session':'Local model: installed, not yet verified'):cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
@@ -66,15 +69,15 @@ function refresh(){
  $('#stop-play').hidden=!player||state!=='speaking';
  $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
  $('#hero').dataset.phase=state;
- if(state==='idle'&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
+ if(state==='idle'&&$('#voice-state').textContent===describe.idle&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];lastVoiceTiming={};clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+function clearPrivate(){token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 $('#open-fresh-chat').onclick=()=>{freshChat.returnValue='cancel';freshChat.showModal();};
 freshChat.addEventListener('close',()=>{
  if(freshChat.returnValue!=='reset')return;
- history=[];lastVoiceTiming={};clearPlayback();msg.value='';
+ history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();msg.value='';
  for(const node of thread.querySelectorAll('[data-chat]'))node.remove();
  followThread=true;thread.scrollTop=thread.scrollHeight;
  setState('idle','Fresh chat started. Saved notes stay available.');feedback('');msg.focus();
@@ -139,7 +142,7 @@ function drawNotes(notes){const container=$('#notes');container.replaceChildren(
   const status=$('#memo-status');status.textContent='';
   try{if(cfg.demo)samples=samples.filter(x=>x.id!==n.id);else await fb.forget(n.id);}
   catch(e){status.textContent=e.message||'Could not confirm memory removal.';return;}
-  history=[];drawNotes(notes.filter(x=>x.id!==n.id));status.textContent='Memory removed. Earlier chat context will not be sent in new turns.';
+  history=[];lastTurnNotes=null;drawNotes(notes.filter(x=>x.id!==n.id));status.textContent='Memory removed. Earlier chat context will not be sent in new turns.';
  });
 }if(!notes.length)container.append(elt('p','No saved memories.'));}
 $('#settings-open').onclick=()=>$('#settings').showModal();
@@ -230,7 +233,7 @@ function waitCue(reply,phase,initial,slow){
 }
 async function runReply(fn){
  const reply={controller:new AbortController(),phase:'prepare'};
- activeReply=reply;
+ activeReply=reply;lastTurnNotes=null;
  try{await fn(reply);}
  catch(error){if(!reply.controller.signal.aborted){setState('idle');throw error;}}
  finally{stopSlowReplyCue(reply);if(activeReply===reply){activeReply=null;refresh();}}
@@ -255,7 +258,7 @@ async function converse({clip,message},reply){
  const p=await r.json();
  signal.throwIfAborted();stopSlowReplyCue(reply);
  lastVoiceTiming=voiceTimingValues(r.headers.get('Server-Timing'));
- if(p.modelReplied===true){modelIssue=false;modelWorked=true;}
+ if(p.modelReplied===true){modelIssue=false;modelWorked=true;if(account)lastTurnNotes=memory.length;}
  if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
  if(clip&&p.transcript)bubble('You',p.transcript);
  bubble('Jarvis',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);

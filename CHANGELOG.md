@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.18
+
+- Signed-in users can see the number of saved notes included in the last
+  model turn in local status. It reveals no note contents. Text-only mode
+  keeps explicit feedback instead of overwriting it with a mic setup hint.
+
 ## 0.4.17
 
 - Long waits now distinguish a pending local reply from audio that is still

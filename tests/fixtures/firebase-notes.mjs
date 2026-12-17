@@ -1,0 +1,18 @@
+// Only bundled by the synthetic browser test. Never paired with production assets.
+export function connectFirebase(config){
+ if(config?.projectId!=='demo-openjarvis-notes-browser')throw Error('Only the synthetic Firebase configuration may use this fixture.');
+ let account=null;
+ let notes=Array.from({length:6},(_,i)=>({id:`note${i}`,text:`Fixture ${i}: ${'x'.repeat(190)}`}));
+ globalThis.jarvisTestNotesTrace=[];
+ return {
+  async signIn(withWorkspace){if(withWorkspace)throw Error('This test has no Workspace connection.');account={uid:'fixture-owner',email:'fixture@example.invalid'};return account;},
+  async signOut(){account=null;},
+  async list(uid=account?.uid,limit=30){
+   if(!account||uid!==account.uid)throw Error('Fixture account changed.');
+   globalThis.jarvisTestNotesTrace.push({uid,limit});
+   return notes.slice(0,limit);
+  },
+  async save(text){notes=[{id:'new-note',text},...notes];},
+  async forget(id){notes=notes.filter(n=>n.id!==id);},
+ };
+}

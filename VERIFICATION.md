@@ -1,5 +1,17 @@
 # Local Voice Edition verification
 
+## 0.4.18 saved notes browser verification
+
+- A separate test bundle used the actual app UI with a synthetic Firebase
+  account and fixture model replies. At two browser sizes, signed-in turns
+  sent at most four 160-character notes, confirmed Forget removed only the
+  selected note and cleared earlier context, fresh chat kept saved notes,
+  and sign-out sent none. No outside request or production account.
+- Inspected the local note-count readout and checked that text-only fresh
+  chat confirmation remains visible. The fixture is not part of the app.
+- Built, ran 34 Node tests, 3 wake tests and 2 overlap tests, and ran both
+  full real local voice browser sizes after the fixture checks.
+
 ## 0.4.17 slow-turn feedback
 
 - Desktop and phone-size Chromium advanced a controlled clock past the delay

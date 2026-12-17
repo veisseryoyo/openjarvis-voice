@@ -1,0 +1,68 @@
+// Synthetic account in the actual app UI: no credentials, Google traffic, or production Firebase fixture.
+const assert=require('node:assert/strict');
+const {build}=require('esbuild');
+const {chromium}=require('playwright-core');
+const {createServer}=require('node:net');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const {resolve}=require('node:path');
+const root=resolve(__dirname,'..');
+
+(async()=>{
+ const bundle=await build({entryPoints:[resolve(root,'src/app.js')],bundle:true,platform:'browser',format:'esm',write:false,plugins:[{
+  name:'fixture-notes-only',setup(builder){builder.onResolve({filter:/^\.\/firebase\.js$/},()=>({path:resolve(root,'tests/fixtures/firebase-notes.mjs')}));}
+ }]});
+ const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
+ const origin=`http://localhost:${port}`;
+ const server=spawn(process.execPath,['serve.js'],{cwd:root,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin},stdio:['ignore','pipe','inherit']});
+ let browser;
+ try{
+  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Local app did not start.');})]);
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+  const desktop=process.env.JARVIS_VIEWPORT==='desktop';
+  const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});page.setDefaultTimeout(10000);
+  const requests=[],outside=[];
+  await page.route('**/*',async route=>{
+   const r=route.request(),u=new URL(r.url());
+   if(u.origin!==origin){outside.push(u.origin);await route.abort();return;}
+   if(u.pathname==='/app.js'){await route.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text});return;}
+   if(u.pathname==='/config.json'){await route.fulfill({json:{voiceAvailable:true,localSpeechAvailable:false,localModelStatus:'configured',voiceModel:'qwen3:0.6b',verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
+   if(u.pathname==='/api/converse'){
+    const body=r.postDataJSON();requests.push(body);
+    await route.fulfill({json:{reply:`Fixture reply ${requests.length}`,modelReplied:true,speechId:null,action:null}});return;
+   }
+   await route.continue();
+  });
+  async function turn(text){const n=requests.length+1;await page.getByRole('textbox',{name:'Type a message'}).fill(text);await page.getByRole('button',{name:'Send',exact:true}).click();await page.getByText(`Fixture reply ${n}`,{exact:true}).waitFor();return requests.at(-1);}
+  const open=()=>page.getByRole('button',{name:'Connections',exact:true}).click();
+  const close=()=>page.getByRole('button',{name:'Close connections'}).click();
+  await page.goto(origin);
+  assert.deepEqual((await turn('Signed out before starting')).memory,[]);
+  assert.equal(await page.locator('#memory-readout').isVisible(),false);
+  await open();await page.getByRole('button',{name:'Sign in with Google',exact:true}).click();await page.getByText(/fixture@example.invalid/).waitFor();await close();
+  const signedIn=await turn('Signed in with the fixture account');
+  assert.equal(signedIn.memory.length,4);assert.ok(signedIn.memory.every(s=>s.length===160));
+  assert.deepEqual(await page.evaluate(()=>window.jarvisTestNotesTrace.at(-1)),{uid:'fixture-owner',limit:4});
+  await page.locator('.readouts summary').click();
+  await page.getByText('Saved notes included: 4 (last model turn)',{exact:true}).waitFor();
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(process.env.JARVIS_SCREENSHOTS,`jarvis-note-count-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.locator('.readouts summary').click();
+  await open();await page.getByRole('button',{name:'Saved memory',exact:true}).click();
+  const firstNote=page.locator('.note').filter({hasText:/Fixture 0:/}).getByRole('button',{name:'Forget'});
+  page.once('dialog',d=>d.dismiss());await firstNote.click();assert.equal(await firstNote.count(),1);
+  page.once('dialog',d=>d.accept());await firstNote.click();
+  await page.getByText(/Memory removed. Earlier chat context/).waitFor();assert.equal(await firstNote.count(),0);
+  await page.getByRole('button',{name:'Close saved memory'}).click();
+  const afterForget=await turn('First turn after forgetting');
+  assert.deepEqual(afterForget.history,[]);assert.ok(afterForget.memory[0].startsWith('Fixture 1:'));
+  assert.ok(afterForget.memory.every(s=>!s.startsWith('Fixture 0:')));
+  await page.locator('.readouts summary').click();await page.getByRole('button',{name:'Start fresh chat',exact:true}).click();
+  await page.getByRole('button',{name:'Start fresh',exact:true}).click();
+  await page.getByText("Fresh chat started. Saved notes stay available.",{exact:true}).waitFor();
+  const fresh=await turn('Fresh chat remains signed in');assert.deepEqual(fresh.history,[]);assert.deepEqual(fresh.memory,afterForget.memory);
+  await open();await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Sign in with Google',exact:true}).waitFor();await close();
+  assert.equal(await page.locator('#memory-readout').getAttribute('hidden'),'');
+  const signedOut=await turn('Signed out again');assert.deepEqual(signedOut.memory,[]);assert.deepEqual(signedOut.history,[]);
+  assert.deepEqual(outside,[]);console.log('Synthetic signed-in browser test verified bounded saved notes, Forget, fresh chat and sign-out. No Google request.');
+ }finally{await browser?.close();if(server.exitCode===null){const exit=once(server,'exit');server.kill();await exit;}}
+})().catch(error=>{console.error(error);process.exitCode=1;});
