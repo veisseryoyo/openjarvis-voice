@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.5.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.6.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -185,6 +185,12 @@ docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
    To try the smaller model, set `LOCAL_LLM_MODEL=qwen3:0.6b` in the selected
    env file, start it again, and run `ollama pull qwen3:0.6b` through that
    profile's `exec ollama` command. Reload the screen after the pull.
+
+A short or unusable recording does not mark the model as failed. For a
+speech error, try typing and check the voice setup. If audio generation fails,
+the model reply remains in the transcript. **Check local setup** tests file
+presence and whether Ollama reports the selected model; a real reply verifies
+the full path.
 
 The [local dialogue lab](lab/dialogue/README.md) compares the two model sizes
 on the same English prompts. It uses synthetic examples only and does not

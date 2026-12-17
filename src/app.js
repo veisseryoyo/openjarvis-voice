@@ -10,7 +10,7 @@ import {localCalendarTime} from './calendar-time.js';
 import {deviceTimeZone} from './upstream/timezone.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message');
-let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false;
+let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture;
 const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
@@ -28,18 +28,19 @@ window.addEventListener('resize',()=>{if(followThread)thread.scrollTop=thread.sc
 function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';const follow=threadAtEnd();thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
 function refresh(){
  const modelReady=cfg?.localModelStatus==='configured';
- $('#state-title').textContent=stateNames[state]??(!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):canRecord()?'STANDING BY':'TEXT ONLY');
- $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':canRecord()?(modelReady?'English voice ready':'English speech installed'):ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
+ const speechReady=cfg?.localSpeechAvailable===true;
+ $('#state-title').textContent=stateNames[state]??(!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):speechIssue?'SPEECH ERROR':canRecord()?'STANDING BY':'TEXT ONLY');
+ $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':modelIssue?'Local model needs attention':speechIssue?(modelReady?'English text available · speech needs attention':'Local speech needs attention'):canRecord()?(modelReady?'English voice ready':'English speech installed'):ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
  const fixture=cfg?.verificationFixture===true;
- const proven=!fixture&&modelWorked&&!modelIssue;
- $('#status-summary').textContent=proven&&speechWorked?'Speech & model local':proven?'Model ran locally':speechWorked?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
- $('#status-dot').dataset.active=String(proven||speechWorked);
+ const proven=!fixture&&modelReady&&modelWorked&&!modelIssue;
+ $('#status-summary').textContent=proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
+ $('#status-dot').dataset.active=String(proven||(!speechIssue&&speechReady&&speechWorked));
  $('#settings-open').hidden=!(fb||cfg?.demo);
  const si=$('#speech-indicator'), mi=$('#model-indicator');
- si.textContent=speechWorked?'Speech: ran locally':cfg?.localSpeechAvailable?'Local speech: files installed':'Local speech: not installed';
- si.dataset.tested=String(speechWorked);
- mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelWorked?'Local model: replied this session':cfg.localModelStatus==='configured'?'Local model: installed, not yet verified':cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
- mi.dataset.tested=String(!fixture&&modelWorked&&!modelIssue);
+ si.textContent=speechIssue?'Speech: last request failed':!speechReady?'Local speech: not installed':speechWorked?'Speech: ran locally':'Local speech: files installed';
+ si.dataset.tested=String(speechWorked&&speechReady&&!speechIssue);
+ mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelReady?(modelWorked?'Local model: replied this session':'Local model: installed, not yet verified'):cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
+ mi.dataset.tested=String(proven);
  mi.dataset.fixture=String(fixture);
  $('#voice-disclosure').textContent=!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
  $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':'Firebase not configured.';
@@ -55,13 +56,13 @@ function refresh(){
  $('#cancel-voice').hidden=state!=='recording';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
  $('#stop-play').hidden=!player||state!=='speaking';
- $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&modelReady&&cfg.localSpeechAvailable);
+ $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
  $('#hero').dataset.phase=state;
  if(state==='idle'&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 function askReview(a,target,zone){
  return new Promise(resolve=>{
   $('#review-label').textContent=cfg?.demo?'SAMPLE WORKSPACE · NO GOOGLE CHANGES':'GOOGLE WORKSPACE';
@@ -161,16 +162,10 @@ $('#memo-form').onsubmit=e=>{e.preventDefault();run(async()=>{const field=$('#me
  try{if(cfg.demo)samples.unshift({id:crypto.randomUUID(),text});else await fb.save(text);field.value='';drawNotes(await getNotes());$('#memo-status').textContent='Memory saved.';}catch(err){$('#memo-status').textContent=err.message||'Could not save memory.';}});};
 async function voiceRequest(path,payload,signal){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal||AbortSignal.timeout(95000)});
- if(!r.ok){const data=await r.json().catch(()=>null);throw Error(data?.error||'The voice connection failed.');}
+ if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component});}
  return r;
 }
 function rememberTurn(role,text){if(text)history=[...history,{role,text:text.slice(0,2000)}].slice(-8);}
-function showPlan(p){
- if(!p.action)return;
- const a=validateAction(p.action), node=bubble('Action proposed',actionName(a.kind));
- const button=elt('button','Review action');node.append(button);
- button.onclick=()=>run(async()=>{button.disabled=true;try{await act(a);}finally{button.remove();}});
-}
 function clearPlayback(){player=null;playbackBlocked=false;halt();}
 async function playReply(){
  const current=player;if(!current)return;
@@ -196,19 +191,20 @@ async function converse({clip,message}){
  const memory=await turnMemory(fb,account);
  if(message)bubble('You',message);
  setState('working',clip?'Transcribing and preparing a local reply…':'Preparing a local reply…');
- let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()});}catch(e){modelIssue=true;throw e;}
+ let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()});}catch(e){if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
  const p=await r.json();
- modelIssue=false;modelWorked||=p.modelReplied===true;speechWorked||=!!(clip&&p.transcript);
+ if(p.modelReplied===true){modelIssue=false;modelWorked=true;}
+ if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
  if(clip&&p.transcript)bubble('You',p.transcript);
- bubble('Jarvis',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);showPlan(p);
+ bubble('Jarvis',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
  if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
  setState('working','Preparing the spoken reply…');
  try{
   const speech=await voiceRequest('/api/speak',{id:p.speechId});
   const audio=makeSound(await speech.blob(),()=>{if(player===audio){clearPlayback();setState('idle');}});
-  player=audio;speechWorked=true;
+  player=audio;speechWorked=true;speechIssue=false;
   await playReply();
- }catch(e){setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
+ }catch(e){if(e.component==='speech')speechIssue=true;setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
 }
 async function finishRecording(discard=false){
  const session=recorder;if(!session)return;recorder=null;stopMeter();
@@ -255,9 +251,9 @@ $('#retry-voice').onclick=()=>void run(async()=>{
  const response=await fetch('/config.json',{signal:AbortSignal.timeout(8500),cache:'no-store'});
  if(!response.ok)throw Error('Could not check the local voice setup.');
  const health=await response.json();
- cfg={...cfg,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus};modelIssue=false;
+ cfg={...cfg,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus};modelIssue=false;speechIssue=false;
  const modelUp=cfg.localModelStatus==='configured';
- const note=modelUp?(cfg.localSpeechAvailable?'Local voice setup is ready. Try the microphone.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';
+ const note=modelUp?(cfg.localSpeechAvailable?'Local voice files and model found. Try the microphone to verify a reply.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';
  setState('idle',note);
 });
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{

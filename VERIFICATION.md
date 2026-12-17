@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.6 voice error recovery
+
+- Unit/API tests distinguish an invalid recording, failed model and failed
+  speech, and check newly mounted file detection without a restart.
+- Built, ran 27 Node tests, 2 wake-lab unit tests and both Chromium voice sizes.
+  Used simulated recording/Whisper/Ollama/Piper failures in the browser. A
+  later real Ollama reply stayed readable with simulated Piper failure.
+  Inspected the state and readouts after that failure. No actual server
+  deployment, physical mic or live Google account tested.
+
 ## 0.4.5 host preflight
 
 - On an isolated Linux host, checked free and occupied TCP ports with a real

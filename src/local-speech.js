@@ -4,7 +4,7 @@ import {existsSync} from 'node:fs';
 import {join} from 'node:path';
 const script=fileURLToPath(new URL('../speech/local.py',import.meta.url));
 const names=['ggml-tiny.en.bin','en_US-ljspeech-medium.onnx','en_US-ljspeech-medium.onnx.json'];
-function speechError(message){return Object.assign(Error(message),{status:503});}
+function speechError(message){return Object.assign(Error(message),{status:503,component:'speech'});}
 export function localSpeech({python='python3',modelDir='/models'}={}){
  const available=()=>names.every(name=>existsSync(join(modelDir,name)));
  function invoke(mode,input){

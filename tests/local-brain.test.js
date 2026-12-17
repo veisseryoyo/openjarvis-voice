@@ -31,3 +31,13 @@ test('invalid PCM and cloud model IDs fail before network',()=>{
  assert.throws(()=>readPcm({mimeType:'audio/mp4',audio:'data'}),/supported format/);
  assert.throws(()=>makeLocalBrain({speech,model:'cloud-model'}),/approved small local/);
 });
+
+test('failure attribution separates local speech, model and recording failures',async()=>{
+ const clip={mimeType:'audio/pcm',audio:Buffer.alloc(20000).toString('base64')};
+ const transcribe=async()=>{throw Object.assign(Error('Test Whisper failure.'),{status:503,component:'speech'});};
+ const fetcher=async()=>{throw Error('Test Ollama failure.');};
+ const brain=makeLocalBrain({speech:{transcribe},fetcher});
+ await assert.rejects(brain.converse({clip}),{component:'speech'});
+ await assert.rejects(brain.converse({message:'Hello'}),{component:'model'});
+ await assert.rejects(brain.converse({clip:{...clip,audio:'AAAA'}}),{component:'recording'});
+});

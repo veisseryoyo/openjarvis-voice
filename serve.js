@@ -40,7 +40,7 @@ const provider='ollama';
 const voiceModel=e.LOCAL_LLM_MODEL||'qwen3:1.7b';
 const speech=localSpeech({python:e.LOCAL_SPEECH_PYTHON,modelDir:e.LOCAL_SPEECH_MODELS});
 const voiceApi=makeLocalBrain({model:voiceModel,speech});
-const config={localMode:true,voiceAvailable:!demo,localSpeechAvailable:speech.available(),voiceModel,speechModel:'Piper (local)',firebase:project&&e.FIREBASE_WEB_API_KEY&&e.FIREBASE_APP_ID?{projectId:project,apiKey:e.FIREBASE_WEB_API_KEY,appId:e.FIREBASE_APP_ID,authDomain}:null,provider,model:voiceModel,demo};
+const config={localMode:true,voiceAvailable:!demo,voiceModel,speechModel:'Piper (local)',firebase:project&&e.FIREBASE_WEB_API_KEY&&e.FIREBASE_APP_ID?{projectId:project,apiKey:e.FIREBASE_WEB_API_KEY,appId:e.FIREBASE_APP_ID,authDomain}:null,provider,model:voiceModel,demo};
 let cached={}, until=0, verifyPending=null, active=false, lastStart=0;
 const speechSlots=new Map();
 const parsePart = s=>JSON.parse(Buffer.from(s,'base64url').toString('utf8'));
@@ -67,6 +67,7 @@ const approvals=writeApprovalFlow({makeWorkspace:workspace,googleSubject:async t
  return (await r.json()).sub;
 }});
 async function body(req,max=32768){let size=0, data=[];for await(const c of req){size+=c.length;if(size>max)throw Error('Request too large.');data.push(c);}return JSON.parse(Buffer.concat(data).toString('utf8'));}
+const voiceComponent=err=>['speech','model','recording'].includes(err.component)?{component:err.component}:{};
 function headers(res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
  res.setHeader('Content-Security-Policy',`default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self'; media-src 'self' blob:; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src https://${authDomain} https://accounts.google.com; connect-src 'self' https://*.googleapis.com https://docs.googleapis.com https://accounts.google.com https://${authDomain}`);
@@ -89,7 +90,7 @@ async function handler(req,res){
  }
  try{
   if(req.method==='GET'&&req.url==='/healthz')return send(200,{status:'ok'});
-  if(req.method==='GET'&&req.url==='/config.json')return send(200,{...config,localModelStatus:demo?'demo':await voiceApi.status()});
+  if(req.method==='GET'&&req.url==='/config.json')return send(200,{...config,localSpeechAvailable:speech.available(),localModelStatus:demo?'demo':await voiceApi.status()});
   if(req.method==='POST'&&['/api/converse','/api/speak'].includes(req.url)){
    if(demo)return send(503,{error:'Local conversation is disabled in sample mode.'});
    if(req.headers.origin!==origin.origin||req.headers['content-type']!=='application/json')return send(403,{error:'Open the local app to request a reply.'});
@@ -100,7 +101,7 @@ async function handler(req,res){
     const slot=speechSlots.get(input.id);
     if(!slot||slot.uid!==uid)return send(403,{error:'That spoken reply expired. Its text is still in the transcript.'});
     speechSlots.delete(input.id);
-    try{const wav=await voiceApi.speak({text:slot.text,uid});res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.'});}
+    try{const wav=await voiceApi.speak({text:slot.text,uid});res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.',...voiceComponent(err)});}
    }
    const {clip=null,message='',memory=[],history=[],timeZone='UTC'}=input;
    if((!clip&&(typeof message!=='string'||message.length>6000||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});
@@ -112,7 +113,7 @@ async function handler(req,res){
     if(!plan.noSpeech){if(speechSlots.size>=20)speechSlots.delete(speechSlots.keys().next().value);
     speechSlots.set(id,{text:plan.reply.slice(0,1600),uid,until:Date.now()+90000});}
     return send(200,{...plan,speechId:plan.noSpeech?null:id});
-   }catch(err){return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.'});}finally{active=false;}
+   }catch(err){return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err)});}finally{active=false;}
   }
   if(req.method==='POST'&&['/api/review','/api/decide'].includes(req.url)){
    if(demo)return send(503,{error:'Live Workspace writes are disabled in sample mode.'});

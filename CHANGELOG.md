@@ -1,5 +1,13 @@
 # Changes
 
+## 0.4.6
+
+- Distinguish recording, local speech and local model errors. A short
+  recording no longer reports a model failure, and speech generation failure
+  leaves the text reply available. Rechecking reads current mounted files.
+- Removed the unused chat-side action rendering path. Workspace actions
+  still begin in their dedicated manual controls.
+
 ## 0.4.5
 
 - Added a read-only Linux host preflight for first installation. It checks

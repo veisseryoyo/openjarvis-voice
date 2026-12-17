@@ -108,6 +108,40 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await recovery.getByRole('button',{name:'Check local setup'}).click();await recovery.getByText('STANDING BY',{exact:true}).waitFor();
  assert.equal(await recovery.getByRole('button',{name:'Check local setup'}).count(),0);await recovery.close();
  console.log('Checked pending permission cancel, background capture discard, real signal trace, Escape to stop TTS, and offline-to-ready recovery.');
+ const failure=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});failure.setDefaultTimeout(12000);
+ let due=[];
+ await failure.route('**/api/converse',route=>{
+  if(!due.length)return route.continue();
+  const {status,component,error}=due.shift();return route.fulfill({status,json:{component,error}});
+ });
+ await failure.route('**/api/speak',route=>route.fulfill({status:503,json:{component:'speech',error:'Test only: Piper did not finish.'}}));
+ await failure.goto(origin);await failure.getByText('STANDING BY',{exact:true}).waitFor();
+ const testTalk=async()=>{
+  await failure.getByRole('button',{name:'Start recording',exact:true}).click();await failure.getByText('LISTENING',{exact:true}).waitFor();
+  await failure.waitForFunction(()=>document.querySelector('#mic-trace path')?.getAttribute('d'));
+  await failure.waitForTimeout(400); // Leave enough fixture audio to reach the server error path.
+  await failure.getByRole('button',{name:'Stop recording and send',exact:true}).click();
+ };
+ const testType=async text=>{
+  await failure.getByRole('textbox',{name:'Type a message'}).fill(text);await failure.getByRole('button',{name:'Send',exact:true}).click();
+ };
+ due=[{status:400,component:'recording',error:'Test only: hold the microphone a little longer.'}];
+ await testTalk();await failure.getByText(/hold the microphone a little longer/).waitFor();
+ await failure.getByText('STANDING BY',{exact:true}).waitFor();
+ assert.equal(await failure.getByRole('button',{name:'Check local setup'}).count(),0);
+ due=[{status:503,component:'speech',error:'Test only: Whisper did not finish.'}];
+ await testTalk();await failure.getByText('SPEECH ERROR',{exact:true}).waitFor();
+ assert.equal(await failure.getByText('MODEL ERROR',{exact:true}).count(),0);
+ due=[{status:502,component:'model',error:'Test only: Ollama did not finish.'}];
+ await testType('Hello from a model failure test');await failure.getByText('MODEL ERROR',{exact:true}).waitFor();
+ const recoveredReply=failure.waitForResponse(r=>r.url().endsWith('/api/converse')&&r.ok());
+ await testType('Hello Jarvis');const recovered=await (await recoveredReply).json();assert.equal(recovered.modelReplied,true);
+ await failure.getByText(recovered.reply,{exact:true}).waitFor();await failure.getByText('SPEECH ERROR',{exact:true}).waitFor();
+ await failure.getByText(/Audio failed. The reply is available below/).waitFor();
+ await failure.locator('.readouts summary').click();await failure.getByText('Local model: replied this session',{exact:true}).waitFor();
+ await failure.getByText('English text available · speech needs attention',{exact:true}).waitFor();
+ if(process.env.JARVIS_SCREENSHOTS)await failure.screenshot({path:resolve(out,`jarvis-errors-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await failure.close();console.log('Checked separate recording, Whisper, model and Piper feedback; a Piper failure keeps the real model reply readable.');
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const demoPort=probe.address().port;await new Promise(r=>probe.close(r));const demoURL=`http://localhost:${demoPort}`;
  const demoProc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(demoPort),APP_ORIGIN:demoURL,JARVIS_DEMO:'1'},stdio:['ignore','pipe','inherit']});
  try{

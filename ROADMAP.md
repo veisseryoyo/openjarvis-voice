@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.6
+
+- Local setup and reply failures now distinguish audio from model problems,
+  without claiming a file-presence check verifies speech. Real hardware and
+  permission-denial checks remain on the list.
+
 ## Shipped: 0.4.5
 
 - Added a read-only host preflight and documented how to keep local settings

@@ -5,12 +5,12 @@ const persona='You are Jarvis, a conversational English-speaking helper for a te
 const banter=/^(?:just kidding|i(?:['’]m| am) (?:only |just )?(?:joking|kidding)|only joking)[.!?, ]*$/i;
 const requestToAct=/\b(?:remind me|send (?:a|an|the|my) (?:email|message)|(?:create|add|edit|delete|trash|remove|rename|schedule|cancel|move|send|share|append)\b.{0,55}\b(?:calendar|event|meeting|appointment|files?|folders?|docs?|documents?|spreadsheet|reminders?|workspace|\.txt))\b/i;
 const actionClaim=/\b(?:i(?:'ll| will| have|'ve)?\s+(?:already\s+)?(?:created|create|scheduled|schedule|reminded|remind|deleted|delete|trashed|trash|moved|move|sent|send|edited|edit|updated|update|shared|share|booked|book|cancelled|canceled|cancel))\b[^.!?]{0,85}\b(?:calendar|event|meeting|appointment|files?|folders?|docs?|documents?|spreadsheet|reminders?|workspace|notes|you)\b/i;
-const invalid=(message,status=502)=>Object.assign(Error(message),{status});
+const invalid=(message,status=502,component='model')=>Object.assign(Error(message),{status,component});
 export function readPcm(clip){
  const x=clip?.audio;
- if(clip?.mimeType!=='audio/pcm'||typeof x!=='string'||x.length>1_400_000||x.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(x))throw invalid('The audio recording is not in a supported format.',400);
+ if(clip?.mimeType!=='audio/pcm'||typeof x!=='string'||x.length>1_400_000||x.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(x))throw invalid('The audio recording is not in a supported format.',400,'recording');
  const bytes=Buffer.from(x,'base64');
- if(bytes.length<7200||bytes.length>1_000_000||bytes.length%2)throw invalid('Hold the microphone a little longer, up to 20 seconds.',400);
+ if(bytes.length<7200||bytes.length>1_000_000||bytes.length%2)throw invalid('Hold the microphone a little longer, up to 20 seconds.',400,'recording');
  return bytes;
 }
 
