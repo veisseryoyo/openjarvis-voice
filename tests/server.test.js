@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {createServer} from 'node:net';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -62,4 +62,20 @@ test('transcript review endpoint accepts only audio and never produces a model r
   assert.match(ok.headers.get('server-timing'),/^transcription;dur=\d+$/);
   assert.deepEqual(await ok.json(),{transcript:'fixture words'});
  }finally{stop();await rm(modelDir,{recursive:true,force:true});}
+});
+
+
+test('invalid listen ports or loopback schemes fail before server startup',()=>{
+ const cases=[
+  [{PORT:'0',APP_ORIGIN:'http://localhost:8196'},/valid TCP port/],
+  [{PORT:'65536',APP_ORIGIN:'http://localhost:8196'},/valid TCP port/],
+  [{PORT:'11435',APP_ORIGIN:'http://localhost:11435'},/reserved for local Ollama/],
+  [{PORT:'8197',APP_ORIGIN:'http://localhost:8196'},/same port as PORT/],
+  [{PORT:'8197',APP_ORIGIN:'https://jarvis.example.test:8196',JARVIS_LAN:'1'},/same port as PORT/],
+  [{PORT:'8196',APP_ORIGIN:'https://localhost:8196'},/loopback profile uses HTTP/],
+ ];
+ for(const [env,reason] of cases){
+  const run=spawnSync(process.execPath,['serve.js'],{env:{PATH:process.env.PATH,...env},encoding:'utf8',timeout:3000});
+  assert.equal(run.status,1,run.stderr);assert.match(run.stderr,reason);assert.doesNotMatch(run.stdout,/OpenJarvis API Edition/);
+ }
 });

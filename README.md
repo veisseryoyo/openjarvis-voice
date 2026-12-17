@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.37.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.38.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -149,7 +149,9 @@ curl -fsS http://localhost:8196/healthz
 ```
 
 If port `8196` was occupied, set both `PORT` and `APP_ORIGIN` to the new local
-port in `.env` before starting, and use that port below. On your desktop, open
+port in `.env` before starting, and use that port below. Jarvis refuses to
+start if the ports disagree, if the app tries to use Ollama’s port 11435, or
+if the loopback profile is configured with HTTPS. On your desktop, open
 an existing authorized SSH connection to your Umbrel and forward the app:
 
 ```sh

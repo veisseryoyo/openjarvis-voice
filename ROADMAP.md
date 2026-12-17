@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.38
+
+- Reject invalid ports, mismatched browser URLs and a loopback HTTPS setting
+  up front instead of starting an app the browser cannot reach normally.
+
 ## Shipped: 0.4.37
 
 - Keep typed text available to edit or retry after a failed or canceled turn.

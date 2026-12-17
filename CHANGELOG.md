@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.38
+
+- Stop at startup with a specific setup error if the listening port and
+  browser URL disagree or the loopback URL is incorrectly set to HTTPS.
+
 ## 0.4.37
 
 - Preserve typed text after a failed or canceled turn, without appending a

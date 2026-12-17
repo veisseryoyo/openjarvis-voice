@@ -20,6 +20,11 @@ if(project&&!/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/i.test(authDomain)) throw Error('
 if(origin.origin!==(e.APP_ORIGIN||'http://localhost:8196') || (!['localhost','127.0.0.1'].includes(origin.hostname) && origin.protocol!=='https:')) throw Error('Set APP_ORIGIN to an HTTPS origin or localhost.');
 const paths=new Map([['/','index.html'],['/index.html','index.html'],['/app.js','app.js'],['/app.js.LEGAL.txt','app.js.LEGAL.txt'],['/styles.css','styles.css'],['/icon.svg','icon.svg'],['/icon-192.png','icon-192.png'],['/icon-512.png','icon-512.png'],['/manifest.webmanifest','manifest.webmanifest']]);
 const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',txt:'text/plain; charset=utf-8',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
+const configuredPort=e.PORT||'8196';
+if(!/^[1-9][0-9]{0,4}$/.test(configuredPort)||Number(configuredPort)>65535)throw Error('Set PORT to a valid TCP port.');
+const port=Number(configuredPort);
+if(port===11435)throw Error('PORT 11435 is reserved for local Ollama.');
+if(Number(origin.port||(origin.protocol==='https:'?443:80))!==port)throw Error('APP_ORIGIN must use the same port as PORT.');
 const demo=e.JARVIS_DEMO==='1';
 const digest = x => createHash('sha256').update(x).digest();
 const lan = e.JARVIS_LAN==='1';
@@ -37,6 +42,7 @@ if (lan) {
  tls={cert:await readFile(e.TLS_CERT_PATH||'/tls/fullchain.pem'),key:await readFile(e.TLS_KEY_PATH||'/tls/privkey.pem'),minVersion:'TLSv1.2'};
 }
 if(!lan&&!['localhost','127.0.0.1'].includes(origin.hostname))throw Error('Network access requires the authenticated LAN profile.');
+if(!lan&&origin.protocol!=='http:')throw Error('The loopback profile uses HTTP. Use the LAN profile for HTTPS.');
 if(!lan&&host!=='127.0.0.1')throw Error('The loopback profile must bind only to 127.0.0.1.');
 const provider='ollama';
 const voiceModel=e.LOCAL_LLM_MODEL||'qwen3:1.7b';
@@ -158,4 +164,4 @@ async function handler(req,res){
 }
 const limits={requestTimeout:30000,headersTimeout:10000};
 const server=lan?createHttpsServer({...limits,...tls},handler):createServer(limits,handler);
-server.listen(Number(e.PORT||8196),host,()=>console.log(`OpenJarvis API Edition: ${origin.origin}${demo?' (sample workspace)':''}`));
+server.listen(port,host,()=>console.log(`OpenJarvis API Edition: ${origin.origin}${demo?' (sample workspace)':''}`));

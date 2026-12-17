@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.38 startup origin and port consistency
+
+- Startup process tests cover invalid port numbers, the reserved Ollama
+  port, mismatched loopback and LAN ports, and loopback HTTPS. Valid localhost
+  and authenticated HTTPS profiles were checked with staged real voice.
+- Build, 42 Node tests, 3 wake tests, 4 overlap tests, LAN sample smoke, both
+  staged browser suites and both authenticated HTTPS first turns passed.
+  This does not verify an actual Docker image or the user’s server.
+
 ## 0.4.37 typed draft recovery
 
 - Staged browser checks cover restoring the draft on a model error and
