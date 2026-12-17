@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.47
+
+- Offer a manual audio-only retry when local synthesis reports busy. It
+  does not send the question back to the model or duplicate the transcript.
+
 ## 0.4.46
 
 - Prevent overlapping local transcription, model replies and synthesis from

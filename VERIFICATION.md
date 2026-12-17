@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.47 busy audio retry
+
+- Both staged browsers injected one busy synthesis response, then played
+  real local Piper audio after a manual retry on the same receipt. No
+  duplicate model request or transcript entry. The button disappeared after
+  the test clock advanced past the receipt limit, with no network request.
+- Build, 45 Node tests, 4 wake tests, 4 overlap tests, full staged voice
+  suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.46 one local processing slot
 
 - Real HTTP server with a held speech fixture rejected simultaneous

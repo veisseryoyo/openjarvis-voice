@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.47
+
+- Recover a busy spoken reply without starting a new chat turn. An expired
+  audio receipt is not retried.
+
 ## Shipped: 0.4.46
 
 - Serialize local reply and speech processing while leaving microphone

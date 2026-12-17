@@ -13,7 +13,7 @@ import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message'), freshChat=$('#fresh-chat');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
-let activeReply,lastVoiceTiming={},lastTurnNotes=null;
+let activeReply,lastVoiceTiming={},lastTurnNotes=null,retryAudio,retryAudioTimer;
 const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
 reviewTranscriptMode.checked=false;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, heldRecording, micIssue='', micIssueMessage='';
@@ -74,6 +74,7 @@ function refresh(){
  $('#cancel-reply').hidden=state!=='working'||!activeReply;
  $('#cancel-reply').textContent=activeReply?.phase==='transcribing'?'Cancel transcription':'Cancel reply';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
+ $('#retry-audio').hidden=busy||state!=='idle'||!retryAudio||retryAudio.until<=Date.now();
  $('#stop-play').hidden=!player||state!=='speaking';
  $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
  $('#hero').dataset.phase=state;
@@ -207,11 +208,12 @@ $('#memo-form').onsubmit=e=>{e.preventDefault();run(async()=>{const field=$('#me
 async function voiceRequest(path,payload,signal){
  const deadline=AbortSignal.timeout(95000);
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,deadline]):deadline});
- if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component});}
+ if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component,httpStatus:r.status});}
  return r;
 }
 function rememberTurn(role,text){if(text)history=[...history,{role,text:text.slice(0,2000)}].slice(-8);}
-function clearPlayback(){player=null;playbackBlocked=false;halt();}
+function clearAudioRetry(){clearTimeout(retryAudioTimer);retryAudio=null;}
+function clearPlayback(){clearAudioRetry();player=null;playbackBlocked=false;halt();}
 async function playReply(){
  const current=player;if(!current)return;
  if(document.hidden){playbackBlocked=true;setState('idle','Audio is ready. Tap Play audio when you are ready to listen.');return;}
@@ -247,9 +249,9 @@ function waitCue(reply,phase,initial,slow){
   if(activeReply===reply&&reply.phase===phase&&!reply.controller.signal.aborted&&state==='working')setState('working',slow);
  },6500);
 }
-async function runReply(fn){
+async function runReply(fn,{preserveNotes=false}={}){
  const reply={controller:new AbortController(),phase:'prepare'};
- activeReply=reply;lastTurnNotes=null;
+ activeReply=reply;if(!preserveNotes)lastTurnNotes=null;
  try{await fn(reply);}
  catch(error){if(!reply.controller.signal.aborted){setState('idle');throw error;}}
  finally{stopSlowReplyCue(reply);if(activeReply===reply){activeReply=null;refresh();}}
@@ -278,16 +280,34 @@ async function converse({clip,message},reply){
  if(message||p.transcript)bubble('You',message||p.transcript);
  bubble('Jarvis',p.reply);reply.received=true;rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
  if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
+ await synthesizeReply({id:p.speechId,until:Date.now()+90000},reply);
+}
+async function synthesizeReply(receipt,reply){
+ const {signal}=reply.controller;
  waitCue(reply,'spoken','Preparing the spoken reply…','Still waiting for audio. The text reply is below.');
  try{
-  const speech=await voiceRequest('/api/speak',{id:p.speechId},signal);
+  const speech=await voiceRequest('/api/speak',{id:receipt.id},signal);
   const bytes=await speech.blob();signal.throwIfAborted();stopSlowReplyCue(reply);
   Object.assign(lastVoiceTiming,voiceTimingValues(speech.headers.get('Server-Timing')));
   const audio=makeSound(bytes,()=>{if(player===audio){clearPlayback();setState('idle');}});
   player=audio;speechWorked=true;speechIssue=false;
   await playReply();
- }catch(e){signal.throwIfAborted();if(e.component==='speech')speechIssue=true;setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
+ }catch(e){
+  signal.throwIfAborted();
+  if(e.httpStatus===429&&receipt.until>Date.now()){
+   retryAudio=receipt;
+   retryAudioTimer=setTimeout(()=>{clearAudioRetry();refresh();},receipt.until-Date.now());
+   setState('idle','The local voice engine is busy. The reply is in the transcript.');return;
+  }
+  if(e.component==='speech')speechIssue=true;
+  setState('idle','Audio failed. The reply is available below.');feedback(e.message);
+ }
 }
+$('#retry-audio').onclick=()=>void run(async()=>{
+ const receipt=retryAudio;clearAudioRetry();
+ if(!receipt||receipt.until<=Date.now()){feedback('That spoken reply expired. Its text is still in the transcript.');return;}
+ await runReply(reply=>synthesizeReply(receipt,reply),{preserveNotes:true});
+});
 function reviewRecognizedText(text){
  return new Promise(resolve=>{
   const help=$('#transcript-review-help');help.textContent='';
@@ -376,7 +396,7 @@ $('#cancel-voice').onclick=discardCapture;
 $('#mic').onclick=async()=>{
  if(!canRecord()||heldRecording)return;
  if(recorder){await finishRecording();return;}
- if(player)clearPlayback();
+ if(player||retryAudio)clearPlayback();
  const epoch=++captureEpoch;pendingCapture=new AbortController();
  setState('permission');feedback('');
  try{
@@ -408,7 +428,7 @@ $('#retry-voice').onclick=()=>void run(async()=>{
 });
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  const draft=msg.value,message=draft.trim();if(!message||!ready()||heldRecording||recorder||state==='permission')return;
- if(player)clearPlayback();
+ if(player||retryAudio)clearPlayback();
  msg.value='';await runReply(async reply=>{
   setState('working');try{await converse({message},reply);}finally{if(!reply.received&&!msg.value)msg.value=draft;}
  });
