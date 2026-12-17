@@ -1,14 +1,14 @@
 manifestVersion: 1
 id: atelier-openjarvis
-name: OpenJarvis API Edition
-tagline: A home-hosted assistant with a hosted model
+name: OpenJarvis Local Voice
+tagline: A home-hosted voice assistant with a local model
 category: ai
-version: '0.3.0'
+version: '0.4.22'
 port: 8197
 description: >-
-  A separate API edition that uses Firebase memory and Google Workspace. Set up
-  the private LAN HTTPS address before installing this dashboard launcher.
-developer: OpenJarvis API Edition contributors
+  Opens a separately installed private HTTPS Jarvis app on your local network.
+  Voice and its model run at home. Firebase and Workspace are optional.
+developer: OpenJarvis Local Voice contributors
 website: https://open-jarvis.github.io/OpenJarvis/
 repo: https://github.com/open-jarvis/OpenJarvis
 support: https://umbrel.com/support/apps/running-custom-docker-containers

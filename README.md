@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.21.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.22.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -176,8 +176,7 @@ docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
 5. Open the configured HTTPS URL in Chrome on your phone, log in with the LAN
    password, and grant permission to use the mic. The browser's **Add to Home
    screen** is optional. This is a web app, not an Android APK. The optional
-   [Umbrel dashboard card](umbrel/README.md) is a separate, untested launcher
-   template; you don't need it to use the app.
+   [Umbrel dashboard card](umbrel/README.md) is a separate launcher template, not yet tested on Umbrel; you don't need it to use the app.
 
 ## 4. Verify a real reply before relying on it
 

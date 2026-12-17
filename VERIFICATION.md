@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.22 optional dashboard launcher
+
+- Booted the launcher from the staged Docker runtime files. It linked to a
+  configured HTTPS origin without redirecting or inviting chat actions.
+  Rejected an HTTP URL and an HTTPS URL with a path, and checked the loader
+  uses a local-only tag. No actual Umbrel dashboard or Docker daemon was used.
+- Built, ran 37 Node tests, 3 wake tests, 2 overlap tests and both full
+  desktop and phone-size local voice suites from staged runtime files.
+
 ## 0.4.21 Docker smoke command and Python 3.11 check
 
 - Resolved binary speech wheels for CPython 3.11 on x86-64 and ARM64.

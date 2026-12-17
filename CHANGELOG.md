@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.22
+
+- Updated the optional Umbrel dashboard template to describe local inference
+  and use a stable local image tag without pulling. The normal Compose setup
+  does not need the dashboard launcher.
+
 ## 0.4.21
 
 - Added an opt-in local Docker image smoke command for a disposable sample

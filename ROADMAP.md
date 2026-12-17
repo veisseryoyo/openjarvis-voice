@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.22
+
+- The optional Umbrel launcher no longer advertises a hosted model or an
+  outdated versioned image. Its staged HTTP endpoint was tested; adding the
+  actual dashboard card on Umbrel remains separate.
+
 ## Shipped: 0.4.21
 
 - Added a local developer image smoke command and confirmed the staged

@@ -4,7 +4,7 @@ services:
       APP_HOST: atelier-openjarvis_launcher_1
       APP_PORT: 8080
   launcher:
-    image: openjarvis-api-edition:0.3.0
+    image: openjarvis-api-edition:local
     pull_policy: never
     command: ["node", "umbrel-launcher.js"]
     restart: on-failure
