@@ -18,9 +18,16 @@ test('imperative Workspace requests get a deterministic chat-only reply, with no
   const r=await brain.converse({message});assert.match(r.reply,/chat only/);assert.equal(r.action,null);assert.equal(r.modelReplied,false);
  }
 });
-test('a fabricated receipt is suppressed even for an ordinary chat request',async()=>{
- const brain=makeLocalBrain({speech,fetcher:async()=>Response.json({message:{content:'{"reply":"I deleted your file successfully."}'}})});
- const r=await brain.converse({message:'Can you talk?'});assert.match(r.reply,/haven’t taken any action/);assert.equal(r.action,null);
+test('fabricated active and passive receipts are suppressed and honest guidance stays',async()=>{
+ for(const replyText of ["I deleted your file successfully.", "I’ve just deleted your file.", "I’ll schedule your meeting.", "Your calendar event has been created.", "Done, your reminder is scheduled."]){
+  const brain=makeLocalBrain({speech,fetcher:async()=>Response.json({message:{content:JSON.stringify({reply:replyText})}})});
+  const r=await brain.converse({message:'Can you talk?'});assert.match(r.reply,/haven’t taken any action/);assert.equal(r.action,null);
+ }
+ for(const replyText of ["I haven’t scheduled your calendar event.", "You can choose Review only before creating a calendar event.", "Your meeting is scheduled only after you confirm it in Google Calendar."]){
+  const brain=makeLocalBrain({speech,fetcher:async()=>Response.json({message:{content:JSON.stringify({reply:replyText})}})});
+  const r=await brain.converse({message:'Can you talk?'});
+  assert.equal(r.reply,replyText);
+ }
 });
 test('local status distinguishes offline, missing model and installed but unverified',async()=>{
  for(const [state,fetcher] of [['offline',()=>{throw Error();}],['model-missing',async()=>Response.json({models:[]})],['configured',async()=>Response.json({models:[{name:'qwen3:1.7b'}]})]])assert.equal(await makeLocalBrain({speech,fetcher}).status(),state);

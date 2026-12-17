@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.63.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.64.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -308,7 +308,8 @@ your Ollama installation. See the [verification notes](VERIFICATION.md).
 Testing reports are in [VERIFICATION.md](VERIFICATION.md). The 1.7B model can
 hold a short English conversation, but it makes mistakes and may describe an
 action it cannot take. The app allows **no** model-generated Workspace writes.
-Never treat a chat sentence as a receipt. A few explicit how-to questions,
+Never treat a chat sentence as a receipt. The app filters common false success
+claims, but a reply can still be wrong. A few explicit how-to questions,
 such as "How do I create a Calendar event?", get steps for this app’s manual
 controls. Those steps do not change anything or need access to Google.
 

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.64
+
+- Broaden the false-receipt check for common wording while retaining normal
+  how-to guidance and the no-write boundary.
+
 ## Shipped: 0.4.63
 
 - Both install profiles render with Docker Compose and sample settings.

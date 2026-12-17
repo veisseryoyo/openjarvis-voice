@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.64
+
+- Catch more falsely completed Workspace actions in generated replies,
+  including curly apostrophes and simple passive receipts.
+
 ## 0.4.63
 
 - Added a real Docker Compose render check for both install profiles without

@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.64 false-receipt phrasing
+
+- Controlled model-response tests rejected five false receipts, including
+  curly apostrophes and passive completions. Negated and conditional wording
+  and ordinary guidance stayed readable. No Workspace action was possible.
+- Build, 51 Node tests, 4 wake tests, 4 overlap tests, both full staged voice
+  suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.63 Compose config smoke
 
 - Ran both profiles through the official Docker Compose v5.8.1 standalone
