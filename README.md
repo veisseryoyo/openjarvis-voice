@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.10.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.11.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -232,6 +232,10 @@ This section assumes a Git checkout; don't unpack an update over your
 configured source directory when using ZIP downloads.
 
 ## Optional: Firebase memory and Google Workspace
+
+The [local Firestore rules test](lab/firestore/README.md) verifies who can
+read, save or remove test notes. It is separate from signing into Google or
+setting up rules on a live project.
 
 You do not need Google sign-in for local chat. To turn on private saved notes
 and Workspace, set up a separate approved Firebase web project, enable Google

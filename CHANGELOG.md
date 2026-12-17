@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.11
+
+- Expanded the saved-memory emulator test to cover account isolation, list,
+  deletion and invalid writes. The runner rejects non-loopback endpoints. No
+  production Firebase rules, OAuth scopes or runtime behavior changed.
+
 ## 0.4.10
 
 - Added an offline developer lab that compares unloaded and warm model

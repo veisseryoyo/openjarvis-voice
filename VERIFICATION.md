@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.11 saved memory rules
+
+- Expanded the test against Firestore Emulator 1.19.8 in an isolated network.
+  Owner create/read/list/delete passed. Anonymous and other-user reads,
+  writes and deletion were blocked, as were overwrite, invalid fields and
+  timestamp changes where tested. The runner refused a non-loopback host.
+  No live Google sign-in, live note read or production rules deployment.
+- Built, ran 30 Node tests and 3 wake-lab tests, and ran both real local
+  Chromium voice sizes. Emulator dependencies stay outside the app build.
+
 ## 0.4.10 cold/warm timing lab
 
 - Ran four unloaded turns and four short-residency turns for each of the local

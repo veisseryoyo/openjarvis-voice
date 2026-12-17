@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.11
+
+- Reran and expanded the [local Firestore rules test](lab/firestore/README.md).
+  Live Google sign-in, production rules and actual browser account behavior
+  are still separate from emulator verification.
+
 ## Shipped: 0.4.10
 
 - The [dialogue lab](lab/dialogue/README.md#cold-and-warm-model-timing) now
