@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.53.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.54.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -359,7 +359,8 @@ seconds before a turn, the app stops waiting without sending the message to
 the model. A typed draft remains available to retry or edit. The app does not keep full chat history after closing the session.
 Upcoming events shows the device time zone and the actual GMT offset on
 each timed start, so a repeated local hour stays distinguishable. All-day
-entries keep their calendar date without a midnight conversion. Calendar dates use the device time zone shown in the form. Review shows
+entries keep their calendar date without a midnight conversion. Calendar dates default to the device time zone. To enter times for another
+place, replace **Event time zone** with a zone like `Europe/London` or `UTC`. Review shows
 both exact UTC offsets. Invalid calendar dates are rejected, not moved to a
 different day. A time skipped or repeated by a clock change must
 be changed before review; no guess is sent to Google. Events still use the

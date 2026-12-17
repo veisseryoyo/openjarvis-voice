@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.54
+
+- Manual Calendar review can use a named event time zone different from the
+  device. The review still shows exact UTC offsets before approval.
+
 ## 0.4.53
 
 - Added a release check that catches version drift between the package,

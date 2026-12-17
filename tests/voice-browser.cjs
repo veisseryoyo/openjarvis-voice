@@ -459,6 +459,16 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   const text=await panel.innerText();assert.match(text,/start: 2026-03-08 01:30:00-05:00/);assert.match(text,/end: 2026-03-08 03:30:00-04:00/);
   assert.match(text,/time zone: America\/New_York/);assert.match(text,/title: Sample calendar handoff/);
  };
+ await calendarForm();
+ const eventZone=b.getByLabel('Event time zone',{exact:true});
+ assert.equal(await eventZone.inputValue(),'America/New_York');
+ await eventZone.fill('Asia/NotAPlace');await time('2026-03-08T01:30','2026-03-08T03:30');
+ await b.getByText(/Time zone not recognized/).waitFor();assert.equal(await b.locator('#review[open]').count(),0);
+ await eventZone.fill('Asia/Kathmandu');await time('2026-03-08T01:30','2026-03-08T03:30');
+ await b.getByRole('dialog',{name:'Create a calendar event',exact:true}).waitFor();
+ const remoteZoneReview=await b.locator('#review-details').innerText();assert.match(remoteZoneReview,/start: 2026-03-08 01:30:00\+05:45/);assert.match(remoteZoneReview,/end: 2026-03-08 03:30:00\+05:45/);assert.match(remoteZoneReview,/time zone: Asia\/Kathmandu/);
+ if(process.env.JARVIS_SCREENSHOTS)await b.screenshot({path:resolve(out,`jarvis-calendar-event-zone-${desktop?'desktop':'mobile'}.png`)});
+ await b.getByRole('button',{name:'Cancel',exact:true}).click();await b.getByText('Canceled. Nothing changed.').waitFor();
  await calendarForm();await time('2026-03-08T02:15','2026-03-08T03:30');
  await b.getByText(/Start: This local time does not exist/).waitFor();assert.equal(await b.locator('#review[open]').count(),0);
  await time('2026-11-01T01:15','2026-11-01T03:30');

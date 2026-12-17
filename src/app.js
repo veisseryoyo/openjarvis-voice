@@ -7,7 +7,7 @@ import {startRecording} from './upstream/recording.js';
 import {makeSound,halt,toProviderClip} from './sound.js';
 import {watchMic,micTrace} from './mic-meter.js';
 import {turnMemory} from './turn-memory.js';
-import {localCalendarTime,calendarStartLabel} from './calendar-time.js';
+import {localCalendarTime,calendarStartLabel,calendarZone} from './calendar-time.js';
 import {deviceTimeZone} from './upstream/timezone.js';
 import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
@@ -178,7 +178,7 @@ function manualKind(){
  $('#manual-zone').hidden=kind!=='calendar_create';
  $('#manual-zone').textContent=`Device time zone: ${deviceTimeZone()}`;
  $('#manual-status').textContent='';
- for(const [id,show,required] of [['title',kind!=='docs_append',true],['id',kind==='docs_append',true],['text',['docs_append','drive_create','docs_create'].includes(kind),kind!=='docs_create'],['start',kind==='calendar_create',true],['end',kind==='calendar_create',true]]){
+ for(const [id,show,required] of [['title',kind!=='docs_append',true],['id',kind==='docs_append',true],['text',['docs_append','drive_create','docs_create'].includes(kind),kind!=='docs_create'],['event-zone',kind==='calendar_create',true],['start',kind==='calendar_create',true],['end',kind==='calendar_create',true]]){
   $(`#manual-${id}-row`).hidden=!show;$(`#manual-${id}`).disabled=!show;$(`#manual-${id}`).required=show&&required;
  }
 }
@@ -186,7 +186,7 @@ $('#manual-kind').onchange=manualKind;
 $('#manual-workspace').onclick=()=>run(async()=>{
  if(!cfg.demo&&!token)throw Error('Connect Google Workspace before preparing a change.');
  $('#manual-heading').textContent=cfg.demo?'Prepare a sample change':'Prepare a Google change';
- $('#manual-form').reset();manualKind();$('#settings').close();$('#manual').showModal();
+ $('#manual-form').reset();$('#manual-event-zone').value=deviceTimeZone();manualKind();$('#settings').close();$('#manual').showModal();
 });
 $('#manual-form').onsubmit=e=>{
  e.preventDefault();run(async()=>{
@@ -196,9 +196,9 @@ $('#manual-form').onsubmit=e=>{
    if(kind==='docs_append')args={id,text};
    else if(kind==='drive_folder')args={title};
    else if(kind==='calendar_create'){
-    zone=deviceTimeZone();
+    try{zone=calendarZone($('#manual-event-zone').value);}catch(error){$('#manual-event-zone').focus();throw error;}
     for(const field of ['start','end']){
-     try{args={...args,[field]:localCalendarTime($(`#manual-${field}`).value)};}
+     try{args={...args,[field]:localCalendarTime($(`#manual-${field}`).value,zone)};}
      catch(err){$(`#manual-${field}`).focus();throw Error(`${field==='start'?'Start':'End'}: ${err.message}`);}
     }
     args={title,...args};

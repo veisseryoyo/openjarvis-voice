@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.54 named event time zone
+
+- Unit tests checked two event zones from one device zone, including a
+  45-minute offset and skipped or repeated local times. Both staged
+  browsers rejected an unknown zone and reviewed Kathmandu from a New York
+  device with exact +05:45 offsets. Cancel sent no sample change. Default
+  device-zone review and sample approval still worked. No live Google use.
+- Build, 48 Node tests, 4 wake tests, 4 overlap tests, both staged full voice
+  suites and both authenticated HTTPS first-turn checks passed.
+
 ## 0.4.53 release version consistency
 
 - The exact clean source ZIP built and passed 47 Node tests. Deliberately

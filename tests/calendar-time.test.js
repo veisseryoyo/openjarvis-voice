@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {localCalendarTime,calendarStartLabel} from '../src/calendar-time.js';
+import {localCalendarTime,calendarStartLabel,calendarZone} from '../src/calendar-time.js';
 function inZone(zone,fn){
  const previous=process.env.TZ;
  process.env.TZ=zone;
@@ -35,4 +35,15 @@ test('Calendar reads label repeated hours by their offsets and preserve all-day 
  assert.equal(display({dateTime:'2026-11-01T01:30:00'}),'Start time unavailable');
  assert.equal(display({dateTime:'not a time'}),'Start time unavailable');
  assert.match(calendarStartLabel({dateTime:'2026-12-17T00:00:00Z'},'Asia/Kathmandu','en-US'),/GMT\+5:45$/);
+});
+
+
+test('explicit event time zone is independent of device zone and rejects skipped or repeated times',()=>{
+ inZone('America/New_York',()=>{
+  assert.equal(localCalendarTime('2026-12-17T00:00','Asia/Kathmandu'),'2026-12-17T00:00:00+05:45');
+  assert.equal(localCalendarTime('2026-12-17T00:00','Pacific/Honolulu'),'2026-12-17T00:00:00-10:00');
+  assert.throws(()=>localCalendarTime('2026-10-04T02:15','Australia/Lord_Howe'),/does not exist/);
+  assert.throws(()=>localCalendarTime('2026-04-05T01:45','Australia/Lord_Howe'),/occurs twice/);
+  for(const zone of ['+05:45','PST','/wrong','America/NotAPlace',''])assert.throws(()=>calendarZone(zone),/time zone/i);
+ });
 });
