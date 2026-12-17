@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.78
+
+- Check CPU architecture before other install checks. Verify image
+  manifests and keep ARM64 boot separate from dependency availability.
+
 ## Shipped: 0.4.77
 
 - Provide a quiet mode under expanded status. Test real microphone input

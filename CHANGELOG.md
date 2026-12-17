@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.78
+
+- Stop the install preflight on a machine outside the 64-bit x86 or ARM
+  path before checking Docker or starting downloads.
+
 ## 0.4.77
 
 - Add an opt-in text-reply setting. It keeps microphone input available

@@ -13,6 +13,11 @@ if [[ ! $port =~ ^[1-9][0-9]{0,4}$ ]] || (( port < 1024 || port > 65535 || port 
 fi
 failed=0
 if [[ $(uname -s) != Linux ]]; then printf 'Run this check on the Linux host that will run Jarvis.\n' >&2; exit 2; fi
+case $(uname -m) in
+ x86_64|amd64) printf 'CPU architecture: 64-bit x86.\n';;
+ aarch64|arm64) printf 'CPU architecture: 64-bit ARM.\n';;
+ *) printf 'Check needed: this setup expects a 64-bit x86 or ARM Linux host. Nothing was started or changed.\n' >&2; exit 2;;
+esac
 if compose_version=$(docker compose version --short 2>&1) && [[ -n $compose_version ]]; then
  printf 'Compose: Docker Compose command is available.\n'
  # Inspect context metadata locally; TCP and SSH daemon queries are out of scope.

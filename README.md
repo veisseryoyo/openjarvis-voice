@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.77.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.78.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -127,7 +127,9 @@ From the source directory on the Umbrel, before downloading or starting:
 bash scripts/preflight.sh
 ```
 
-The check reads current RAM, checkout disk space, Docker Compose availability
+The check first requires 64-bit x86 or ARM Linux for the supported install
+path. The published image manifests list both; this is not a tested install
+on every machine. It then reads current RAM, checkout disk space, Docker Compose availability
 and TCP listeners on ports 8196 and 11435. It checks that the local Linux
 Docker daemon answers a read-only version query. If your Docker context points
 to a remote daemon, it reports a blocker without contacting that daemon. It

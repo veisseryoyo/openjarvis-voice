@@ -44,6 +44,21 @@ for ((n=0;n<30;n++)); do if [[ -S $work/docker.sock ]]; then break; fi; sleep .1
 run(){ local expected=$1; shift; local actual=0; ./scripts/preflight.sh "$@" > "$work/last" 2>&1 || actual=$?; cat "$work/last"; [[ $actual == "$expected" ]]; }
 run 0 --help
 run 2 11435
+cat > "$work/bin/uname" <<'MOCK'
+#!/usr/bin/env bash
+case ${1:-} in
+ -s) printf 'Linux\n';;
+ -m) printf '%s\n' "$JARVIS_FIXTURE_MACHINE";;
+ *) exit 99;;
+esac
+MOCK
+chmod +x "$work/bin/uname"
+JARVIS_FIXTURE_MACHINE=armv7l run 2 8196
+grep -Fq 'expects a 64-bit x86 or ARM Linux host' "$work/last"
+[[ ! -e $JARVIS_FIXTURE_DOCKER_CALLS ]]
+JARVIS_FIXTURE_MACHINE=aarch64 run 0 8196
+grep -Fq 'CPU architecture: 64-bit ARM.' "$work/last"
+rm -- "$work/bin/uname" "$JARVIS_FIXTURE_DOCKER_CALLS"
 run 0 8196
 grep -Fq 'TCP 11435: no listener observed' "$work/last"
 grep -Fq 'local Linux daemon answered' "$work/last"
@@ -91,4 +106,4 @@ MOCK
 chmod +x "$work/bin/ss"
 run 1 8196
 grep -Fq 'could not verify TCP 8196' "$work/last"
-printf 'PASS: valid and invalid port input, local-only Docker reachability and storage, context precedence, real listener, alternate port, and unverifiable socket state.\n'
+printf 'PASS: known and unknown machine architectures, valid and invalid port input, local-only Docker reachability and storage, context precedence, real listener, alternate port, and unverifiable socket state.\n'

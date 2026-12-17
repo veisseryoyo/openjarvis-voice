@@ -1,5 +1,17 @@
 # Local Voice Edition verification
 
+## 0.4.78 host architecture check
+
+- The Docker Hub registry manifests for `node:24-alpine`,
+  `node:24-bookworm-slim`, and `ollama/ollama:0.40.22` listed
+  `linux/amd64` and `linux/arm64`. No layers were downloaded in this check.
+  Sources: [Node image](https://hub.docker.com/_/node) and
+  [Ollama image](https://hub.docker.com/r/ollama/ollama). The Node tags
+  can change. This does not prove container startup or ARM64 execution.
+- Read-only Linux preflight smoke passed, including synthetic 32-bit ARM
+  rejection and ARM64 continuation. Build, 54 Node tests, both four-test
+  labs and both staged authenticated HTTPS browser checks passed.
+
 ## 0.4.77 text replies only
 
 - Staged authenticated HTTPS browser checks at phone and desktop sizes
