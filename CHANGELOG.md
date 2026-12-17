@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.69
+
+- Separate the saved-memory write receipt from the list refresh result.
+  Keep the draft when the write was not confirmed.
+
 ## 0.4.68
 
 - Checking local setup refreshes the selected model and clears earlier

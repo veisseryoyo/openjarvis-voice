@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.69
+
+- Do not turn a failed saved-memory list refresh into a misleading save
+  error. Test reopening the list before retrying an unconfirmed save.
+
 ## Shipped: 0.4.68
 
 - Do not carry reply success through a local setup recheck. Check the same

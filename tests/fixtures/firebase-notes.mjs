@@ -12,9 +12,13 @@ export function connectFirebase(config){
    if(!account||uid!==account.uid)throw Error('Fixture account changed.');
    globalThis.jarvisTestNotesTrace.push({uid,limit});
    if(globalThis.jarvisHoldFixtureNotes)await new Promise(resolve=>{globalThis.jarvisReleaseFixtureNotes=resolve;});
+   if(globalThis.jarvisFailNextNotesRead){globalThis.jarvisFailNextNotesRead=false;throw Error('Fixture list unavailable.');}
    return notes.slice(0,limit);
   },
-  async save(text){notes=[{id:'new-note',text},...notes];},
+  async save(text){
+   if(globalThis.jarvisFailNextNoteSave){globalThis.jarvisFailNextNoteSave=false;throw Error('Fixture save failed.');}
+   notes=[{id:`new-note-${notes.length}`,text},...notes];
+  },
   async forget(id){notes=notes.filter(n=>n.id!==id);},
  };
 }

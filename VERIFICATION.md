@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.69 saved-memory receipt
+
+- Synthetic signed-in browser test for unconfirmed save and confirmed save
+  with failed list refresh, at phone and desktop sizes. Reopening showed one
+  saved note. No live Firebase or Google operations.
+- Build, 51 Node tests, both four-test labs and a staged local voice turn
+  at each size over authenticated HTTPS passed.
+
 ## 0.4.68 local setup proof
 
 - After a real authenticated HTTPS voice turn, a controlled reply error and

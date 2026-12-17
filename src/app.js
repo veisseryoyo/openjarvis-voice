@@ -74,7 +74,7 @@ function refresh(){
  $('#workspace').hidden=!account;
  $('#workspace').textContent=token?'Reconnect Workspace':'Connect Google Workspace';
  $('#model-note').textContent=cfg?.demo?'Use the Workspace buttons for local test data.':cfg?.voiceAvailable?`Local chat only: ${cfg.voiceModel}. Cloud model: not connected. ${cfg.localSpeechAvailable?'Local speech files installed.':'Local speech files missing.'}${account?` Account UID: ${account.uid}`:''}`:'Local chat is off.';
- for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send'))el.disabled=busy||recordingLocked;
+ for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send,#memo-form button[type=submit]'))el.disabled=busy||recordingLocked;
  if(incompleteGoogleSetup())for(const el of document.querySelectorAll('[data-action],#memory-button,#manual-workspace'))el.disabled=true;
  $('#send').disabled ||= !ready();
  $('#open-fresh-chat').hidden=!thread.querySelector('[data-chat]');
@@ -242,8 +242,18 @@ $('#manual-form').onsubmit=e=>{
  });
 };
 $('#memory-button').onclick=()=>run(async()=>{if(!account&&!cfg?.demo)throw Error('Sign in with Google to use saved memory.');drawNotes(await getNotes());$('#memo-status').textContent='';$('#settings').close();$('#memory').showModal();});
-$('#memo-form').onsubmit=e=>{e.preventDefault();run(async()=>{const field=$('#memo-text'), text=field.value.trim();if(!text)return;
- try{if(cfg.demo)samples.unshift({id:crypto.randomUUID(),text});else await fb.save(text);field.value='';drawNotes(await getNotes());$('#memo-status').textContent='Memory saved.';}catch(err){$('#memo-status').textContent=err.message||'Could not save memory.';}});};
+$('#memo-form').onsubmit=e=>{
+ e.preventDefault();run(async()=>{
+  const field=$('#memo-text'),status=$('#memo-status'),draft=field.value,text=draft.trim();if(!text)return;
+  status.textContent='Saving memory…';
+  try{if(cfg.demo)samples.unshift({id:crypto.randomUUID(),text});else await fb.save(text);}
+  catch{status.textContent='Could not confirm the save. Your draft is still here. Reopen Saved memory to check the list before retrying.';return;}
+  if(field.value===draft)field.value='';
+  status.textContent='Memory saved.';
+  try{drawNotes(await getNotes());}
+  catch{status.textContent='Memory saved. The list could not refresh. Reopen Saved memory to check it.';}
+ });
+};
 async function voiceRequest(path,payload,signal){
  const deadline=AbortSignal.timeout(95000);
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,deadline]):deadline});

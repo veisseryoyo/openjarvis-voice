@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.68.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.69.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -378,7 +378,10 @@ Sign in through Connections, then choose **Connect Google Workspace** only
 when you want to grant it. For server-side reviewed writes, set
 `ALLOWED_FIREBASE_UID` to the exact approved sign-in's UID, then recreate the
 app container. Firebase and Google access from a real account weren't tested.
-Saving a note is deliberate. Once signed in, recent saved notes are
+Saving a note is deliberate. If the app says the note saved but the list did
+not refresh, reopen **Saved memory** instead of saving it again. If it could
+not confirm the save, it keeps your draft. Check the list before retrying.
+Once signed in, recent saved notes are
 automatically included in local model turns. Sign out to chat without notes. If loading saved notes takes more than 12
 seconds before a turn, the app stops waiting without sending the message to
 the model. A typed draft remains available to retry or edit. The app does not keep full chat history after closing the session.
