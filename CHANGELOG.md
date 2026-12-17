@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.58
+
+- Keep local text chat available without speech files, without preparing
+  an unusable audio receipt.
+
 ## 0.4.57
 
 - Added a default-off keyboard mode: hold Space on the focused mic to

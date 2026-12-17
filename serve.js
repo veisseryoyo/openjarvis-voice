@@ -141,11 +141,14 @@ async function handler(req,res){
    try{
     const timings={};const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid,signal,timings});
     if(signal.aborted)return;
-    const id=randomBytes(24).toString('base64url');
-    if(!plan.noSpeech){if(speechSlots.size>=20)speechSlots.delete(speechSlots.keys().next().value);
-    speechSlots.set(id,{text:plan.reply.slice(0,1600),uid,until:Date.now()+90000});}
+    let speechId=null;
+    if(!plan.noSpeech&&speech.available()){
+     speechId=randomBytes(24).toString('base64url');
+     if(speechSlots.size>=20)speechSlots.delete(speechSlots.keys().next().value);
+     speechSlots.set(speechId,{text:plan.reply.slice(0,1600),uid,until:Date.now()+90000});
+    }
     const timing=voiceTimingHeader(timings);if(timing)res.setHeader('Server-Timing',timing);
-    return send(200,{...plan,speechId:plan.noSpeech?null:id});
+    return send(200,{...plan,speechId});
    }catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err)});}finally{active=false;}
   }
   if(req.method==='POST'&&['/api/review','/api/decide'].includes(req.url)){

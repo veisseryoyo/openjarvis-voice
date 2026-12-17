@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.58 text-only recovery
+
+- Staged Chromium returned a real 0.6B model reply without installed speech
+  assets, a microphone, an audio receipt or a synthesis request. The stock
+  1.7B runner exited during model load in the same test environment; this
+  does not establish the outcome on a target Umbrel.
+- Build, 50 Node tests, 4 wake tests, 4 overlap tests, both full staged voice
+  suites and both authenticated HTTPS first turns passed with speech assets.
+
 ## 0.4.57 optional keyboard hold-to-record
 
 - Both staged browsers verified the mode starts off, Space in the composer

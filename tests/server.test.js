@@ -130,3 +130,13 @@ test('partial or invalid optional Google config leaves the local app available w
   }finally{stop();}
  }
 });
+
+
+test('without speech assets the server returns text without issuing an audio receipt',async()=>{
+ const empty=await mkdtemp(join(tmpdir(),'jarvis-no-models-'));
+ const {stop,url}=await start({LOCAL_SPEECH_MODELS:empty});
+ try{
+  const r=await fetch(`${url}/api/converse`,{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({message:'Remind me tomorrow'})});
+  assert.equal(r.status,200);const reply=await r.json();assert.match(reply.reply,/chat only/);assert.equal(reply.speechId,null);
+ }finally{stop();await rm(empty,{recursive:true,force:true});}
+});

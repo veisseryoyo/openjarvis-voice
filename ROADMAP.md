@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.58
+
+- Verified real text-only chat with 0.6B when the speech files are missing.
+  Retain the on-device model and memory check for 1.7B.
+
 ## Shipped: 0.4.57
 
 - Opt-in hold-to-record works on the focused microphone button only.
