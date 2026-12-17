@@ -7,7 +7,7 @@ import {startRecording} from './upstream/recording.js';
 import {makeSound,halt,toProviderClip} from './sound.js';
 import {watchMic,micTrace} from './mic-meter.js';
 import {turnMemory} from './turn-memory.js';
-import {localCalendarTime,calendarStartLabel,calendarZone} from './calendar-time.js';
+import {calendarTimeChoices,calendarStartLabel,calendarZone} from './calendar-time.js';
 import {deviceTimeZone} from './upstream/timezone.js';
 import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
@@ -173,7 +173,23 @@ $('#workspace').onclick=()=>run(async()=>{try{const s=await fb.signIn(true);acco
 $('#sign-out').onclick=()=>run(async()=>{await fb.signOut();clearPrivate();});
 for(const b of document.querySelectorAll('[data-action]')) b.onclick=()=>run(()=>{$('#settings').close();return act({kind:b.dataset.action,args:{}});});
 for(const b of document.querySelectorAll('[data-example]')) b.onclick=()=>{msg.value=b.dataset.example;msg.focus();};
+function clearCalendarOccurrence(field){
+ const select=$(`#manual-${field}-occurrence`);
+ select.disabled=true;select.replaceChildren();$(`#manual-${field}-occurrence-row`).hidden=true;
+}
+function chooseCalendarOccurrence(field,choices){
+ if(choices.length===1){clearCalendarOccurrence(field);return choices[0];}
+ const select=$(`#manual-${field}-occurrence`), last=select.value;
+ select.replaceChildren(new Option('Choose an occurrence',''));
+ choices.forEach((date,index)=>select.add(new Option(`${index===0?'Earlier':index===choices.length-1?'Later':`Occurrence ${index+1}`} (UTC${date.slice(-6)})`,date)));
+ select.value=choices.includes(last)?last:'';
+ select.disabled=false;$(`#manual-${field}-occurrence-row`).hidden=false;
+ return select.value;
+}
+for(const field of ['start','end'])$(`#manual-${field}`).oninput=()=>clearCalendarOccurrence(field);
+$('#manual-event-zone').oninput=()=>{clearCalendarOccurrence('start');clearCalendarOccurrence('end');};
 function manualKind(){
+ clearCalendarOccurrence('start');clearCalendarOccurrence('end');
  const kind=$('#manual-kind').value;
  $('#manual-zone').hidden=kind!=='calendar_create';
  $('#manual-zone').textContent=`Device time zone: ${deviceTimeZone()}`;
@@ -197,11 +213,15 @@ $('#manual-form').onsubmit=e=>{
    else if(kind==='drive_folder')args={title};
    else if(kind==='calendar_create'){
     try{zone=calendarZone($('#manual-event-zone').value);}catch(error){$('#manual-event-zone').focus();throw error;}
+    args={title};let missingOccurrence;
     for(const field of ['start','end']){
-     try{args={...args,[field]:localCalendarTime($(`#manual-${field}`).value,zone)};}
-     catch(err){$(`#manual-${field}`).focus();throw Error(`${field==='start'?'Start':'End'}: ${err.message}`);}
+     try{
+      const choices=calendarTimeChoices($(`#manual-${field}`).value,zone);
+      args[field]=chooseCalendarOccurrence(field,choices);
+      if(!args[field])missingOccurrence??=field;
+     }catch(err){$(`#manual-${field}`).focus();throw Error(`${field==='start'?'Start':'End'}: ${err.message}`);}
     }
-    args={title,...args};
+    if(missingOccurrence){$(`#manual-${missingOccurrence}-occurrence`).focus();throw Error('This local time occurs twice. Choose the earlier or later occurrence for each repeated time.');}
    }else args={title,text};
    const next=validateAction({kind,args});$('#manual').close();await act(next,{zone});
   }catch(err){$('#manual-status').textContent=err.message;if(!$('#manual').open)feedback(err.message);}

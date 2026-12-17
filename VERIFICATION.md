@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.55 repeated Calendar times
+
+- Unit tests ordered the two occurrences in New York and in Lord Howe
+  with its half-hour change. Both staged browser sizes required a choice,
+  rejected reversed times and cleared a choice when its time was edited.
+  They reviewed matching wall times with different offsets, then canceled
+  without adding an event. A separate sample approval still worked.
+- Build, 49 Node tests, 4 wake tests, 4 overlap tests, both staged voice
+  suites and both authenticated HTTPS first-turn checks passed. No live
+  Google account or events were used.
+
 ## 0.4.54 named event time zone
 
 - Unit tests checked two event zones from one device zone, including a

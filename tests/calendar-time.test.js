@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {localCalendarTime,calendarStartLabel,calendarZone} from '../src/calendar-time.js';
+import {localCalendarTime,calendarStartLabel,calendarZone,calendarTimeChoices} from '../src/calendar-time.js';
 function inZone(zone,fn){
  const previous=process.env.TZ;
  process.env.TZ=zone;
@@ -46,4 +46,12 @@ test('explicit event time zone is independent of device zone and rejects skipped
   assert.throws(()=>localCalendarTime('2026-04-05T01:45','Australia/Lord_Howe'),/occurs twice/);
   for(const zone of ['+05:45','PST','/wrong','America/NotAPlace',''])assert.throws(()=>calendarZone(zone),/time zone/i);
  });
+});
+
+
+test('repeated hours return ordered exact offsets with no implicit choice',()=>{
+ assert.deepEqual(calendarTimeChoices('2026-11-01T01:15','America/New_York'),['2026-11-01T01:15:00-04:00','2026-11-01T01:15:00-05:00']);
+ assert.deepEqual(calendarTimeChoices('2026-04-05T01:45','Australia/Lord_Howe'),['2026-04-05T01:45:00+11:00','2026-04-05T01:45:00+10:30']);
+ assert.deepEqual(calendarTimeChoices('2026-11-01T03:30','America/New_York'),['2026-11-01T03:30:00-05:00']);
+ assert.throws(()=>localCalendarTime('2026-11-01T01:15','America/New_York'),/occurs twice/);
 });

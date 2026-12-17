@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.55
+
+- Manual Calendar can review a repeated local hour after the user chooses
+  the earlier or later occurrence explicitly. Skipped hours stay invalid.
+
 ## 0.4.54
 
 - Manual Calendar review can use a named event time zone different from the

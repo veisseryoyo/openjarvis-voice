@@ -8,7 +8,7 @@ export function calendarZone(value){
  try{new Intl.DateTimeFormat('en-US',{timeZone:zone});}catch{throw Error('Time zone not recognized. Use a name such as Europe/London or UTC.');}
  return zone;
 }
-export function localCalendarTime(value,zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'){
+export function calendarTimeChoices(value,zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'){
  const bad=()=>Error('Enter a valid date and time.');
  if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)||value.startsWith('0000-'))throw bad();
  const nominal=Date.parse(`${value}:00Z`);
@@ -26,9 +26,15 @@ export function localCalendarTime(value,zone=Intl.DateTimeFormat().resolvedOptio
  }
  const matching=[...offsets].filter(offset=>wallAt(nominal-offset*minute)===`${value}:00`);
  if(!matching.length)throw Error('This local time does not exist or cannot be represented. Choose another time in the selected time zone.');
- if(matching.length>1)throw Error('This local time occurs twice. Choose a time outside the repeated hour.');
- const [offset]=matching, abs=Math.abs(offset);
- return `${value}:00${offset<0?'-':'+'}${pad(Math.floor(abs/60))}:${pad(abs%60)}`;
+ return matching.sort((a,b)=>b-a).map(offset=>{
+  const abs=Math.abs(offset);
+  return `${value}:00${offset<0?'-':'+'}${pad(Math.floor(abs/60))}:${pad(abs%60)}`;
+ });
+}
+export function localCalendarTime(value,zone){
+ const choices=calendarTimeChoices(value,zone);
+ if(choices.length!==1)throw Error('This local time occurs twice. Choose which occurrence you mean.');
+ return choices[0];
 }
 
 

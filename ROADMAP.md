@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.55
+
+- Repeated Calendar times require a deliberate offset choice with no default.
+  Native device and live account checks are still separate.
+
 ## Shipped: 0.4.54
 
 - Manual Calendar defaults to the device zone and lets the user enter a
@@ -393,7 +398,7 @@ not dates or commitments.
 | Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Reset and note-count indicator checked with local browser fixtures |
 | Keyboard input should match the reference without accidental recording | Consider opt-in hold-to-talk; test that typing, focus changes and lost key-up cannot leave the mic running. Existing focused mic button works with Enter/Space. | Idea |
 | Small models may overuse the same joke or title | Test a broader joke, greeting and serious-topic set on both local models; explore a tone control without changing the synthetic voice. | Repetition lab confirmed the repeated opener and banter joke on both models in 0.4.29; both 0.4.30 tone variants rejected; tone control still pending |
-| Calendar time may be ambiguous during a clock change or when traveling | Offer a separate event time zone and an explicit earlier/later choice, with exact offsets in review. Verify both sequences on real devices before enabling. | Named event zone shipped in 0.4.54; skipped/repeated times still blocked |
+| Calendar time may be ambiguous during a clock change or when traveling | Offer a separate event time zone and an explicit earlier/later choice, with exact offsets in review. Verify both sequences on real devices before enabling. | Named zone and explicit occurrence choice shipped; skipped times remain blocked and native tests pending |
 | A few browser layouts do not cover native mobile behavior | Check voice, audio interruptions, keyboard reflow, scrolling and large text on the actual Android/iOS browser. | Idea |
 
 ## Before each release

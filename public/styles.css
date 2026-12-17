@@ -41,3 +41,5 @@ dialog .row{flex-wrap:wrap}#review-details:focus-visible{outline-offset:2px}
 
 .calendar-result-zone{margin:0;color:var(--muted);font-size:.82em}
 @media(max-width:550px){.bubble:not([data-chat]) strong{letter-spacing:0}}
+
+.manual-occurrence:not([hidden]){display:grid;gap:.35rem}
