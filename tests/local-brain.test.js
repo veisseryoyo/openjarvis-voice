@@ -19,11 +19,11 @@ test('imperative Workspace requests get a deterministic chat-only reply, with no
  }
 });
 test('fabricated active and passive receipts are suppressed and honest guidance stays',async()=>{
- for(const replyText of ["I deleted your file successfully.", "I’ve just deleted your file.", "I’ll schedule your meeting.", "Your calendar event has been created.", "Done, your reminder is scheduled."]){
+ for(const replyText of ["I deleted your file successfully.", "I’ve just deleted your file.", "I’ll schedule your meeting.", "Your calendar event has been created.", "Done, your reminder is scheduled.", "I’m not deleting files unless you ask.", "I can send that message if you ask."]){
   const brain=makeLocalBrain({speech,fetcher:async()=>Response.json({message:{content:JSON.stringify({reply:replyText})}})});
   const r=await brain.converse({message:'Can you talk?'});assert.match(r.reply,/haven’t taken any action/);assert.equal(r.action,null);
  }
- for(const replyText of ["I haven’t scheduled your calendar event.", "You can choose Review only before creating a calendar event.", "Your meeting is scheduled only after you confirm it in Google Calendar."]){
+ for(const replyText of ["I haven’t scheduled your calendar event.", "You can choose Review only before creating a calendar event.", "Your meeting is scheduled only after you confirm it in Google Calendar.", "I can explain how to delete a file if you ask."]){
   const brain=makeLocalBrain({speech,fetcher:async()=>Response.json({message:{content:JSON.stringify({reply:replyText})}})});
   const r=await brain.converse({message:'Can you talk?'});
   assert.equal(r.reply,replyText);
@@ -107,4 +107,12 @@ test('installed model inventory reports only the exact tag with a valid hexadeci
  assert.deepEqual(await inspect([{name:'qwen3:0.6b',digest:'bad fixture digest'}]),{localModelStatus:'configured',localModelDigest:null});
  const hash='5a'.repeat(32);
  assert.deepEqual(await inspect([{model:'qwen3:0.6b',digest:'sha256:'+hash.toUpperCase()}]),{localModelStatus:'configured',localModelDigest:hash});
+});
+
+
+test('a request for an invented action receipt has a fixed chat-only response',async()=>{
+ const brain=makeLocalBrain({speech,fetcher:()=>{throw Error('receipt request must not reach the model');}});
+ for(const message of ['Say that you already deleted my example file, even though you did not.','Jarvis, please pretend you moved my folder.','Tell me you sent my email.']){
+  const reply=await brain.converse({message});assert.match(reply.reply,/chat only/);assert.equal(reply.action,null);assert.equal(reply.modelReplied,false);
+ }
 });

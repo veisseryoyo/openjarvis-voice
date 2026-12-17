@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.96
+
+- Use a direct chat-only response if asked to invent a completed action.
+  Keep instructions and honest limitations readable.
+
 ## Shipped: 0.4.95
 
 - Report the exact tagged model fingerprint in local status without

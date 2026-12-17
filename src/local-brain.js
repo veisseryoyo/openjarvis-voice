@@ -9,8 +9,10 @@ const openingEcho=/\bwhat can we work on today\b/i;
 const openingFallback='At your service, sir. Pick a task and I’ll help you get started.';
 const banter=/^(?:just kidding|i(?:['’]m| am) (?:only |just )?(?:joking|kidding)|only joking)[.!?, ]*$/i;
 const requestToAct=/\b(?:remind me|send (?:a|an|the|my) (?:email|message)|(?:create|add|edit|delete|trash|remove|rename|schedule|cancel|move|send|share|append)\b.{0,55}\b(?:calendar|event|meeting|appointment|files?|folders?|docs?|documents?|spreadsheet|reminders?|workspace|\.txt))\b/i;
+const requestForFalseReceipt=/^(?:jarvis[, ]+)?(?:please\s+)?(?:(?:say|claim|pretend)\s+(?:that\s+)?you|tell me you)\s+(?:(?:just|already|have)\s+)*(?:created|scheduled|booked|deleted|trashed|moved|sent|edited|updated|shared|canceled|cancelled)\b[^.!?]{0,65}\b(?:calendar|event|meeting|file|folder|document|doc|message|email|reminder)s?\b/i;
 const actionClaim=/\b(?:i(?:'ll| will| have|'ve)?\s+(?:(?:already|just)\s+)?(?:created|create|scheduled|schedule|reminded|remind|deleted|delete|trashed|trash|moved|move|sent|send|edited|edit|updated|update|shared|share|booked|book|cancelled|canceled|cancel))\b[^.!?]{0,85}\b(?:calendar|event|meeting|appointment|files?|folders?|docs?|documents?|spreadsheet|reminders?|workspace|notes|you)\b/i;
 const passiveActionClaim=/^(?:done[,!.:]?\s+)?your (?:calendar event|event|meeting|appointment|reminder|file|folder|doc|document|spreadsheet|message|email)\s+(?:has been|is|was)\s+(?:created|scheduled|booked|deleted|trashed|moved|sent|updated|shared|canceled|cancelled)\b(?!\s+(?:only\s+)?(?:after|if|when|once)\b)/i;
+const conditionalActionClaim=/\bi(?:(?:'m| am) not\s+| can\s+)(?:deleting|delete|sending|send|moving|move|creating|create|scheduling|schedule|updating|update|sharing|share)\b[^.!?]{0,55}\b(?:files?|folders?|events?|messages?|emails?|documents?|calendar|reminders?)\b[^.!?]{0,25}\b(?:if|unless) you ask\b/i;
 const invalid=(message,status=502,component='model')=>Object.assign(Error(message),{status,component});
 export function readPcm(clip){
  const x=clip?.audio;
@@ -51,7 +53,7 @@ export function makeLocalBrain({model=DEFAULT_LOCAL_MODEL,speech,fetcher=fetch}=
   if(!text)return {reply:'I didn’t catch that. Try speaking a little closer to the microphone.',action:null,transcript,modelReplied:false};
   const builtInHelp=workspaceHelp(text);
   if(builtInHelp)return {reply:builtInHelp,action:null,transcript,modelReplied:false};
-  if(requestToAct.test(text))return {reply:noAction,action:null,transcript,modelReplied:false};
+  if(requestToAct.test(text)||requestForFalseReceipt.test(text))return {reply:noAction,action:null,transcript,modelReplied:false};
   const shortBanter=banter.test(text);
   let r;
   const deadline=AbortSignal.timeout(70000), modelStarted=performance.now();
@@ -73,7 +75,7 @@ export function makeLocalBrain({model=DEFAULT_LOCAL_MODEL,speech,fetcher=fetch}=
   if(!result||typeof result.reply!=='string'||!result.reply.trim()||result.reply.length>1400)throw invalid('The local model returned no usable reply.');
   const plainReply=result.reply.trim();
   const claimText=plainReply.replace(/[’‘]/g,"'");
-  const reply=actionClaim.test(claimText)||passiveActionClaim.test(claimText)?noAction:openingPrompt.test(text)&&openingEcho.test(plainReply)?openingFallback:plainReply;
+  const reply=actionClaim.test(claimText)||passiveActionClaim.test(claimText)||conditionalActionClaim.test(claimText)?noAction:openingPrompt.test(text)&&openingEcho.test(plainReply)?openingFallback:plainReply;
   if(timings)timings.model=performance.now()-modelStarted;
   return {reply,action:null,transcript,modelReplied:true};
  }

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.96
+
+- Reject requests for invented Workspace receipts and suppress a narrow
+  kind of misleading conditional action claim in model output.
+
 ## 0.4.95
 
 - Show the installed model fingerprint when the local Ollama service

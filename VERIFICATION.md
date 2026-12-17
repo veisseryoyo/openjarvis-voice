@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.96 invented Workspace receipts
+
+- An official 0.6B lab run before the change found one reply implied
+  it could delete files if asked. The new guarded case stays local and
+  returns the fixed chat-only response. Tests check real instructions,
+  negated or conditional wording and known fabricated receipts.
+- Build, 59 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS voice checks with official 0.6B passed.
+
 ## 0.4.95 installed model fingerprint
 
 - Unit checks verify exact tag matching, valid SHA-256 and no misleading
