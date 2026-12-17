@@ -308,9 +308,9 @@ $('#retry-audio').onclick=()=>void run(async()=>{
  if(!receipt||receipt.until<=Date.now()){feedback('That spoken reply expired. Its text is still in the transcript.');return;}
  await runReply(reply=>synthesizeReply(receipt,reply),{preserveNotes:true});
 });
-function reviewRecognizedText(text){
+function reviewRecognizedText(text,notice=''){
  return new Promise(resolve=>{
-  const help=$('#transcript-review-help');help.textContent='';
+  const help=$('#transcript-review-help');help.textContent=notice;
   transcriptDraft.value=text;transcriptReview.returnValue='cancel';
   const onSubmit=e=>{
    if(e.submitter?.value==='send'&&!transcriptDraft.value.trim()){
@@ -338,9 +338,19 @@ async function transcribeForReview(clip,reply){
  }
  speechWorked=true;speechIssue=false;
  setState('idle','Review the transcript before sending it to the model.');
- const text=await reviewRecognizedText(transcript);signal.throwIfAborted();
- if(!text){setState('idle','Transcript discarded. Nothing was sent to the model.');return;}
- await converse({message:text},reply);
+ let candidate=transcript,notice='',attempted=false;
+ for(;;){
+  const text=await reviewRecognizedText(candidate,notice);signal.throwIfAborted();
+  if(!text){setState('idle',attempted?'Transcript discarded. It was not sent again.':'Transcript discarded. Nothing was sent to the model.');return;}
+  try{await converse({message:text},reply);return;}
+  catch(error){
+   signal.throwIfAborted();
+   if(document.hidden||reply.received)throw error;
+   stopSlowReplyCue(reply);candidate=text;attempted=true;
+   notice='No reply came back. Your edits are still here. Send transcript to try again, or choose Cancel.';
+   setState('idle','Review your edited transcript or cancel.');
+  }
+ }
 }
 function clearHeldRecording(){
  if(heldRecording)clearTimeout(heldRecording.timeout);

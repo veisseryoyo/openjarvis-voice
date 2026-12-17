@@ -357,12 +357,19 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  assert.equal(reviewedPosts.length,1);assert.equal(await draft.inputValue(),'Separate draft that should stay.');
  await captureForReview();assert.equal(reviewedPosts.length,2);assert.ok(reviewedPosts[1].url().endsWith('/api/transcribe'));
  await transcribed.fill('Tell me a useful next step.');
+ await reviewMic.route('**/api/converse',route=>route.fulfill({status:502,json:{component:'model',error:'Test only: Ollama did not answer.'}}),{times:1});
+ await reviewDialog.getByRole('button',{name:'Send transcript',exact:true}).click();
+ await reviewDialog.getByText('No reply came back. Your edits are still here. Send transcript to try again, or choose Cancel.',{exact:true}).waitFor();
+ assert.equal(await transcribed.inputValue(),'Tell me a useful next step.');
+ assert.equal(await draft.inputValue(),'Separate draft that should stay.');
+ assert.equal(reviewedPosts.length,3);assert.equal(await reviewMic.locator('#thread').getByText('Tell me a useful next step.',{exact:true}).count(),0);
+ if(process.env.JARVIS_SCREENSHOTS)await reviewMic.screenshot({path:resolve(out,`jarvis-transcript-retry-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  const reviewedTurn=reviewMic.waitForResponse(r=>r.url().endsWith('/api/converse')&&r.ok());
  await reviewDialog.getByRole('button',{name:'Send transcript',exact:true}).click();
  const reviewedResult=await reviewedTurn;
  assert.equal(reviewedResult.request().postDataJSON().message,'Tell me a useful next step.');
  assert.equal(reviewedResult.request().postDataJSON().clip,undefined);assert.equal((await reviewedResult.json()).modelReplied,true);
- assert.equal(await draft.inputValue(),'Separate draft that should stay.');assert.equal(reviewedPosts.length,3);
+ assert.equal(await draft.inputValue(),'Separate draft that should stay.');assert.equal(reviewedPosts.length,4);
  const reviewedPlayback=reviewMic.getByRole('button',{name:'Stop playback',exact:true});await reviewedPlayback.waitFor();await reviewedPlayback.click();
  const heldTranscription=Promise.withResolvers(), releaseTranscription=Promise.withResolvers();
  await reviewMic.route('**/api/transcribe',async route=>{heldTranscription.resolve();await releaseTranscription.promise;await route.continue();},{times:1});
@@ -371,10 +378,10 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await heldTranscription.promise;
  await reviewMic.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
  releaseTranscription.resolve();await reviewMic.getByText('Transcript discarded. Nothing was sent to the model.',{exact:true}).waitFor();
- assert.equal(await reviewDialog.count(),0);assert.equal(reviewedPosts.length,4);assert.ok(reviewedPosts[3].url().endsWith('/api/transcribe'));
+ assert.equal(await reviewDialog.count(),0);assert.equal(reviewedPosts.length,5);assert.ok(reviewedPosts[4].url().endsWith('/api/transcribe'));
  await reviewMic.evaluate(()=>{delete document.hidden;});assert.equal(await reviewDialog.count(),0);
  assert.equal(await draft.inputValue(),'Separate draft that should stay.');
- await reviewMic.close();console.log('Optional transcript review used real local Whisper, discarded canceled and hidden-tab results, and sent only the explicitly edited text to the real local model.');
+ await reviewMic.close();console.log('Optional transcript review used real local Whisper, discarded canceled and hidden-tab results, and preserved failed edits until a manual send reached the real local model.');
  const limitPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});limitPage.setDefaultTimeout(10000);
  await limitPage.context().grantPermissions(['microphone'],{origin});await limitPage.clock.install();
  await limitPage.addInitScript(()=>{

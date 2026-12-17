@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.49
+
+- Keep edits to a reviewed voice transcript if no reply comes back. The
+  review reopens and waits for a manual retry or cancellation.
+
 ## 0.4.48
 
 - Stop waiting for missing or invalid startup configuration and offer a

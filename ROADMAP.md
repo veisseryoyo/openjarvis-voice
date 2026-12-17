@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.49
+
+- A failed reviewed transcript no longer loses user edits or replaces the
+  separate typed draft. No automatic resending.
+
 ## Shipped: 0.4.48
 
 - A stalled startup no longer leaves the console initializing indefinitely.

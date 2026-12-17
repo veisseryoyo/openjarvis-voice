@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.48.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.49.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -252,7 +252,10 @@ or only the audio is pending. The cue is not a completion estimate. Use
 Cancel reply to stop waiting if a turn takes too long.
 
 If you want to correct speech recognition before Jarvis replies, turn on
-**Review transcript before sending** in the expanded status panel. It is off
+**Review transcript before sending** in the expanded status panel. If you send
+edited text but no reply comes back, the review reopens with your edits.
+It waits for you to send again or cancel and leaves a separate typed draft
+alone. It is off
 by default and resets when you reload. Stop recording to transcribe on your
 home server. Edit the words and choose **Send transcript** to pass the text
 to the local model, or cancel to discard it. Review does not replace a

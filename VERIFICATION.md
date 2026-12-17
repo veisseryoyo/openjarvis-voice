@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.49 reviewed transcript recovery
+
+- Both staged browsers used real local Whisper, injected a failure when
+  sending edited text, then confirmed the same edits remained in the reopened
+  review with no second request. A manual Send reached real Ollama. Cancel
+  and background-discard checks still passed. Inspected the phone-size state.
+- Build, 45 Node tests, 4 wake tests, 4 overlap tests, both full staged voice
+  suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.48 configuration startup recovery
 
 - Both staged Chromium sizes stalled the first config read, rejected an
