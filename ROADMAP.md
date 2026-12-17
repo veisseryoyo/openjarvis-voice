@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.87
+
+- Guide the user when a long turn exceeds the local model context window.
+  Keep the draft and report the verified cause without raw model logs.
+
 ## Shipped: 0.4.86
 
 - Keep 2,048 tokens in production. The lab found a request inside the

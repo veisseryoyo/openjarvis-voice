@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.87 context overflow recovery
+
+- The staged server received a valid token-dense fixture at the default
+  2,048 window; real Ollama rejected 2,084 tokens. The server returned a
+  clean 413 conversation error rather than reporting an unavailable model.
+  A shorter follow-up got a real reply. No automatic retry. The browser
+  fixture retained its draft without labeling the model unavailable.
+- Build, 56 Node tests, both four-test labs and both staged authenticated
+  HTTPS first-turn browser checks passed.
+
 ## 0.4.86 context budget
 
 - Compared five constructed prompts across both local model sizes and

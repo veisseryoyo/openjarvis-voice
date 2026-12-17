@@ -54,6 +54,15 @@ const root=resolve(__dirname,'..');
   await page.goto(origin);
   assert.deepEqual((await turn('Signed out before starting')).memory,[]);
   assert.equal(await page.locator('#memory-readout').isVisible(),false);
+  await page.route('**/api/converse',route=>route.fulfill({status:413,json:{component:'conversation',error:'This turn is too long for the local model. Shorten your message or start a fresh chat, then send it again.'}}),{times:1});
+  const longDraft=page.getByRole('textbox',{name:'Type a message'});
+  await longDraft.fill('Keep this long-turn draft.');await page.getByRole('button',{name:'Send',exact:true}).click();
+  await page.getByText(/This turn is too long for the local model/).waitFor();
+  assert.equal(await longDraft.inputValue(),'Keep this long-turn draft.');
+  assert.equal(await page.getByText('MODEL ERROR',{exact:true}).count(),0);
+  assert.ok(await page.getByRole('button',{name:'Send',exact:true}).isEnabled());
+  console.log('Conversation-length error retained the draft without marking the model unavailable.');
+
   await open();await page.getByRole('button',{name:'Sign in with Google',exact:true}).click();await page.getByText(/fixture@example.invalid/).waitFor();await close();
   const signedIn=await turn('Signed in with the fixture account');
   assert.equal(signedIn.memory.length,4);assert.ok(signedIn.memory.every(s=>s.length===160));

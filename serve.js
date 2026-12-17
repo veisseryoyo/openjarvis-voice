@@ -84,7 +84,7 @@ const approvals=writeApprovalFlow({makeWorkspace:workspace,googleSubject:async t
  return (await r.json()).sub;
 }});
 async function body(req,max=32768){let size=0, data=[];for await(const c of req){size+=c.length;if(size>max)throw Error('Request too large.');data.push(c);}return JSON.parse(Buffer.concat(data).toString('utf8'));}
-const voiceComponent=err=>['speech','model','recording'].includes(err.component)?{component:err.component}:{};
+const voiceComponent=err=>['speech','model','recording','conversation'].includes(err.component)?{component:err.component}:{};
 function headers(res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
  const allowGoogle=firebaseConfigured&&!demo;

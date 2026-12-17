@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.86.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.87.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -306,7 +306,9 @@ presence, refreshes the selected model tag, and clears earlier reply checks.
 Try a new turn to verify the full path. If a reply fails because the tag is
 missing, pull the exact tag named in the error using the active Compose
 profile. An Ollama server error does not by itself mean the machine ran out
-of memory. Check the Ollama logs and available RAM before retrying. If Jarvis reports a version change,
+of memory. Check the Ollama logs and available RAM before retrying.
+If Jarvis says the turn is too long, shorten the draft or start a fresh chat
+before sending again. It does not retry or drop earlier context on its own. If Jarvis reports a version change,
 copy any draft or visible transcript you want to keep, then reload. Jarvis
 pauses chat and Workspace controls until you reload.
 

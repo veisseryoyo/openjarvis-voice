@@ -86,3 +86,13 @@ test('the standard opener gets a short fallback only if the local model repeats 
  assert.equal((await model(useful).converse({message:opener})).reply,useful);
  assert.equal((await model(repeated).converse({message:'Repeat the question: What can we work on today?'})).reply,repeated);
 });
+
+
+test('a confirmed context overflow is a separate conversation error with no retry or raw engine content',async()=>{
+ let requests=0;
+ const brain=makeLocalBrain({speech,fetcher:async()=>{
+  requests++;return Response.json({error:'request (2084 tokens) exceeds the available context size (2048 tokens), try increasing it; fixture raw tail'},{status:400});
+ }});
+ await assert.rejects(brain.converse({message:'Test message'}),err=>err.status===413&&err.component==='conversation'&&/Shorten your message/.test(err.message)&&!err.message.includes('fixture raw tail'));
+ assert.equal(requests,1);
+});

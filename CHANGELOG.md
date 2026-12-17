@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.87
+
+- Explain a confirmed local context limit separately from an Ollama outage.
+  No silent history trim or automatic retry.
+
 ## 0.4.86
 
 - Measure a smaller context option against long local turns. Keep
