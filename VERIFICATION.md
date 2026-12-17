@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.68 local setup proof
+
+- After a real authenticated HTTPS voice turn, a controlled reply error and
+  setup refresh showed installed but not verified, cleared old timing, and
+  refreshed the selected model. Tested an unchanged and a changed tag.
+  A controlled version change blocked chat until the page reloaded.
+- Build, 51 Node tests and both four-test labs passed. The simulated model
+  change was not an actual installation of a replacement model.
+
 ## 0.4.67 microphone request cancellation
 
 - Controlled delayed access in browser tests. The on-screen button works

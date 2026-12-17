@@ -96,6 +96,36 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  if(process.env.JARVIS_FIRST_TURN_ONLY==='1'){
   await checkLayout();assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-first-turn-${lanTest?'https-':''}${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await stop.click();
+  await page.route('**/api/converse',route=>route.fulfill({status:502,json:{component:'model',error:'Test only: model reply failed.'}}),{times:1});
+  await composer.fill('Test model recovery');await page.getByRole('button',{name:'Send',exact:true}).click();
+  await page.getByText('MODEL ERROR',{exact:true}).waitFor();
+  const reportedTag=desktop?realCfg.voiceModel:'fixture-replacement:latest';
+  await page.route('**/config.json',route=>route.fulfill({json:{...realCfg,voiceModel:reportedTag}}),{times:1});
+  await page.getByRole('button',{name:'Check local setup'}).click();
+  await page.getByText('Local voice files and model found. Try the microphone to verify a reply.').waitFor();
+  await page.locator('.readouts summary').click();
+  await page.getByText(`Selected Ollama model: ${reportedTag}`,{exact:true}).waitFor();
+  await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Local model: replied this session',{exact:true}).count(),0);
+  assert.equal(await page.getByText(/Last turn on server:/).count(),0);
+  await page.getByText('Local speech: files installed',{exact:true}).waitFor();
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-recheck-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  console.log('Setup recheck refreshes the reported model tag and does not reuse old model/speech proof.');
+  if(desktop){
+   await page.route('**/api/converse',route=>route.fulfill({status:502,json:{component:'model',error:'Test only: model reply failed.'}}),{times:1});
+   await page.getByRole('button',{name:'Send',exact:true}).click();
+   await page.getByText('MODEL ERROR',{exact:true}).waitFor();
+   await page.route('**/config.json',route=>route.fulfill({json:{...realCfg,version:'999.0.0'}}),{times:1});
+   await page.getByRole('button',{name:'Check local setup'}).click();
+   await page.getByText('RELOAD REQUIRED',{exact:true}).waitFor();
+   assert.equal(await page.getByRole('button',{name:'Send',exact:true}).isEnabled(),false);
+   assert.equal(await page.getByRole('button',{name:'Start recording',exact:true}).isEnabled(),false);
+   await page.getByRole('button',{name:'Reload app'}).click();
+   await page.getByText('STANDING BY',{exact:true}).waitFor();
+   console.log('Changed version blocks stale client chat until reload.');
+  }
+
   console.log(`First-turn-only verified ${realCfg.voiceModel}${lanTest?' over fixture HTTPS with LAN login':''}: real browser capture, Whisper transcript, model reply and Piper playback.`);
   return;
  }

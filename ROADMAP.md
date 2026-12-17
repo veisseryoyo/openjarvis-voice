@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.68
+
+- Do not carry reply success through a local setup recheck. Check the same
+  model and a changed model, and keep installation distinct from reply proof.
+
 ## Shipped: 0.4.67
 
 - Make pending microphone access cancellable on screen. Check touch and

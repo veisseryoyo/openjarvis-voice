@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.67.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.68.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -265,8 +265,9 @@ connected or another app is using it. The app does not retry automatically.
 A short or unusable recording does not mark the model as failed. For a
 speech error, try typing and check the voice setup. If audio generation fails,
 the model reply remains in the transcript. **Check local setup** tests file
-presence and whether Ollama reports the selected model; a real reply verifies
-the full path.
+presence, refreshes the selected model tag, and clears earlier reply checks.
+Try a new turn to verify the full path. If Jarvis reports a version change,
+reload the page before running that check.
 
 If the app is still waiting after several seconds, it says whether the text
 or only the audio is pending. The cue is not a completion estimate. Use

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.68
+
+- Checking local setup refreshes the selected model and clears earlier
+  model, speech and timing proof. A changed app version asks for a reload.
+
 ## 0.4.67
 
 - Added an on-screen cancel button while Jarvis waits for microphone access.
