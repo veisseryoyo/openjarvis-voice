@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.84 pending playback and tab visibility
+
+- At both staged authenticated HTTPS Chromium sizes, real Piper audio
+  started while the test delayed the browser completion. Hiding the tab
+  paused it, kept a manual Play button and did not auto-resume when the
+  delayed startup resolved. Manual playback succeeded.
+- Build, 55 Node tests, both four-test labs and real microphone turns at
+  both Chromium sizes passed. Native phone background behavior is untested.
+
 ## 0.4.83 greeting echo check
 
 - Controlled reply tests covered the observed echo, a useful answer and

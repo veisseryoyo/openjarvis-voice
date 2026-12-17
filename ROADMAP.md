@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.84
+
+- Cover the gap between an audio play request and its confirmation.
+  Test a late browser completion and explicit replay.
+
 ## Shipped: 0.4.83
 
 - Avoid echoing the standard voice opener without changing the general

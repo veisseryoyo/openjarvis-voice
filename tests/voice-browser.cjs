@@ -131,6 +131,23 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   await checkLayout();assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-first-turn-${lanTest?'https-':''}${desktop?'desktop':'mobile'}.png`),fullPage:true});
   await stop.click();
+  await page.evaluate(()=>{
+   const play=HTMLMediaElement.prototype.play;
+   HTMLMediaElement.prototype.play=function(...args){
+    HTMLMediaElement.prototype.play=play;
+    return play.apply(this,args).then(()=>new Promise(resolve=>{window.finishPendingPlay=resolve;}));
+   };
+  });
+  await composer.fill('Tell me one thing I can sort on my desk.');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await page.waitForFunction(()=>typeof window.finishPendingPlay==='function');
+  await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));});
+  assert.ok(await page.evaluate(()=>[...window.testVoiceElements].every(a=>a.paused)));
+  await page.getByText('Audio is ready. Tap Play audio when you are ready to listen.',{exact:true}).waitFor();
+  await page.evaluate(()=>{delete document.hidden;window.finishPendingPlay();});
+  assert.equal(await stop.count(),0);
+  await play.click();await stop.waitFor();await stop.click();
+  console.log('Tab hide during pending audio start paused playback immediately and kept an explicit Play button.');
   await page.locator('.readouts summary').click();
   const quiet=page.getByRole('checkbox',{name:'Text replies only',exact:true});
   assert.equal(await quiet.isChecked(),false);

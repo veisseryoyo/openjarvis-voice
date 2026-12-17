@@ -13,7 +13,7 @@ import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message'), freshChat=$('#fresh-chat');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
-let setupVersionChanged=false;
+let setupVersionChanged=false,playbackAttempt=null;
 let activeReply,lastVoiceTiming={},lastTurnNotes=null,retryAudio,retryAudioTimer;
 const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
 reviewTranscriptMode.checked=false;
@@ -94,7 +94,7 @@ function refresh(){
  $('#quiet-replies-setting').hidden=!canRecord();quietReplies.disabled=busy||recordingLocked;
  $('#cancel-reply').hidden=state!=='working'||!activeReply;
  $('#cancel-reply').textContent=activeReply?.phase==='transcribing'?'Cancel transcription':'Cancel reply';
- $('#play').hidden=!player||!playbackBlocked||state==='speaking';
+ $('#play').hidden=!player||!playbackBlocked||!!playbackAttempt||state==='speaking';
  $('#retry-audio').hidden=busy||state!=='idle'||!retryAudio||retryAudio.until<=Date.now();
  $('#stop-play').hidden=!player||state!=='speaking';
  $('#retry-voice').hidden=cfg?.demo||state!=='idle'||busy||(!setupVersionChanged&&cfg&&!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
@@ -266,18 +266,24 @@ async function voiceRequest(path,payload,signal){
 }
 function rememberTurn(role,text){if(text)history=[...history,{role,text:text.slice(0,2000)}].slice(-8);}
 function clearAudioRetry(){clearTimeout(retryAudioTimer);retryAudio=null;}
-function clearPlayback(){clearAudioRetry();player=null;playbackBlocked=false;halt();}
+function clearPlayback(){clearAudioRetry();playbackAttempt=null;player=null;playbackBlocked=false;halt();}
+function postponePlayback(){
+ if(!player)return;
+ playbackAttempt=null;player.pause();playbackBlocked=true;
+ setState('idle','Audio is ready. Tap Play audio when you are ready to listen.');
+}
 async function playReply(){
- const current=player;if(!current)return;
- if(document.hidden){playbackBlocked=true;setState('idle','Audio is ready. Tap Play audio when you are ready to listen.');return;}
+ const current=player;if(!current||playbackAttempt)return;
+ if(document.hidden){postponePlayback();return;}
+ const attempt=Symbol();playbackAttempt=attempt;refresh();
  try{
   current.currentTime=0;await current.play();
-  if(current!==player)return;
-  if(document.hidden){current.pause();playbackBlocked=true;setState('idle','Audio is ready. Tap Play audio when you are ready to listen.');return;}
-  playbackBlocked=false;setState('speaking');
+  if(current!==player||playbackAttempt!==attempt)return;
+  if(document.hidden){postponePlayback();return;}
+  playbackAttempt=null;playbackBlocked=false;setState('speaking');
  }catch(err){
-  if(current!==player)return;
-  playbackBlocked=err?.name==='NotAllowedError';
+  if(current!==player||playbackAttempt!==attempt)return;
+  playbackAttempt=null;playbackBlocked=err?.name==='NotAllowedError';
   if(!playbackBlocked)clearPlayback();
   setState('idle',playbackBlocked?'Browser blocked autoplay. Tap Play audio to hear this reply.':'Audio could not play. The reply is in the transcript.');
  }
@@ -549,7 +555,7 @@ $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  });
 });};
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){discardCapture();if(activeReply?.fromRecording&&activeReply.phase==='prepare')cancelReply();if(transcriptReview.open)transcriptReview.close('cancel');if(state==='speaking')stopPlayback();}
+ if(document.hidden){discardCapture();if(activeReply?.fromRecording&&activeReply.phase==='prepare')cancelReply();if(transcriptReview.open)transcriptReview.close('cancel');if(state==='speaking')stopPlayback();else if(playbackAttempt)postponePlayback();}
 });
 window.addEventListener('pagehide',()=>{discardCapture();if(state==='speaking')stopPlayback();else clearPlayback();});
 await run(loadInitialConfiguration);

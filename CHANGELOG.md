@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.84
+
+- Pause audio immediately if the tab is hidden while playback is starting.
+  Keep a manual Play button instead of restarting automatically.
+
 ## 0.4.83
 
 - Use a short greeting when the local model echoes the standard opening
