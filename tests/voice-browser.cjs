@@ -156,6 +156,18 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  console.log('Verified interrupt core stops audio before mic access, and hiding tab stops active playback.');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
  console.log('Verified real browser capture, CPU Whisper, local Ollama model reply, CPU Piper WAV, playback, and chat-only action block. No Google or external network requests.');
+ const helpPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});helpPage.setDefaultTimeout(10000);
+ const helpURLs=[];helpPage.on('request',r=>helpURLs.push(r.url()));await helpPage.goto(origin);
+ await helpPage.getByText('STANDING BY',{exact:true}).waitFor();await helpPage.waitForTimeout(1250);
+ await helpPage.getByRole('textbox',{name:'Type a message'}).fill('How do I create a Calendar event?');
+ const helpRequest=helpPage.waitForResponse(r=>r.url().endsWith('/api/converse'));
+ await helpPage.getByRole('button',{name:'Send',exact:true}).click();
+ const helpResponse=await (await helpRequest).json();assert.equal(helpResponse.action,null);assert.equal(helpResponse.modelReplied,false);
+ await helpPage.getByText(/choose Prepare a change, then Create a calendar event/).waitFor();
+ await helpPage.getByRole('button',{name:'Stop playback',exact:true}).waitFor();
+ assert.ok(helpURLs.every(u=>(u.startsWith(`${origin}/`)||u.startsWith(`blob:${origin}/`))&&!/\/api\/(?:review|decide)$/.test(u)));
+ if(process.env.JARVIS_SCREENSHOTS)await helpPage.screenshot({path:resolve(out,`jarvis-workspace-howto-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await helpPage.close();console.log('Exact Workspace how-to showed in-app steps and played local guidance with no model reply or account request.');
  const recovery=await browser.newPage();recovery.setDefaultTimeout(10000);
  let mockOffline=true;
  await recovery.route('**/config.json',async route=>{if(mockOffline){mockOffline=false;await route.fulfill({json:{...realCfg,localModelStatus:'offline'}});}else await route.continue();});

@@ -41,3 +41,16 @@ test('failure attribution separates local speech, model and recording failures',
  await assert.rejects(brain.converse({message:'Hello'}),{component:'model'});
  await assert.rejects(brain.converse({clip:{...clip,audio:'AAAA'}}),{component:'recording'});
 });
+
+
+test('exact Workspace how-to questions return in-app steps without model or action',async()=>{
+ const used=[];
+ const brain=makeLocalBrain({speech,fetcher:(...args)=>{used.push(args);throw Error('should not be called');}});
+ for(const [message,control] of [['How do I create a Calendar event?','Create a calendar event'],['How can I add a Google Drive folder?','Create a Drive folder'],['Jarvis, how do I move a file to trash?','Review move to trash']]){
+  const reply=await brain.converse({message});assert.ok(reply.reply.includes(control));assert.equal(reply.action,null);assert.equal(reply.modelReplied,false);
+ }
+ for(const message of ['Create a Calendar event.', 'How do I create a Calendar event? Then create it.', 'How can I add a Google Drive folder and can you do it now?']){
+  const reply=await brain.converse({message});assert.match(reply.reply,/chat only/);assert.equal(reply.action,null);assert.equal(reply.modelReplied,false);
+ }
+ assert.deepEqual(used,[]);
+});

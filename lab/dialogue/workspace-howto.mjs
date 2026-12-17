@@ -5,6 +5,7 @@ import {mkdtemp,readFile,writeFile,copyFile,rm} from 'node:fs/promises';
 const [model='qwen3:0.6b',variant='stock']=process.argv.slice(2);
 if(!['stock','candidate'].includes(variant))throw Error('Use stock or candidate.');
 const stock=new URL('../../src/local-brain.js',import.meta.url);
+if((await readFile(stock,'utf8')).includes('const builtInHelp='))throw Error('This historical comparison must be run from the 0.4.60 commit.');
 async function loadBrain(){
  if(variant==='stock')return import(stock);
  const temp=await mkdtemp(join(tmpdir(),'jarvis-howto-candidate-'));

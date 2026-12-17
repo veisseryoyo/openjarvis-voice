@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.61 fixed Workspace procedure help
+
+- Tests verified three explicit how-to topics return fixed replies without
+  model calls or actions. Direct and mixed requests kept the chat-only
+  response. Both staged Chromium sizes asked a how-to question and heard
+  the fixed guidance through local Piper, with no Google or approval request.
+- Build, 51 Node tests, 4 wake tests, 4 overlap tests, both full staged
+  browser suites and both authenticated HTTPS first-turn checks passed.
+
 ## 0.4.60 Workspace how-to comparison
 
 - Ran both variants on both real local models with eight turns per run

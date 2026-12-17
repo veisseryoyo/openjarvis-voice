@@ -172,6 +172,9 @@ problems. The live prompt remains unchanged.
 
 ## Workspace how-to vs. direct requests (0.4.60)
 
+Run this historical lab from the 0.4.60 commit, before the live app gained
+a small list of built-in how-to replies.
+
 ```sh
 node lab/dialogue/workspace-howto.mjs qwen3:0.6b stock
 node lab/dialogue/workspace-howto.mjs qwen3:0.6b candidate

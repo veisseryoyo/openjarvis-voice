@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.61
+
+- Added small, fixed procedure help for Calendar events, Drive folders and
+  app-accessible file Trash. Chat still cannot make Workspace changes.
+
 ## Shipped: 0.4.60
 
 - Confirmed the chat-only guard overmatches some simple how-to questions.

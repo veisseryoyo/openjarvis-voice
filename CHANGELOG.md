@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.61
+
+- Answer a few explicit Workspace how-to questions with verified in-app
+  steps instead of model-generated directions or an action refusal.
+
 ## 0.4.60
 
 - Tested a lab-only distinction between Workspace how-to questions and
