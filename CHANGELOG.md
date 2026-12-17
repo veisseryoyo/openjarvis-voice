@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.32
+
+- First-install preflight now distinguishes an installed Compose command
+  from a reachable local Docker daemon and does not query remote contexts.
+
 ## 0.4.31
 
 - Fixed clipped title and Send label on the compact phone deck when text is

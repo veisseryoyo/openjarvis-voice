@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Intended for a first install on the Linux host. No daemon operations or writes.
+# Intended for a first install on the Linux host. Read-only checks, including a local Docker version query.
 set -u
 export LC_ALL=C
 if (( $# > 1 )) || [[ ${1:-} == '--help' ]]; then
@@ -14,7 +14,28 @@ fi
 failed=0
 if [[ $(uname -s) != Linux ]]; then printf 'Run this check on the Linux host that will run Jarvis.\n' >&2; exit 2; fi
 if compose_version=$(docker compose version --short 2>&1) && [[ -n $compose_version ]]; then
- printf 'Compose: Docker Compose command is available (daemon not checked).\n'
+ printf 'Compose: Docker Compose command is available.\n'
+ # Inspect context metadata locally; TCP and SSH daemon queries are out of scope.
+ endpoint=''
+ if [[ -n ${DOCKER_CONTEXT-} ]]; then
+  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}' "$DOCKER_CONTEXT" 2>&1) || endpoint=''
+ elif [[ -n ${DOCKER_HOST-} ]]; then
+  endpoint=$DOCKER_HOST
+ else
+  endpoint=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>&1) || endpoint=''
+ fi
+ if [[ $endpoint != unix:///* ]]; then
+  printf 'Check needed: Docker must use a local Unix socket on this host. No daemon was queried.\n'
+  failed=1
+ elif [[ ! -S ${endpoint#unix://} ]]; then
+  printf 'Check needed: the selected Docker Unix socket is unavailable. No daemon was queried.\n'
+  failed=1
+ elif ! daemon_os=$(timeout 8 env -u DOCKER_HOST -u DOCKER_CONTEXT docker --host "$endpoint" version --format '{{.Server.Os}}' 2>&1) || [[ $daemon_os != linux ]]; then
+  printf 'Check needed: the local Linux Docker daemon did not answer from this shell. Check Docker status and your existing access.\n'
+  failed=1
+ else
+  printf 'Docker: local Linux daemon answered a read-only version check.\n'
+ fi
 else
  printf 'Check needed: Docker Compose is unavailable from this shell.\n'
  failed=1

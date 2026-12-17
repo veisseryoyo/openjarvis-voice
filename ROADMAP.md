@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.32
+
+- First-install preflight checks local Docker access before downloading. A
+  successful check does not establish that the image will build on Umbrel.
+
 ## Shipped: 0.4.31
 
 - Fixed compact phone reflow at 320 CSS px with 200% root text in Chromium.

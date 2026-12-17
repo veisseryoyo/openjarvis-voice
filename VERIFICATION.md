@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.32 local Docker access in preflight
+
+- The isolated preflight harness used a real Unix socket, real TCP listeners
+  and a fake Docker CLI. Tested the unavailable socket, denied query, remote
+  context without a query, explicit context precedence and a local success.
+  This does not prove actual Docker access, image startup or Umbrel install.
+- Build and 39 Node tests, 3 wake and 2 overlap tests passed. No runtime
+  source changed in this revision.
+
 ## 0.4.31 compact deck large-text reflow
 
 - At 320x667 with 200% root text, the previous compact deck clipped the
