@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.67
+
+- Make pending microphone access cancellable on screen. Check touch and
+  mouse cancellation, late stream cleanup, and a subsequent live reply.
+
 ## Shipped: 0.4.66
 
 - The LAN setup template and Compose test cover literal password characters

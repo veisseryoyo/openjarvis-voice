@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.67
+
+- Added an on-screen cancel button while Jarvis waits for microphone access.
+  Cancel does not send anything, and releases a stream that arrives late.
+
 ## 0.4.66
 
 - Quote the example LAN password field so Compose reads special characters

@@ -80,7 +80,9 @@ function refresh(){
  $('#open-fresh-chat').disabled=busy||recordingLocked;
  $('#mic').disabled=!canRecord()||busy||state==='permission'||!!heldRecording;
  $('#mic').setAttribute('aria-label',state==='recording'?(reviewTranscriptMode.checked?'Stop recording and review':'Stop recording and send'):state==='speaking'?'Interrupt and start recording':'Start recording');
- $('#cancel-voice').hidden=state!=='recording'&&!heldRecording;
+ const cancelVoice=$('#cancel-voice');
+ cancelVoice.hidden=state!=='permission'&&state!=='recording'&&!heldRecording;
+ cancelVoice.textContent=state==='permission'?'Cancel microphone request':'Discard recording';
  $('#use-held-recording').hidden=state!=='held'||!heldRecording?.blob;
  $('#use-held-recording').textContent=reviewTranscriptMode.checked?'Review recording':'Send recording';
  $('#review-transcript-setting').hidden=!canRecord();
@@ -439,7 +441,10 @@ function discardCapture(){
  if(heldRecording){discardHeldRecording();return;}
  if(recorder)void finishRecording(true);
 }
-$('#cancel-voice').onclick=discardCapture;
+$('#cancel-voice').onclick=()=>{
+ const awaitingPermission=state==='permission';discardCapture();
+ if(awaitingPermission)$('#mic').focus({preventScroll:true});
+};
 $('#mic').onclick=async()=>{
  if(!canRecord()||heldRecording)return;
  if(recorder){await finishRecording();return;}

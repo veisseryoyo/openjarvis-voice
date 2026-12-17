@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.67 microphone request cancellation
+
+- Controlled delayed access in browser tests. The on-screen button works
+  with touch and mouse, returns focus to the mic, releases the late stream,
+  and sends no upload. A subsequent real local voice turn succeeds. Native
+  browser permission dialogs were not tested.
+- Build, 51 Node tests, both four-test labs, and both staged authenticated
+  HTTPS first turns passed.
+
 ## 0.4.66 LAN password template
 
 - Real Docker Compose rendered both sample profiles without a daemon. It

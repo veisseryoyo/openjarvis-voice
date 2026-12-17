@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.66.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.67.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -241,7 +241,10 @@ seconds and keeps chat and recording off until it loads valid setup details.
    installed, not yet verified` appear. If the latter says not installed or not
    connected, check `docker compose -f <profile> logs --tail=30 jarvis ollama`.
 2. Tap the mic, say “Hello Jarvis, what can we work on today?”, then tap it to
-   stop. Confirm that the transcript is accurate and a new reply shows up.
+   stop. While waiting for access, **Cancel microphone request** abandons
+   the attempt in Jarvis. If the browser shows its own permission prompt,
+   use that prompt's controls. Confirm that the transcript is accurate and
+   a new reply shows up.
    The app displays `Local model: replied this session` only after a real
    model turn. If the browser blocks auto-play, tap **Play audio**. It also appears if audio finishes preparing while the
    tab is in the background.
