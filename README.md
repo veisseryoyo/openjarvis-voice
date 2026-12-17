@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.14.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.15.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -216,6 +216,11 @@ The [local dialogue lab](lab/dialogue/README.md) compares the two model sizes
 on the same English prompts, including unloaded and warm turn timings on
 a dedicated developer instance. It uses synthetic examples only; the normal
 assistant still unloads the model between turns.
+
+The larger model passed a first-turn browser check with a separate test CPU
+backend, but not the complete browser suite on the small test host. Keep the
+RAM check and smaller-model fallback. This is not a recommendation to change
+your Ollama installation. See the [verification notes](VERIFICATION.md).
 
 Testing reports are in [VERIFICATION.md](VERIFICATION.md). The 1.7B model can
 hold a short English conversation, but it makes mistakes and may describe an

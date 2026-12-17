@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.15
+
+- Added a first-turn-only browser smoke path for constrained test hosts.
+  It checks capture, transcription, a real reply and browser playback without
+  claiming the rest of the browser suite passed. No production setting changed.
+
 ## 0.4.14
 
 - Added a file-only overlap probe for speech during playback. Stable echo

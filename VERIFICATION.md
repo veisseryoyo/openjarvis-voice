@@ -1,5 +1,19 @@
 # Local Voice Edition verification
 
+## 0.4.15 constrained first-turn browser test
+
+- Stock native Ollama 0.40.22 with the 1.7B model failed to load in the first
+  browser turn on this 1.9 GiB test machine; the model runner process was
+  killed during load. The exact cause was not separately measured.
+- With a separate developer copy choosing a non-AMX CPU backend, the
+  1.7B Q4_K_M model passed the focused Chromium first turn at phone and
+  desktop sizes, including real Whisper and Piper. The sampled turns took
+  7.2–7.9 seconds to text and 8.4–9.1 seconds to audio from Send. The longer
+  browser run later timed out and was not marked as passed. This is a test
+  comparison, not an installation workaround or a NAS speed estimate.
+- Default production settings unchanged. Built, ran 33 Node tests, 3 wake
+  tests and 2 overlap tests, and reran the full Qwen3 0.6B browser suites.
+
 ## 0.4.14 file-only overlap probe
 
 - Tested two pairs of locally synthesized files against stable and changing
@@ -237,6 +251,11 @@
 - **LAN security:** tested TLS, LAN password, allowed source subnet, wrong-host
   rejection and outside-subnet rejection in an isolated network. Profile
   configuration is separate from running a container on an actual Umbrel.
+
+For a constrained test, set `JARVIS_FIRST_TURN_ONLY=1` before running the
+same browser command. This exits after one successful real voice turn. It
+will fail rather than silently fall back to a smaller model. Use the full
+suite for interaction verification.
 
 To rerun browser smoke, install Node 24.12+, Chrome, Playwright, Python speech
 libraries from `speech/requirements.txt`, and the verified model files from

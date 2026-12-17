@@ -61,6 +61,12 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const play=page.getByRole('button',{name:'Play audio',exact:true}), stop=page.getByRole('button',{name:'Stop playback',exact:true});
  await stop.waitFor();console.log('To playback ms:',Date.now()-turnStarted);assert.equal(await play.count(),0);await page.waitForFunction(()=>window.testMicTracks.every(t=>t.readyState==='ended'));assert.equal(await page.locator('#mic-trace path').count(),0);
  await page.locator('.readouts summary').click();await page.getByText('Speech: ran locally',{exact:true}).waitFor();await page.getByText('Local model: replied this session',{exact:true}).waitFor();await page.locator('.readouts summary').click();
+ if(process.env.JARVIS_FIRST_TURN_ONLY==='1'){
+  await checkLayout();assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-first-turn-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  console.log(`First-turn-only verified ${realCfg.voiceModel}: real browser capture, Whisper transcript, model reply and Piper playback.`);
+  return;
+ }
  await page.keyboard.press('Escape');await page.getByText('STANDING BY',{exact:true}).waitFor();
  assert.equal(await play.count(),0);
  await page.evaluate(()=>{const original=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){HTMLMediaElement.prototype.play=original;return Promise.reject(new DOMException('Test autoplay rejection','NotAllowedError'));};});

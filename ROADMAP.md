@@ -1,5 +1,12 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.15
+
+- A focused first-turn test now separates basic 1.7B voice playback from a
+  complete browser run. The first turn passed on a separate developer CPU
+  backend; the longer run did not. Check actual Umbrel resources before
+  trying the larger model.
+
 ## Shipped: 0.4.14
 
 - A [prerecorded overlap probe](lab/barge-in/README.md) checked an echo
