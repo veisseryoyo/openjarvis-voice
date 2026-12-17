@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.59 selected model status
+
+- Both staged Chromium sizes displayed the configured model tag before and
+  after a real text-only 0.6B reply without speech assets. The tested-status
+  readout changed only after the successful response. Inspected the phone
+  layout, fixed an incorrect synthetic-voice label in the text-only view, and
+  reran both sizes. No change to the default model.
+- Build, 50 Node tests, 4 wake tests, 4 overlap tests, both full staged voice
+  suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.58 text-only recovery
 
 - Staged Chromium returned a real 0.6B model reply without installed speech

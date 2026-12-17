@@ -53,6 +53,8 @@ function refresh(){
  const version=$('#app-version');
  version.hidden=typeof cfg?.version!=='string'||!/^\d+\.\d+\.\d+$/.test(cfg.version);
  version.textContent=version.hidden?'':`Home app version: ${cfg.version}`;
+ const selectedModel=$('#selected-model');selectedModel.hidden=!ready();
+ selectedModel.textContent=selectedModel.hidden?'':`Selected Ollama model: ${cfg.voiceModel}`;
  const timingCopy=describeVoiceTiming(lastVoiceTiming);
  ti.hidden=!timingCopy||fixture;ti.textContent=timingCopy?`Last turn on server: ${timingCopy}`:'';
  const ni=$('#memory-readout');
@@ -63,7 +65,7 @@ function refresh(){
  mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelReady?(modelWorked?'Local model: replied this session':'Local model: installed, not yet verified'):cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
  mi.dataset.tested=String(proven);
  mi.dataset.fixture=String(fixture);
- $('#voice-disclosure').textContent=!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
+ $('#voice-disclosure').textContent=ready()&&!speechReady?(!fixture&&modelWorked?'Text only · AI-generated replies · Microphone off':'Text only · Microphone off'):!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
  $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':incompleteGoogleSetup()?'Optional Google setup is incomplete. Local chat does not need it.':'Firebase not configured.';
  const recordingLocked=state==='recording'||state==='permission'||!!heldRecording;
  $('#sign-in').hidden=!fb||!!account;

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.59
+
+- A model change can be checked in the expanded status without signing into
+  Google. A selected tag is not proof of a working reply.
+
 ## Shipped: 0.4.58
 
 - Verified real text-only chat with 0.6B when the speech files are missing.

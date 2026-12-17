@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.59
+
+- Show the selected local Ollama model separately from the app version and
+  whether a real reply has verified the model. Text-only mode no longer
+  shows a synthetic-voice disclosure.
+
 ## 0.4.58
 
 - Keep local text chat available without speech files, without preparing
