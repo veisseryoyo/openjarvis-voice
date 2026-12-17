@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.23
+
+- Added an optional read-only LAN certificate check for the origin, hostname
+  or IP, validity and key match. The check makes no network requests and
+  does not establish phone trust or Docker permissions.
+
 ## 0.4.22
 
 - Updated the optional Umbrel dashboard template to describe local inference

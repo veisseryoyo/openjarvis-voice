@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.23
+
+- Added a local TLS preflight and ran the authenticated LAN endpoint from
+  staged Docker runtime files. Confirm the actual phone trusts the
+  certificate and can reach your Umbrel before using the mic.
+
 ## Shipped: 0.4.22
 
 - The optional Umbrel launcher no longer advertises a hosted model or an

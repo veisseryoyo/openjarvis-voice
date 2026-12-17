@@ -10,7 +10,12 @@ ip addr add 10.5.6.7/24 dev lo
 base=$(mktemp -d)
 trap '\''if [[ -n "${pid:-}" ]]; then kill "$pid" || true; fi; rm -rf "$base"'\'' EXIT
 openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 1 -subj /CN=jarvis.example.test -addext subjectAltName=DNS:jarvis.example.test -keyout "$base/key.pem" -out "$base/cert.pem" 2>"$base/openssl.log"
-JARVIS_LAN=1 HOST=192.168.123.50 PORT=8196 LAN_CIDR=192.168.123.0/24 APP_ORIGIN=https://jarvis.example.test:8196 LAN_USER=jarvis LAN_PASSWORD=sample-test-password-no-real-use TLS_CERT_PATH="$base/cert.pem" TLS_KEY_PATH="$base/key.pem" JARVIS_DEMO=1 node serve.js >"$base/server.log" 2>&1 &
+node scripts/check-lan-certificate.mjs https://jarvis.example.test:8196 "$base/cert.pem" "$base/key.pem"
+(
+ cd "${JARVIS_APP_ROOT:-.}"
+ export JARVIS_LAN=1 HOST=192.168.123.50 PORT=8196 LAN_CIDR=192.168.123.0/24 APP_ORIGIN=https://jarvis.example.test:8196 LAN_USER=jarvis LAN_PASSWORD=sample-test-password-no-real-use TLS_CERT_PATH="$base/cert.pem" TLS_KEY_PATH="$base/key.pem" JARVIS_DEMO=1
+ exec node serve.js
+) >"$base/server.log" 2>&1 &
 pid=$!
 for i in {1..30}; do grep -q "OpenJarvis API Edition:" "$base/server.log" && break; sleep .1; done
 cat "$base/server.log"

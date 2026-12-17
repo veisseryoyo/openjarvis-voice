@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.23 LAN certificate and staged HTTPS checks
+
+- Generated disposable TLS certificates and checked a valid DNS name and
+  IP, wrong names, expired date, incorrect origin, and mismatched key. No
+  key material was printed. On a simulated LAN, the real staged server
+  accepted the trusted test certificate and valid login, and rejected no
+  login, wrong password, wrong host and outside subnet.
+- Built, ran 38 Node tests, 3 wake tests, 2 overlap tests, both Compose
+  configurations and both staged-runtime real local voice browser sizes. No
+  actual Docker daemon, Umbrel, handset trust or live account was tested.
+
 ## 0.4.22 optional dashboard launcher
 
 - Booted the launcher from the staged Docker runtime files. It linked to a

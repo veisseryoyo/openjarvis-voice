@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.22.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.23.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -163,7 +163,12 @@ the internet. The browser requires a [secure microphone origin](https://develope
    `LAN_PASSWORD` of at least 20 characters. Do not put these in the repo.
 3. Place `fullchain.pem` and `privkey.pem` in `tls/`. Make the files readable
    by the container's non-root `node` user without making the key publicly
-   readable. This is a read-only mount. For certificate changes restart Jarvis.
+   readable. This is a read-only mount. If Node 24 is available on that host,
+   `node scripts/check-lan-certificate.mjs https://your-lan-host:8196` checks
+   the exact hostname, dates and key match in `tls/` without printing the key.
+   Use your configured origin; do not copy the private key elsewhere just to
+   run the test. It cannot establish phone trust or network access. Restart
+   Jarvis after changing the certificate.
 4. Stop the loopback profile before starting the LAN profile; they are one
    app. Start the LAN profile and load the model if not already downloaded:
 
