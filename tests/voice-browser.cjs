@@ -29,6 +29,29 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const realCfg=await (await fetch(origin+'/config.json',auth)).json();assert.equal(realCfg.version,expectedVersion);assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${input}`,...(lanTest?['--no-proxy-server',`--ignore-certificate-errors-spki-list=${process.env.JARVIS_TEST_TLS_SPKI}`]:[])]});
  const desktop=process.env.JARVIS_VIEWPORT==='desktop';
+ const unsupported=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},...(lanTest?{httpCredentials:{...credentials,origin}}:{})});
+ await unsupported.addInitScript(noRecorder=>{
+  if(noRecorder)Object.defineProperty(window,'MediaRecorder',{value:undefined});
+  else Object.defineProperty(navigator,'mediaDevices',{value:undefined});
+ },desktop);
+ const unsupportedRequests=[];
+ unsupported.on('request',req=>{if(/\/api\/(?:converse|transcribe)$/.test(req.url()))unsupportedRequests.push(req.postDataJSON());});
+ await unsupported.goto(origin,{waitUntil:'domcontentloaded'});
+ await unsupported.getByText('MIC UNAVAILABLE',{exact:true}).waitFor();
+ await unsupported.getByText('Recording is not supported in this browser. Try Chrome or Safari, or type here.',{exact:true}).waitFor();
+ assert.equal(await unsupported.getByRole('button',{name:'Start recording',exact:true}).isEnabled(),false);
+ assert.deepEqual(unsupportedRequests,[]);
+ if(process.env.JARVIS_SCREENSHOTS)await unsupported.screenshot({path:resolve(out,`jarvis-no-browser-mic-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await unsupported.getByRole('textbox',{name:'Type a message'}).fill('What is a bookshelf used for?');
+ const fallbackWait=unsupported.waitForResponse(r=>r.url().endsWith('/api/converse'));
+ await unsupported.getByRole('button',{name:'Send',exact:true}).click();
+ const fallback=await fallbackWait;
+ assert.equal(fallback.status(),200);
+ assert.equal((await fallback.json()).modelReplied,true);
+ assert.equal(unsupportedRequests.length,1);assert.equal(unsupportedRequests[0].clip,undefined);
+ await unsupported.getByRole('button',{name:'Stop playback',exact:true}).waitFor();
+ await unsupported.close();
+ console.log('Missing browser capture API disabled mic before any request; real typed turn and Piper playback still worked.');
  const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,...(lanTest?{httpCredentials:{...credentials,origin}}:{})});page.setDefaultTimeout(60000);await page.context().grantPermissions(['microphone'],{origin});
  async function checkLayout(){const result=await page.evaluate(()=>{const hero=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {stacked:chat.top>=hero.bottom,centered:Math.abs(mic.left+mic.width/2-window.innerWidth/2)<2,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.ok(result.stacked&&result.centered&&result.viewportFits);assert.ok(result.micSize>=44);}
  await page.addInitScript(()=>{

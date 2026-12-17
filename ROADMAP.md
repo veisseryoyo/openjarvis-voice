@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.4
+
+- Distinguish installed Whisper files from browser recording support before
+  any permission prompt. A text turn can still use local speech playback.
+
 ## Shipped: 0.5.3
 
 - Make speech setup recover safely from an incomplete download or an

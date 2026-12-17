@@ -3,6 +3,16 @@
 // 17e9a265e9d64273fcb1f17873fc70e032347472. React refs/state replaced with
 // an explicit recorder session; added supported format choice, bounds and cancel.
 const formats=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'];
+function captureFormat(env){
+ const recorder=env.MediaRecorder;
+ if(typeof env.navigator?.mediaDevices?.getUserMedia!=='function'||typeof recorder!=='function'||typeof recorder.isTypeSupported!=='function')return '';
+ return formats.find(type=>recorder.isTypeSupported(type))||'';
+}
+export function microphoneSetupProblem(env=globalThis){
+ if(env.isSecureContext===false)return 'Open your private HTTPS or desktop localhost address to use the microphone. You can still type.';
+ if(!captureFormat(env))return 'Recording is not supported in this browser. Try Chrome or Safari, or type here.';
+ return '';
+}
 const micError=(message,captureIssue='MIC UNAVAILABLE')=>Object.assign(Error(message),{captureIssue});
 export function microphoneFailure(error){
  switch(error?.name){
@@ -18,9 +28,9 @@ export function microphoneFailure(error){
 }
 export const RECORDING_LIMIT_MS=20000;
 export async function startRecording({maxMs=RECORDING_LIMIT_MS,onAutoStop=()=>{},onFault=()=>{},signal}={}) {
- if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder!=='function')throw micError('Open your private HTTPS or desktop localhost address in a browser with microphone support.');
- const chosen=formats.find(type=>MediaRecorder.isTypeSupported(type));
- if(!chosen)throw micError('This browser does not offer a supported microphone format. Try Chrome or Safari.');
+ const problem=microphoneSetupProblem();
+ if(problem)throw micError(problem);
+ const chosen=captureFormat(globalThis);
  let stream;
  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});}catch(error){throw microphoneFailure(error);}
  let recorder;

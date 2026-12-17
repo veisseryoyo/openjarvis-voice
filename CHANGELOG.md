@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.4
+
+- Check browser recording support before showing the microphone as ready.
+  Keep typed chat and Piper playback available when recording is unsupported.
+
 ## 0.5.3
 
 - The speech installer protects directories and symlinks at model paths.

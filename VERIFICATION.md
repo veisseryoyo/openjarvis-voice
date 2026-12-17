@@ -1,5 +1,12 @@
 # Local Voice Edition verification
 
+## 0.5.4 browser capture support
+
+- Fixture Chromium with the recording API missing kept the mic off from
+  startup. It sent no recording, produced a real typed reply on official
+  0.6B and played it with Piper. Normal capture passed in both sizes.
+- Build and 60 Node tests passed. This did not use a physical phone or Umbrel.
+
 ## 0.5.3 speech installer recovery
 
 - Verified downloaded replacements from a mock transfer of the real model

@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.3.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.4.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -309,8 +309,10 @@ fixing the home setup, select **Check local setup** to re-enable them.
 
 If you see **MIC BLOCKED**, allow microphone access for the site in the
 browser and check your device’s privacy settings. Tap the core again to
-retry, or keep typing. **MIC UNAVAILABLE** may mean no microphone is
-connected or another app is using it. The app does not retry automatically.
+retry, or keep typing. **MIC UNAVAILABLE** before you tap can mean your browser or address
+does not support recording. Text still works, and Piper can still read
+replies aloud. If it appears after you tap, there may be no microphone
+connected or another app may be using it. The app does not retry automatically.
 If the browser interrupts an active mic stream, Jarvis discards that
 recording. Tap the mic again when you are ready to start over.
 
