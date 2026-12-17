@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.5.8 model-timeout voice recovery
+
+- Unit checks covered an actual abort signal on the model deadline with
+  typed versus transcribed input, and caller cancellation.
+- Both authenticated Chromium sizes simulated the timeout response, kept
+  the typed draft separate, and verified a real local reply from the edited
+  text. No automatic retry or audio resend. Build and 64 Node tests passed.
+
 ## 0.5.7 local request deadlines
 
 - Unit tests covered model timeout, caller cancellation and distinct browser

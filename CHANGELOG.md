@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.8
+
+- Recover the recognized words after a direct voice turn times out in the
+  model. Let the user edit and send the text without re-recording.
+
 ## 0.5.7
 
 - Give direct voice time for both local stages. Distinguish a model timeout

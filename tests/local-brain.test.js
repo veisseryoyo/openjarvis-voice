@@ -144,9 +144,11 @@ test('the model deadline is a timeout, not an offline claim, and caller cancella
    signal.addEventListener('abort',()=>{clearTimeout(keepAlive);reject(signal.reason);},{once:true});
   });
  }});
- await assert.rejects(brain.converse({message:'Hello'}),error=>error.status===504&&error.component==='model'&&/took too long/.test(error.message));
+ await assert.rejects(brain.converse({message:'Hello'}),error=>error.status===504&&error.component==='model'&&error.transcript===undefined&&/took too long/.test(error.message));
+ const clip={mimeType:'audio/pcm',audio:Buffer.alloc(20000).toString('base64')};
+ await assert.rejects(brain.converse({clip}),error=>error.status===504&&error.component==='model'&&error.transcript==='My English chat test');
  const user=new AbortController();
  const work=brain.converse({message:'Hello',signal:user.signal});user.abort();
  await assert.rejects(work,{name:'AbortError'});
- assert.equal(requested.length,2);
+ assert.equal(requested.length,3);
 });

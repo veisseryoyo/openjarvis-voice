@@ -241,6 +241,28 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   await stop.waitFor();await stop.click();
   assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
   console.log('An overlong audio turn opened a transcript draft; only the explicitly edited text was sent again.');
+  await page.route('**/api/converse',route=>route.fulfill({status:504,json:{component:'model',error:'Fixture model deadline.',transcript:'Fixture recognized words from the timed-out turn.'}}),{times:1});
+  page.on('request',checkRequest);
+  await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByText('LISTENING',{exact:true}).waitFor();await page.waitForTimeout(650);
+  await page.getByRole('button',{name:'Stop recording and send'}).click();
+  await recover.getByText('The local model took too long. Edit or send this transcript to try again. Nothing will resend automatically.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#transcript-draft').inputValue(),'Fixture recognized words from the timed-out turn.');
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-model-timeout-transcript-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  assert.equal(chatAttempts.length,1);
+  await page.locator('#transcript-draft').fill('What do bookshelves hold?');
+  const retryTimeout=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
+  await recover.getByRole('button',{name:'Send transcript',exact:true}).click();
+  const retryTimeoutResponse=await retryTimeout;
+  assert.equal((await retryTimeoutResponse.json()).modelReplied,true);
+  assert.equal(chatAttempts.length,2);
+  assert.equal(retryTimeoutResponse.request().postDataJSON().message,'What do bookshelves hold?');
+  assert.equal(retryTimeoutResponse.request().postDataJSON().clip,undefined);
+  await stop.waitFor();await stop.click();
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  chatAttempts.length=0;page.off('request',checkRequest);
+  console.log('Timed-out direct voice kept the recognized words. Only the explicitly edited text was sent again.');
+
   const beforeRecheck=await page.locator('[data-chat]').count();
   await page.locator('.readouts summary').click();
   const configRead=page.waitForResponse(r=>r.url().endsWith('/config.json'));

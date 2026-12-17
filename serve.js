@@ -163,7 +163,8 @@ async function handler(req,res){
     return send(200,{...plan,speechId});
    }catch(err){
     if(signal.aborted)return;
-    const draft=clip&&err.component==='conversation'&&err.status===413&&typeof err.transcript==='string'?{transcript:err.transcript}:{};
+    const recoverable=(err.component==='conversation'&&err.status===413)||(err.component==='model'&&err.status===504);
+    const draft=clip&&recoverable&&typeof err.transcript==='string'?{transcript:err.transcript}:{};
     return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err),...draft});
    }finally{active=false;}
   }

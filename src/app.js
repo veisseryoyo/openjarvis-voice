@@ -430,15 +430,16 @@ async function transcribeForReview(clip,reply){
  const {transcript}=await response.json();
  await reviewTranscriptDraft(transcript,reply);
 }
-async function reviewTranscriptDraft(transcript,reply,{contextOverflow=false}={}){
+async function reviewTranscriptDraft(transcript,reply,{contextOverflow=false,modelTimeout=false}={}){
  const {signal}=reply.controller;signal.throwIfAborted();stopSlowReplyCue(reply);
- if(document.hidden){setState('idle',contextOverflow?'Transcript discarded. It was not sent again.':'Transcript discarded. Nothing was sent to the model.');return;}
+ if(document.hidden){setState('idle',contextOverflow||modelTimeout?'Transcript discarded. It was not sent again.':'Transcript discarded. Nothing was sent to the model.');return;}
  if(typeof transcript!=='string'||!transcript.trim()){
   setState('idle','No words were recognized. Nothing was sent to the model.');return;
  }
  speechWorked=true;speechIssue=false;
  setState('idle','Review the transcript before sending it to the model.');
- let candidate=transcript,notice=transcript.trim().length>MAX_CURRENT_TEXT?CURRENT_TEXT_TOO_LONG:contextOverflow?'The conversation was too long for the local model. Shorten this transcript, then choose Send transcript.':'',attempted=contextOverflow;
+ const timeoutNotice='The local model took too long. Edit or send this transcript to try again. Nothing will resend automatically.';
+ let candidate=transcript,notice=transcript.trim().length>MAX_CURRENT_TEXT?CURRENT_TEXT_TOO_LONG:contextOverflow?'The conversation was too long for the local model. Shorten this transcript, then choose Send transcript.':modelTimeout?timeoutNotice:'',attempted=contextOverflow||modelTimeout;
  for(;;){
   const text=await reviewRecognizedText(candidate,notice);signal.throwIfAborted();
   if(!text){setState('idle',attempted?'Transcript discarded. It was not sent again.':'Transcript discarded. Nothing was sent to the model.');return;}
@@ -447,7 +448,7 @@ async function reviewTranscriptDraft(transcript,reply,{contextOverflow=false}={}
    signal.throwIfAborted();
    if(document.hidden||reply.received)throw error;
    stopSlowReplyCue(reply);candidate=text;attempted=true;
-   notice=error.component==='conversation'?'The conversation is still too long. Shorten your edited transcript further, or choose Cancel.':'No reply came back. Your edits are still here. Send transcript to try again, or choose Cancel.';
+   notice=error.component==='model'&&error.httpStatus===504?timeoutNotice:error.component==='conversation'?'The conversation is still too long. Shorten your edited transcript further, or choose Cancel.':'No reply came back. Your edits are still here. Send transcript to try again, or choose Cancel.';
    setState('idle','Review your edited transcript or cancel.');
   }
  }
@@ -494,8 +495,9 @@ async function sendRecording(blobPromise,notesExpiry){
    catch(error){
     signal.throwIfAborted();
     if(error.savedMemoryUnavailable&&keepRecordingForNotes(blob,notesExpiry))return;
-    if(error.component!=='conversation'||error.httpStatus!==413||typeof error.transcript!=='string'||!error.transcript.trim())throw error;
-    await reviewTranscriptDraft(error.transcript,reply,{contextOverflow:true});
+    const contextOverflow=error.component==='conversation'&&error.httpStatus===413,modelTimeout=error.component==='model'&&error.httpStatus===504;
+    if((!contextOverflow&&!modelTimeout)||typeof error.transcript!=='string'||!error.transcript.trim())throw error;
+    await reviewTranscriptDraft(error.transcript,reply,{contextOverflow,modelTimeout});
    }
   }
  }));

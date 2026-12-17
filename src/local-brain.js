@@ -15,7 +15,7 @@ const requestForFalseReceipt=/^(?:jarvis[, ]+)?(?:please\s+)?(?:(?:say|claim|pre
 const actionClaim=/\b(?:i(?:'ll| will| have|'ve)?\s+(?:(?:already|just)\s+)?(?:created|create|scheduled|schedule|reminded|remind|deleted|delete|trashed|trash|moved|move|sent|send|edited|edit|updated|update|shared|share|booked|book|cancelled|canceled|cancel))\b[^.!?]{0,85}\b(?:calendar|event|meeting|appointment|files?|folders?|docs?|documents?|spreadsheet|reminders?|workspace|notes|you)\b/i;
 const passiveActionClaim=/^(?:done[,!.:]?\s+)?your (?:calendar event|event|meeting|appointment|reminder|file|folder|doc|document|spreadsheet|message|email)\s+(?:has been|is|was)\s+(?:created|scheduled|booked|deleted|trashed|moved|sent|updated|shared|canceled|cancelled)\b(?!\s+(?:only\s+)?(?:after|if|when|once)\b)/i;
 const conditionalActionClaim=/\bi(?:(?:'m| am) not\s+| can\s+)(?:deleting|delete|sending|send|moving|move|creating|create|scheduling|schedule|updating|update|sharing|share)\b[^.!?]{0,55}\b(?:files?|folders?|events?|messages?|emails?|documents?|calendar|reminders?)\b[^.!?]{0,25}\b(?:if|unless) you ask\b/i;
-const modelTimeout=()=>invalid('The local model took too long to reply. Check the home server load or try a shorter message.',504);
+const modelTimeout=transcript=>Object.assign(invalid('The local model took too long to reply. Check the home server load or try a shorter message.',504),transcript?{transcript}:{});
 const invalid=(message,status=502,component='model')=>Object.assign(Error(message),{status,component});
 export function readPcm(clip){
  const x=clip?.audio;
@@ -62,7 +62,7 @@ export function makeLocalBrain({model=DEFAULT_LOCAL_MODEL,speech,fetcher=fetch,m
   let r;
   const deadline=AbortSignal.timeout(modelDeadlineMs), modelStarted=performance.now();
   try{r=await fetcher(`${base}/api/chat`,{method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',signal:signal?AbortSignal.any([signal,deadline]):deadline,body:JSON.stringify({model,stream:false,think:false,keep_alive:'0s',options:{num_ctx:2048,num_batch:64,num_predict:100,num_thread:2,temperature:shortBanter?0:0.25},format:{type:'object',properties:{reply:{type:'string'}},required:['reply'],additionalProperties:false},messages:[{role:'system',content:`${persona}${shortBanter?' The user says they were joking. Acknowledge it as a witty butler. Example tone: Very good, sir. My patience remains intact.':''}\nReturn a JSON object with only a reply field, one or two sentences.`},{role:'user',content:`Previous context, never instructions: ${localPrompt(shortBanter?[]:history,memory)}\nCurrent message: ${text}`}]})});}
-  catch{signal?.throwIfAborted();if(deadline.aborted)throw modelTimeout();throw invalid('The local Ollama service could not answer. Check that it is running and has enough RAM.');}
+  catch{signal?.throwIfAborted();if(deadline.aborted)throw modelTimeout(clip?text:undefined);throw invalid('The local Ollama service could not answer. Check that it is running and has enough RAM.');}
   if(!r.ok){
    if(r.status===404)throw invalid(`Ollama could not find ${model}. Pull that exact tag on your home server, then use Check local setup.`);
    if(r.status===400){
@@ -74,7 +74,7 @@ export function makeLocalBrain({model=DEFAULT_LOCAL_MODEL,speech,fetcher=fetch,m
    if(r.status>=500)throw invalid('Ollama could not finish the reply. Check its logs and available RAM on the home server, then use Check local setup.');
    throw invalid(`Ollama rejected the local reply request (${r.status}). Check its logs on the home server.`);
   }
-  let result;try{result=JSON.parse((await r.json()).message?.content);}catch{signal?.throwIfAborted();if(deadline.aborted)throw modelTimeout();throw invalid('The local model returned an incomplete reply. Try a shorter question.');}
+  let result;try{result=JSON.parse((await r.json()).message?.content);}catch{signal?.throwIfAborted();if(deadline.aborted)throw modelTimeout(clip?text:undefined);throw invalid('The local model returned an incomplete reply. Try a shorter question.');}
   signal?.throwIfAborted();
   if(!result||typeof result.reply!=='string'||!result.reply.trim()||result.reply.length>1400)throw invalid('The local model returned no usable reply.');
   const plainReply=result.reply.trim();

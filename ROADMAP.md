@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.8
+
+- Recover a deliberate text retry after transcription finished and the local
+  model timed out. Leave the separate typed draft untouched.
+
 ## Shipped: 0.5.7
 
 - Match browser wait limits to the stages each request runs. Never retry
