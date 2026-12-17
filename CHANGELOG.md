@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.89
+
+- Keep a direct voice recording briefly when required saved notes cannot
+  load. Retry needs a tap and still checks notes, or discard the clip.
+
 ## 0.4.88
 
 - Offer an editable transcript when a recorded turn is recognized but

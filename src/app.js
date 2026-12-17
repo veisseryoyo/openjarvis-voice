@@ -88,7 +88,7 @@ function refresh(){
  cancelVoice.hidden=state!=='permission'&&state!=='recording'&&!heldRecording;
  cancelVoice.textContent=state==='permission'?'Cancel microphone request':'Discard recording';
  $('#use-held-recording').hidden=state!=='held'||!heldRecording?.blob;
- $('#use-held-recording').textContent=reviewTranscriptMode.checked?'Review recording':'Send recording';
+ $('#use-held-recording').textContent=heldRecording?.notesExpiry?'Retry with saved notes':reviewTranscriptMode.checked?'Review recording':'Send recording';
  $('#review-transcript-setting').hidden=!canRecord();
  reviewTranscriptMode.disabled=busy||recordingLocked;
  $('#hold-key-setting').hidden=!canRecord();holdKeyMode.disabled=busy||recordingLocked;
@@ -443,7 +443,14 @@ async function holdRecording({atLimit=false}={}){
   setState('held',`${lead} ${reviewTranscriptMode.checked?'Review':'Send'} or discard. Nothing has been sent.`);
  }catch{if(heldRecording===pending)discardHeldRecording('Microphone stopped. Nothing was sent.');}
 }
-async function sendRecording(blobPromise){
+function keepRecordingForNotes(blob,notesExpiry=Date.now()+60000){
+ const left=notesExpiry-Date.now();if(document.hidden||left<=0)return false;
+ const pending={blob,notesExpiry};heldRecording=pending;
+ pending.timeout=setTimeout(()=>{if(heldRecording===pending)discardHeldRecording('Unsent recording expired. Nothing was sent.');},left);
+ setState('held','Saved notes did not load. Retry or discard the recording. Nothing was sent.');
+ return true;
+}
+async function sendRecording(blobPromise,notesExpiry){
  await run(()=>runReply(async reply=>{
   const {signal}=reply.controller;reply.fromRecording=true;setState('working','Preparing your recording…');
   const blob=await blobPromise;signal.throwIfAborted();
@@ -454,6 +461,7 @@ async function sendRecording(blobPromise){
    try{await converse({clip},reply);}
    catch(error){
     signal.throwIfAborted();
+    if(error.savedMemoryUnavailable&&keepRecordingForNotes(blob,notesExpiry))return;
     if(error.component!=='conversation'||error.httpStatus!==413||typeof error.transcript!=='string'||!error.transcript.trim())throw error;
     await reviewTranscriptDraft(error.transcript,reply,{contextOverflow:true});
    }
@@ -470,8 +478,9 @@ async function finishRecording(discard=false){
  await sendRecording(session.stop());
 }
 $('#use-held-recording').onclick=()=>{
- const blob=heldRecording?.blob;if(!blob||document.hidden)return;
- clearHeldRecording();void sendRecording(Promise.resolve(blob));
+ const {blob,notesExpiry}=heldRecording??{};if(!blob||document.hidden)return;
+ if(notesExpiry&&notesExpiry<=Date.now()){discardHeldRecording('Unsent recording expired. Nothing was sent.');return;}
+ clearHeldRecording();void sendRecording(Promise.resolve(blob),notesExpiry);
 };
 function discardCapture(){
  holdingCaptureKey=false;

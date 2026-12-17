@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.89
+
+- Keep an unsent direct recording through a failed saved-note read without
+  skipping memory or auto-sending it. Discard when leaving the tab.
+
 ## Shipped: 0.4.88
 
 - Recover the recognized words from an overlong voice turn, with a

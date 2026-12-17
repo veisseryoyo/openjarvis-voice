@@ -18,9 +18,11 @@ const root=resolve(__dirname,'..');
  let browser;
  try{
   await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Local app did not start.');})]);
-  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+  const fixtureMic=process.env.JARVIS_TEST_MIC_WAV;
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox',...(fixtureMic?['--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${fixtureMic}`]:[])]});
   const desktop=process.env.JARVIS_VIEWPORT==='desktop';
   const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});page.setDefaultTimeout(10000);
+  if(fixtureMic)await page.context().grantPermissions(['microphone'],{origin});
   const requests=[],outside=[],workspaceCalls=[];
   let modelError=false,fixtureVersion='0.0.1';
   await page.route('**/*',async route=>{
@@ -40,7 +42,7 @@ const root=resolve(__dirname,'..');
    if(u.pathname==='/api/decide'){workspaceCalls.push('unexpected decision');await route.abort();return;}
 
    if(u.pathname==='/app.js'){await route.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text});return;}
-   if(u.pathname==='/config.json'){await route.fulfill({json:{demo:false,voiceAvailable:true,localSpeechAvailable:false,localModelStatus:'configured',voiceModel:'qwen3:0.6b',version:fixtureVersion,verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
+   if(u.pathname==='/config.json'){await route.fulfill({json:{demo:false,voiceAvailable:true,localSpeechAvailable:!!fixtureMic,localModelStatus:'configured',voiceModel:'qwen3:0.6b',version:fixtureVersion,verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
    if(u.pathname==='/api/converse'){
     const body=r.postDataJSON();requests.push(body);
     if(modelError){await route.fulfill({status:502,json:{component:'model',error:'Fixture model error.'}});return;}
@@ -71,7 +73,31 @@ const root=resolve(__dirname,'..');
   await page.getByText('Saved notes included: 4 (last model turn)',{exact:true}).waitFor();
   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(process.env.JARVIS_SCREENSHOTS,`jarvis-note-count-${desktop?'desktop':'mobile'}.png`),fullPage:true});
   await page.locator('.readouts summary').click();
-  await page.clock.install();
+  if(fixtureMic){
+   const record=async()=>{
+    await page.evaluate(()=>{window.jarvisFailNextNotesRead=true;});
+    await page.getByRole('button',{name:'Start recording',exact:true}).click();
+    await page.getByText('LISTENING',{exact:true}).waitFor();
+    await page.waitForTimeout(650);
+    await page.getByRole('button',{name:'Stop recording and send',exact:true}).click();
+    await page.getByText('Saved notes did not load. Retry or discard the recording. Nothing was sent.',{exact:true}).waitFor();
+   };
+   const retry=page.getByRole('button',{name:'Retry with saved notes',exact:true}),total=requests.length;
+   await record();assert.equal(requests.length,total);
+   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(process.env.JARVIS_SCREENSHOTS,`jarvis-retry-notes-audio-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+   await retry.click();await page.getByText(`Fixture reply ${total+1}`,{exact:true}).waitFor();
+   assert.equal(requests.length,total+1);assert.ok(requests.at(-1).clip.audio);assert.deepEqual(requests.at(-1).memory,signedIn.memory);
+   await record();assert.equal(requests.length,total+1);
+   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});
+   await page.getByText('Recording discarded. Nothing was sent.',{exact:true}).waitFor();
+   assert.equal(await retry.count(),0);assert.equal(requests.length,total+1);
+   await page.clock.install();
+   await record();assert.equal(requests.length,total+1);
+   await page.clock.fastForward(61000);
+   await page.getByText('Unsent recording expired. Nothing was sent.',{exact:true}).waitFor();
+   assert.equal(await retry.count(),0);assert.equal(requests.length,total+1);
+   console.log('Saved-note failures kept the recording for explicit retry. Later clips were dropped on backgrounding and expiry without uploading.');
+  }else await page.clock.install();
   const requestCount=requests.length;
   await page.evaluate(()=>{window.jarvisHoldFixtureNotes=true;});
   await page.getByRole('textbox',{name:'Type a message'}).fill('Keep this draft while saved notes are slow.');

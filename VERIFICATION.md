@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.89 temporary recording retry with notes
+
+- Synthetic signed-in Chromium tests used browser capture and a controlled
+  failed note read. No upload happened until manual retry loaded the
+  notes; later held recordings disappeared on backgrounding and expiry,
+  with no upload. Phone and desktop sizes passed. No live Google access.
+- Build, 56 Node tests, both four-test labs and both staged authenticated
+  HTTPS voice checks passed.
+
 ## 0.4.88 overlong voice draft recovery
 
 - Both staged authenticated HTTPS browser sizes captured audio, received a

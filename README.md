@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.88.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.89.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -62,7 +62,9 @@ in, each chat turn automatically reads and includes up to four recent saved
 notes, up to 160 characters each, in the local model context. Only saved notes
 are read from Google; the local model, transcript and recordings stay on the
 home app. If notes cannot be loaded the turn pauses rather than silently
-skipping them. Retry or sign out to chat without notes. Expand local status
+skipping them. A direct voice recording stays in the open browser for
+up to a minute so you can retry with notes or discard it. Leaving the tab
+discards it. Nothing sends without your retry. Retry or sign out to chat without notes. Expand local status
 after a signed-in model reply to see how many saved notes were included,
 without displaying the notes themselves. Confirming removal
 of a saved note also clears prior context from future turns.
