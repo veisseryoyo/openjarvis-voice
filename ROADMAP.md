@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.70
+
+- Show the smaller model option before first boot. Verify the selected tag
+  and shared Ollama volume in both rendered profiles.
+
 ## Shipped: 0.4.69
 
 - Do not turn a failed saved-memory list refresh into a misleading save

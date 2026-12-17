@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.70 first-boot model choice
+
+- Real Docker Compose rendered both model choices in both profiles from
+  copied test settings. The same named Ollama volume was selected. A
+  daemon, image build and installation were still not verified.
+- Build, 51 Node tests, both four-test labs and staged authenticated HTTPS
+  first turns with 0.6B passed. No app runtime behavior changed.
+
 ## 0.4.69 saved-memory receipt
 
 - Synthetic signed-in browser test for unconfirmed save and confirmed save

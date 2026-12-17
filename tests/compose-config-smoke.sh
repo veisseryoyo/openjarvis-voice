@@ -19,8 +19,13 @@ if [[ -n ${JARVIS_COMPOSE_BIN:-} ]]; then
  [[ $JARVIS_COMPOSE_BIN = /* && -x $JARVIS_COMPOSE_BIN ]] || { printf 'Pass the full path to an installed Docker Compose CLI.\n' >&2; exit 2; }
  cli=("$JARVIS_COMPOSE_BIN")
 else cli=(docker compose); fi
-for profile in compose.yaml compose.lan.yaml; do
- env -i PATH="$PATH" HOME="$HOME" "${cli[@]}" -f "$profile" config --format json > "$work/rendered.json"
- node "$root/tests/fixtures/compose-profile-contract.mjs" "$profile" "$work/rendered.json"
+for model in qwen3:1.7b qwen3:0.6b; do
+ if [[ $model == qwen3:0.6b ]]; then
+  sed -i 's/^LOCAL_LLM_MODEL=qwen3:1\.7b$/LOCAL_LLM_MODEL=qwen3:0.6b/' .env .env.lan
+ fi
+ for profile in compose.yaml compose.lan.yaml; do
+  env -i PATH="$PATH" HOME="$HOME" "${cli[@]}" -f "$profile" config --format json > "$work/rendered.json"
+  node "$root/tests/fixtures/compose-profile-contract.mjs" "$profile" "$work/rendered.json" "$model"
+ done
 done
-printf 'Both Compose profiles rendered successfully. No daemon or containers were started.\n'
+printf 'Both Compose profiles rendered with both model choices. No daemon or containers were started.\n'

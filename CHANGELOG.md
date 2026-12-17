@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.70
+
+- Clarify how to choose and pull the same model before first boot, match a
+  changed port throughout loopback setup and distinguish health from a reply.
+
 ## 0.4.69
 
 - Separate the saved-memory write receipt from the list refresh result.

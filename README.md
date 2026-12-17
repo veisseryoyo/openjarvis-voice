@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.69.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.70.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -154,29 +154,49 @@ passwords, certificate keys, or account data bundled with the repo.
 
 ## 3A. Desktop first boot (loopback, simplest)
 
-The app listens only on the Umbrel itself. On the Umbrel:
+The app listens only on the Umbrel itself. On the Umbrel, prepare the settings
+file without replacing an existing one:
 
 ```sh
 test -e .env || cp .env.example .env
 chmod 600 .env
+```
+
+Before starting, choose the model in `.env`. The sample uses
+`LOCAL_LLM_MODEL=qwen3:1.7b`. For a lower-RAM first test, set
+`LOCAL_LLM_MODEL=qwen3:0.6b` instead. The smaller model passed a real end-to-end
+voice turn on the test host; the 1.7B model did not complete that test on the
+same host. Neither has been measured on your Umbrel. If the app competes with
+other services for RAM, stop it rather than stopping those services.
+
+If port `8196` is occupied, choose a free port other than `11435`, run
+`bash scripts/preflight.sh` with that port, and set both `PORT` and `APP_ORIGIN`
+to match before starting. Jarvis refuses to start if the ports disagree, if
+it uses Ollama's port, or if the loopback profile uses HTTPS.
+
+In this example, replace `qwen3:1.7b` with `qwen3:0.6b` if you chose that in
+`.env`. Replace `8196` in the health URL if you changed the app port.
+
+```sh
 docker compose -f compose.yaml up -d --build
 docker compose -f compose.yaml exec ollama ollama pull qwen3:1.7b
 curl -fsS http://localhost:8196/healthz
 ```
 
-If port `8196` was occupied, set both `PORT` and `APP_ORIGIN` to the new local
-port in `.env` before starting, and use that port below. Jarvis refuses to
-start if the ports disagree, if the app tries to use Ollama’s port 11435, or
-if the loopback profile is configured with HTTPS. On your desktop, open
-an existing authorized SSH connection to your Umbrel and forward the app:
+The health check only confirms that the app server answers. Use section 4
+below to verify a real reply.
+
+On your desktop, use an existing authorized SSH connection to your Umbrel:
 
 ```sh
 ssh -N -L 8196:127.0.0.1:8196 umbrel@umbrel.local
 ```
 
-Replace `umbrel.local` with the actual Umbrel host if needed. In desktop
-Chrome open `http://localhost:8196`. `localhost` is a browser secure context
-for microphone use; `http://` to a different device's private IP is not.
+Replace `umbrel.local` with the actual Umbrel host if needed. If you changed
+the app port, use it for both port numbers and the Chrome URL. With the
+sample settings, in desktop Chrome open `http://localhost:8196`.
+`localhost` is a browser secure context for microphone use; `http://` to a
+different device's private IP is not.
 
 ## 3B. Phone (authenticated, private HTTPS LAN)
 
@@ -207,7 +227,10 @@ the internet. The browser requires a [secure microphone origin](https://develope
    certificate hostname or IP, validity dates, and key at startup, even when
    you skip the optional preflight. Your phone must still trust it.
 4. Stop the loopback profile before starting the LAN profile; they are one
-   app. Start the LAN profile and load the model if not already downloaded:
+   app. Set `LOCAL_LLM_MODEL` in `.env.lan` to the model you chose. Start the
+   LAN profile and use that exact tag in the pull command. Replace the example
+   `qwen3:1.7b` with `qwen3:0.6b` if you chose the smaller model. A model pulled
+   under the loopback profile stays available in the shared Ollama volume:
 
 ```sh
 docker compose -f compose.yaml down
