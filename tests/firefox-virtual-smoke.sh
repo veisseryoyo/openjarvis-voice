@@ -31,7 +31,30 @@ trap cleanup EXIT
 export OLLAMA_HOST=127.0.0.1:11435 OLLAMA_MODELS="$JARVIS_TEST_OLLAMA_MODELS" OLLAMA_NO_CLOUD=1 OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_CONTEXT_LENGTH=2048 OLLAMA_KEEP_ALIVE=0s
 "$JARVIS_TEST_OLLAMA" serve > "$work/ollama.log" 2>&1 & engine=$!
 port=8172
-(cd "$JARVIS_APP_ROOT"; export PORT="$port" APP_ORIGIN="http://localhost:$port" LOCAL_LLM_MODEL=qwen3:0.6b; exec node serve.js) > "$work/app.log" 2>&1 & app=$!
+origin="http://localhost:$port"
+curlargs=(--noproxy '*' -fsS)
+unset JARVIS_FIREFOX_FIXTURE_PROFILE JARVIS_LAN HOST LAN_CIDR LAN_USER LAN_PASSWORD TLS_CERT_PATH TLS_KEY_PATH
+if [[ ${JARVIS_FIREFOX_LAN_FIXTURE:-0} == 1 ]]; then
+ certutil=${JARVIS_NSS_CERTUTIL:-certutil}
+ ip addr add 192.168.123.50/24 dev lo
+ mkdir "$work/firefox"
+ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 \
+  -subj /CN=jarvis-fixture-root.invalid -addext 'basicConstraints=critical,CA:TRUE' \
+  -keyout "$work/root.key" -out "$work/root.pem" > "$work/cert.log" 2>&1
+ openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -subj /CN=jarvis-fixture.invalid -keyout "$work/leaf.key" -out "$work/leaf.csr" >> "$work/cert.log" 2>&1
+ printf '%s\n' 'subjectAltName=IP:192.168.123.50' 'extendedKeyUsage=serverAuth' > "$work/leaf.ext"
+ openssl x509 -req -in "$work/leaf.csr" -CA "$work/root.pem" -CAkey "$work/root.key" \
+  -CAcreateserial -days 1 -extfile "$work/leaf.ext" -out "$work/leaf.pem" >> "$work/cert.log" 2>&1
+ "$certutil" -N --empty-password -d "sql:$work/firefox"
+ "$certutil" -A -d "sql:$work/firefox" -n 'Jarvis disposable fixture root' -t 'C,,' -i "$work/root.pem"
+ export JARVIS_FIREFOX_FIXTURE_PROFILE="$work/firefox"
+ export JARVIS_LAN=1 HOST=192.168.123.50 LAN_CIDR=192.168.123.0/24
+ export LAN_USER=fixture-user LAN_PASSWORD=test-only-firefox-password TLS_CERT_PATH="$work/leaf.pem" TLS_KEY_PATH="$work/leaf.key"
+ origin="https://192.168.123.50:$port"
+ curlargs+=(--cacert "$work/root.pem" -u "$LAN_USER:$LAN_PASSWORD")
+fi
+(cd "$JARVIS_APP_ROOT"; export PORT="$port" APP_ORIGIN="$origin" LOCAL_LLM_MODEL=qwen3:0.6b; exec node serve.js) > "$work/app.log" 2>&1 & app=$!
 export PULSE_RUNTIME_PATH="$work" PULSE_SERVER="unix:$work/socket" PULSE_SINK=jarvis_fixture_sink PULSE_SOURCE=jarvis_fixture_input
 pulseaudio -n --daemonize=no --exit-idle-time=-1 \
  -L "module-native-protocol-unix socket=$work/socket auth-anonymous=1" \
@@ -42,9 +65,12 @@ for ((n=0;n<60;n++)); do [[ -S $work/socket ]] && break; sleep .1; done
 pactl set-default-source "$PULSE_SOURCE"
 pactl set-default-sink "$PULSE_SINK"
 for ((n=0;n<40;n++)); do
- if curl --noproxy '*' -fsS "http://localhost:$port/config.json" 2> "$work/check.log" | jq -e '.localModelStatus=="configured" and .localSpeechAvailable' > "$work/ready"; then break; fi
+ if curl "${curlargs[@]}" "$origin/config.json" 2> "$work/check.log" | jq -e '.localModelStatus=="configured" and .localSpeechAvailable' > "$work/ready"; then break; fi
  sleep .2
 done
 [[ $(cat "$work/ready") == true ]]
+if [[ -n ${JARVIS_FIREFOX_FIXTURE_PROFILE:-} ]]; then
+ [[ $(curl --noproxy '*' -sS --cacert "$work/root.pem" -o "$work/unauth" -w '%{http_code}' "$origin/healthz") == 401 ]]
+fi
 python3 tests/firefox-local.py "$port"
 FIXTURE

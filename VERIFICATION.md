@@ -1,5 +1,19 @@
 # Local Voice Edition verification
 
+## 0.4.82 Firefox authenticated HTTPS
+
+- Firefox ESR 140.8.0 passed a staged LAN-profile voice turn with a
+  trusted fixture certificate, synthetic credential challenge and a
+  virtual audio source. A separate unauthenticated health request returned
+  401. Certificate error acceptance was off; only a disposable Firefox
+  profile trusted the generated test root. No native phone or real LAN.
+- For developers, follow the 0.4.81 wrapper instructions and add
+  `JARVIS_FIREFOX_LAN_FIXTURE=1`, NSS `certutil` (or its path in
+  `JARVIS_NSS_CERTUTIL`), and Python `websocket-client` for geckodriver
+  authentication events. The fixture discards its temporary root and keys.
+- Build, 54 Node tests, both four-test labs, the Firefox loopback smoke
+  and two authenticated HTTPS Chromium browser checks also passed.
+
 ## 0.4.81 Firefox virtual microphone
 
 - Firefox ESR 140.8.0 on Linux, a disposable PulseAudio source fed by a

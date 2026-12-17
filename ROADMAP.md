@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.82
+
+- Test a second browser engine on staged LAN HTTPS with actual login and
+  certificate checks. Native phones and real LANs remain separate.
+
 ## Shipped: 0.4.81
 
 - Verify the Firefox speech path with a synthetic audio device; native

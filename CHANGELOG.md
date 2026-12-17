@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.82
+
+- Verify the Firefox voice path on authenticated, trusted fixture HTTPS
+  without turning off certificate checks. No production change.
+
 ## 0.4.81
 
 - Extend the Firefox smoke to record synthetic English speech from an
