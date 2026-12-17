@@ -18,3 +18,5 @@ synth negative-playback-exact 'Hey Jarvis. That is the phrase a listener might u
 synth negative-playback-quote 'For a quick demo, you can say hey Jarvis to a voice assistant.' 0.95
 synth negative-playback-hello 'Hello Jarvis, this is a recorded example.' 1.02
 synth negative-playback-other 'Good evening. Your request was received.' 0.9
+synth negative-playback-possessive "Hey Jarvis's microphone is on." 1.0
+synth negative-playback-hyphenated 'Hey Jarvis-like voice assistant.' 1.0

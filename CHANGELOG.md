@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.39
+
+- The file-only wake lab rejects possessive and hyphenated phrase prefixes
+  when preserved in the transcript. Wake remains off.
+
 ## 0.4.38
 
 - Stop at startup with a specific setup error if the listening port and

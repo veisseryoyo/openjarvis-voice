@@ -11,7 +11,8 @@ from benchmark import pcm, regular_file
 
 
 def phrase_at_start(transcript):
-    return bool(re.match(r'^\s*hey(?:\s|[,!.])+jarvis\b', transcript, re.I))
+    # A word boundary alone would also accept possessives or hyphenated names.
+    return bool(re.match(r'^\s*hey(?:\s|[,.!?])+jarvis(?=$|\s|[,.!?:;])', transcript, re.I))
 
 
 def main():

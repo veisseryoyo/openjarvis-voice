@@ -30,3 +30,13 @@ class WakeBenchmarkTest(unittest.TestCase):
             self.assertTrue(phrase_at_start(text))
         for text in ['Hello Jarvis', 'Hey Harvester', 'Say hey Jarvis', 'Jarvis', 'Hey Jarvisian']:
             self.assertFalse(phrase_at_start(text))
+
+
+    def test_verifier_rejects_suffixes_but_accepts_a_punctuated_address(self):
+        for text in ["Hey Jarvis's update", "Hey Jarvis’s update", "Hey Jarvis-like helper",
+                     "Hey Jarvis‑like helper", "Hey Jarvis_2", "Hey Jarvis2", "Hey Jarvis/Assistant"]:
+            with self.subTest(text=text):
+                self.assertFalse(phrase_at_start(text))
+        for text in ["Hey Jarvis?", "Hey, Jarvis: what's up?", "Hey! Jarvis, can you help?"]:
+            with self.subTest(text=text):
+                self.assertTrue(phrase_at_start(text))

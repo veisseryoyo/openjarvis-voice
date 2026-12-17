@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.39
+
+- The wake lab tested two more audio near misses. One passed the transcript
+  check because the recognizer lost the hyphen. No production wake rollout.
+
 ## Shipped: 0.4.38
 
 - Reject invalid ports, mismatched browser URLs and a loopback HTTPS setting

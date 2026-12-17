@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.39 offline wake phrase near misses
+
+- A fresh set of 3 intended and 11 negative synthetic clips went through the
+  stock CPU detector and exact-phrase Whisper check. The phrase check rejected
+  the possessive, but accepted exact playback and a misread hyphenated name.
+- Build, 42 Node tests, 4 wake tests and 4 overlap tests passed. No production
+  prompt, app runtime, live microphone or account changed.
+
 ## 0.4.38 startup origin and port consistency
 
 - Startup process tests cover invalid port numbers, the reserved Ollama
