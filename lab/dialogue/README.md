@@ -96,3 +96,31 @@ banter check on 0.6B. Some reruns differed even with the same seed. These
 are small fixture checks, not general scores, and the practical-step check
 requires reviewing the wording as well as the score. The experiment did not
 earn a production prompt change.
+
+## Wording repetition lab (0.4.29)
+
+`repetition.mjs` sends built-in greeting, banter and serious-topic prompts
+through the shipped local chat path and reports repeated three-word phrases,
+distinct-reply ratios, "sir" counts and misplaced joke phrases. It measures
+wording only: the lab keeps the model warm between turns and is not a latency
+or quality score.
+
+```sh
+node lab/dialogue/repetition.mjs qwen3:0.6b
+node lab/dialogue/repetition.mjs qwen3:1.7b
+```
+
+Seed 917, Ollama 0.40.22, Q4_K_M Qwen3 models on CPU in an isolated network,
+sampling settings unchanged. The table counts exact phrase matches; the JSON
+also lists three-word sequences found
+in at least two replies in the group.
+
+| Model | Greetings sharing "how can I assist you today" | Banter sharing "my patience remains intact" | Serious replies with canned joke phrases |
+| --- | --- | --- | --- |
+| 0.6B | 3 of 4 | 2 of 5 | 0 of 3 |
+| 1.7B | 4 of 4 | 2 of 5 | 0 of 3 |
+
+Both models reuse the same opener and the same banter joke across
+paraphrases, matching the roadmap concern. Serious-topic replies stayed
+distinct and free of canned jokes. A tone control was not shipped; any prompt
+change needs the comparison gate from 0.4.25, which stayed mixed.

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.29
+
+- Added a wording-repetition lab for greetings, banter and serious topics on
+  both local models. It confirmed repeated opener and banter phrasing; no
+  production prompt change.
+
 ## 0.4.28
 
 - On phone-width screens the voice deck now compacts after the first chat

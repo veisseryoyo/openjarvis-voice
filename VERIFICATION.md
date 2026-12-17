@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.29 wording repetition lab
+
+- Ran the new lab against real local qwen3:0.6b and qwen3:1.7b on the
+  isolated test instance at seed 917. Results summarized in
+  lab/dialogue/README.md; no production code, model or prompt changed. Built
+  and ran 39 Node tests, 3 wake tests and 2 overlap tests. No live account or
+  hardware access.
+
 ## 0.4.28 compact phone deck
 
 - The staged phone-size browser suite asserted the latest reply, microphone
