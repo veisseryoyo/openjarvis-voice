@@ -1,3 +1,4 @@
+import {browserVoiceDeadline} from './voice-deadline.js';
 import {MAX_CURRENT_TEXT,CURRENT_TEXT_TOO_LONG} from './turn-limits.js';
 import {connectFirebase} from './firebase.js';
 import {workspace} from './google.js';
@@ -284,8 +285,13 @@ $('#memo-form').onsubmit=e=>{
  });
 };
 async function voiceRequest(path,payload,signal){
- const deadline=AbortSignal.timeout(95000);
- const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,deadline]):deadline});
+ const deadline=AbortSignal.timeout(browserVoiceDeadline(path,Boolean(payload.clip)));
+ let r;
+ try{r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,deadline]):deadline});}
+ catch{
+  signal?.throwIfAborted();
+  throw Error(deadline.aborted?'The home app took too long to answer. Check the server and try again.':'The connection to the home app failed. Check that it is reachable and try again.');
+ }
  if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component,httpStatus:r.status,transcript:data?.transcript});}
  return r;
 }

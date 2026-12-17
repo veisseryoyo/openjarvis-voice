@@ -133,3 +133,20 @@ test('current typed and transcribed text is either accepted whole or rejected be
  await assert.rejects(brain.converse({clip}),error=>error.status===413&&error.component==='conversation'&&error.transcript===overflow);
  assert.equal(calls,1);
 });
+
+
+test('the model deadline is a timeout, not an offline claim, and caller cancellation wins',async()=>{
+ const requested=[];
+ const brain=makeLocalBrain({speech,modelDeadlineMs:10,fetcher:async(url,{signal})=>{
+  requested.push(url);
+  return new Promise((resolve,reject)=>{
+   const keepAlive=setTimeout(()=>reject(Error('test did not receive abort')),1000);
+   signal.addEventListener('abort',()=>{clearTimeout(keepAlive);reject(signal.reason);},{once:true});
+  });
+ }});
+ await assert.rejects(brain.converse({message:'Hello'}),error=>error.status===504&&error.component==='model'&&/took too long/.test(error.message));
+ const user=new AbortController();
+ const work=brain.converse({message:'Hello',signal:user.signal});user.abort();
+ await assert.rejects(work,{name:'AbortError'});
+ assert.equal(requested.length,2);
+});

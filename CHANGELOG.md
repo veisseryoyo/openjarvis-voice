@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.7
+
+- Give direct voice time for both local stages. Distinguish a model timeout
+  from a connection failure and keep the typed draft available.
+
 ## 0.5.6
 
 - Reject an overlong current message instead of silently passing only its

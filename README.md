@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.6.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.7.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -321,6 +321,11 @@ Keep each new message or edited transcript to 1,500 characters or fewer.
 Longer drafts stay intact for editing and do not go to the model. Emoji
 may count as two characters. Earlier chat and notes also use part of the
 model window, so some shorter messages can still need editing.
+
+A slow direct voice turn includes transcription and model time. Jarvis
+waits for both before the browser gives up waiting for a reply. It reports a
+model timeout separately from a connection failure. A failed typed turn
+keeps the draft and never retries on its own.
 
 A short or unusable recording does not mark the model as failed. For a
 speech error, try typing and check the voice setup. If audio generation fails,

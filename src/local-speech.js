@@ -1,3 +1,4 @@
+import {LOCAL_SPEECH_DEADLINE_MS} from './voice-deadline.js';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {accessSync,constants,statSync} from 'node:fs';
@@ -22,7 +23,7 @@ export function localSpeech({python='python3',modelDir='/models'}={}){
    let chunks=[],n=0,done=false;
    const stop=()=>p.kill('SIGKILL');
    function finish(err,val){if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',stop);if(err)reject(err);else resolve(val);}
-   const timer=setTimeout(()=>{stop();finish(signal?.aborted?signal.reason:speechError('Local speech timed out. Check Umbrel CPU and memory.'));},42000);
+   const timer=setTimeout(()=>{stop();finish(signal?.aborted?signal.reason:speechError('Local speech timed out. Check Umbrel CPU and memory.'));},LOCAL_SPEECH_DEADLINE_MS);
    signal?.addEventListener('abort',stop,{once:true});
    p.stdin.on('error',()=>{});p.stdin.end(input);
    p.stdout.on('data',c=>{n+=c.length;if(n>8_000_000){p.kill('SIGKILL');finish(speechError('Local speech output was too large.'));}else chunks.push(c);});

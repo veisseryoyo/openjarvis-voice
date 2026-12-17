@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.7
+
+- Match browser wait limits to the stages each request runs. Never retry
+  a failed chat request without the user choosing to send again.
+
 ## Shipped: 0.5.6
 
 - Make the existing current-message limit explicit and editable. Keep the

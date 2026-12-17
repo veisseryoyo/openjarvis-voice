@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.5.7 local request deadlines
+
+- Unit tests covered model timeout, caller cancellation and distinct browser
+  budgets for speech, typed chat and direct voice.
+- Both authenticated staged Chromium sizes restored a draft after a
+  simulated connection reset and did not retry. Real voice on official 0.6B
+  passed in both sizes. Build and 64 Node tests passed.
+
 ## 0.5.6 current-message length
 
 - Unit and HTTP checks verified exact text at the boundary, no silent

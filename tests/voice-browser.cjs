@@ -102,7 +102,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
 
  const composer=page.getByRole('textbox',{name:'Type a message'});
  const oversize='x'.repeat(6100)+' keep this end';
-page.on('request',checkRequest);
+ page.on('request',checkRequest);
  await composer.fill(oversize);
  await page.getByRole('button',{name:'Send',exact:true}).click();
  await page.getByText('Shorten this message to 1,500 characters or fewer before sending. Nothing was sent to the model.',{exact:true}).waitFor();
@@ -110,7 +110,16 @@ page.on('request',checkRequest);
  assert.deepEqual(chatAttempts,[]);page.off('request',checkRequest);
  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-draft-not-truncated-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  console.log('Overlong typed draft stayed intact with no request before editing.');
-await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
+ const failedTurn=page.getByText('The connection to the home app failed. Check that it is reachable and try again.',{exact:true});
+ await page.route('**/api/converse',route=>route.abort('connectionreset'),{times:1});
+ page.on('request',checkRequest);
+ await composer.fill('Keep this typed message after the disconnected request.');
+ await page.getByRole('button',{name:'Send',exact:true}).click();await failedTurn.waitFor();
+ assert.equal(await composer.inputValue(),'Keep this typed message after the disconnected request.');
+ assert.equal(chatAttempts.length,1);chatAttempts.length=0;page.off('request',checkRequest);
+ if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-connection-failed-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ console.log('A disconnected browser request kept the draft, displayed connection guidance and did not retry.');
+ await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Start recording',exact:true}).focus();await page.keyboard.press('Space');await page.getByText('LISTENING',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
  await page.waitForFunction(()=>window.testMicTracks.every(t=>t.readyState==='ended'));
