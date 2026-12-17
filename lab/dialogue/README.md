@@ -76,6 +76,19 @@ pressure or other apps were measured on an Umbrel. Production still unloads
 between turns; consider retaining models only after measuring the memory
 trade-off on the target device.
 
+### Official 0.6B memory trade-off (0.4.97)
+
+The same lab now records the installed model digest, Ollama's reported
+resident size, Linux `MemAvailable` and an unload confirmation. With the
+official 0.6B manifest `7df6b6e09427`, four unloaded turns took 2.15–3.15 s;
+the first warm turn took 2.04 s and the next three took 0.54–0.96 s.
+Ollama reported about 727 MiB resident. Available RAM was about 1.61 GiB just
+before retention, fell to about 0.83 GiB while the model stayed loaded,
+and returned to about 1.61 GiB after explicit unload. `MemAvailable` is a
+host snapshot, not a process measurement. The short lab uses CPU and does
+not include a browser, voice or other Umbrel apps. Keep production unloading
+between turns until the target hardware can be measured.
+
 ## Prompt layout comparison
 
 The benchmark now adds a voice opener, a greeting and a concrete next-step

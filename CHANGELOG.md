@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.97
+
+- Measure the cost of keeping official 0.6B loaded on the test host. Keep
+  the production unload-after-turn setting unchanged.
+
 ## 0.4.96
 
 - Reject requests for invented Workspace receipts and suppress a narrow

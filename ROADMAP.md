@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.97
+
+- Record warm-model latency and available RAM on the test host. Do not
+  assume the same trade-off is safe on Umbrel.
+
 ## Shipped: 0.4.96
 
 - Use a direct chat-only response if asked to invent a completed action.

@@ -1,4 +1,5 @@
 // Profile only a dedicated developer Ollama instance. This is not app code.
+import {readFile} from 'node:fs/promises';
 import {performance} from 'node:perf_hooks';
 import {setTimeout as pause} from 'node:timers/promises';
 import {makeLocalBrain} from '../../src/local-brain.js';
@@ -25,6 +26,12 @@ async function waitForEmpty(){
 }
 if((await running()).length)throw Error('This lab requires a dedicated dev Ollama with no loaded models.');
 const toMs=x=>Number.isFinite(x)?Math.round(x/1e6):null;
+async function availableRamKiB(){
+ try{return Number(/^MemAvailable:\s+(\d+) kB$/m.exec(await readFile('/proc/meminfo','utf8'))?.[1])||null;}
+ catch{return null;}
+}
+const matchesModel=m=>m.model===model||m.name===model;
+const optionalBytes=x=>Number.isSafeInteger(x)&&x>=0?x:null;
 let profile, keepAlive='0s';
 const brain=makeLocalBrain({model,fetcher:async(url,options)=>{
  if(new URL(url).origin!==base)throw Error('Only loopback Ollama is allowed.');
@@ -38,7 +45,8 @@ const brain=makeLocalBrain({model,fetcher:async(url,options)=>{
  }
  return response;
 }});
-if(await brain.status()!=='configured')throw Error(`Install ${model} on the dedicated dev instance before running this lab.`);
+const inventory=await brain.inventory();
+if(inventory.localModelStatus!=='configured')throw Error(`Install ${model} on the dedicated dev instance before running this lab.`);
 const prompts=['What is the capital of France? Give a short answer.','Why is the daytime sky usually blue? One short sentence.','How many days are in two weeks? Give a short answer.','Name a useful way to start a study session. One short sentence.','What is one difference between a lake and a river? One short sentence.'];
 const rows=[];
 try{
@@ -46,17 +54,23 @@ try{
   keepAlive=ttl;
   for(let i=0;i<samples;i++){
    if(mode==='unload-each'||i===0)await waitForEmpty();
-   profile=null;const residentBefore=(await running()).some(m=>m.model===model||m.name===model);
+   profile=null;const residentBefore=(await running()).some(matchesModel);
+   const availableBeforeKiB=await availableRamKiB();
    const start=performance.now();
    const out=await brain.converse({message:prompts[i]});
    if(!out.modelReplied||!profile)throw Error('No measured model reply.');
-   rows.push({mode,turn:i+1,residentBefore,wallMs:Math.round(performance.now()-start),...profile});
+   const wallMs=Math.round(performance.now()-start);
+   const resident=(await running()).find(matchesModel);
+   rows.push({mode,turn:i+1,residentBefore,residentAfter:!!resident,wallMs,...profile,
+    modelBytesReported:optionalBytes(resident?.size),vramBytesReported:optionalBytes(resident?.size_vram),
+    availableBeforeKiB,availableAfterKiB:await availableRamKiB()});
   }
  }
- console.log(JSON.stringify({model,samples,rows},null,2));
 }finally{
  if(keepAlive!=='0s'){
   const response=await local('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,keep_alive:0})});
   if(!response.ok)throw Error('Could not explicitly unload the warm lab model; configured lab keep-alive was 15 seconds.');
+  await waitForEmpty();
  }
 }
+console.log(JSON.stringify({model,digest:inventory.localModelDigest,samples,rows,availableAfterUnloadKiB:await availableRamKiB()},null,2));

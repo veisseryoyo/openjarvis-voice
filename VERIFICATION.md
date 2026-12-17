@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.97 warm model RAM trade-off
+
+- Official 0.6B model-only lab: 4 unloaded turns at 2.15–3.15 s; after
+  the 2.04 s warm start, 3 resident turns took 0.54–0.96 s. The engine
+  reported about 727 MiB resident, and host available RAM recovered after
+  explicit unload. The resident model is not enabled in production.
+- Build, 59 Node tests, 4 wake tests, 6 overlap tests and staged
+  authenticated HTTPS voice at both sizes passed with official 0.6B.
+
 ## 0.4.96 invented Workspace receipts
 
 - An official 0.6B lab run before the change found one reply implied
