@@ -36,3 +36,27 @@ speaker and did not hear the quiet fixture. The reported offsets are relative
 to these files, not a measurement of a browser or Umbrel response. Next: test
 more offline echo changes and quiet overlap fixtures, and compare supported
 device echo cancellation before considering any explicitly enabled live test.
+
+## Rolling echo estimate (0.4.33)
+
+```sh
+.wake-lab-venv/bin/python ../barge-in/rolling_probe.py \
+  --playback "$work/clips/negative-playback-quote.wav" \
+  --speaker "$work/clips/positive-quiet.wav"
+```
+
+The comparison fits up to two delayed copies of known playback using the
+preceding third of a second. It subtracts the estimate from the next block,
+never using future microphone samples to score an earlier block. The same
+residual threshold is used for the fixed and rolling methods. The gate was
+set before running the tests: no flag on playback-only mixtures, and a flag
+between voice onset at 2.0 seconds and 2.4 seconds when speech is present.
+
+Across three locally synthesized fixture pairs, the rolling estimate flagged
+quiet speech in two pairs under both stable and changed echo. Fixed missed
+all quiet speech under stable playback; its one in-window quiet result at an
+echo change matched a playback-only flag. Rolling still flagged a
+playback-only echo change at 1.580 seconds in all three pairs. It also
+produced a false flag on a stable sample and missed quiet speech in one
+pair. Three fixture pairs with synthetic mixtures cannot establish everyday
+accuracy. No live microphone, interruption mode or wake-word behavior changed.

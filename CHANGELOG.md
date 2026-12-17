@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.33
+
+- Added a file-only comparison of a rolling and fixed playback reference.
+  The rolling estimate still false-triggered on echo changes. Tap
+  interruption remains unchanged.
+
 ## 0.4.32
 
 - First-install preflight now distinguishes an installed Compose command

@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.33 offline rolling echo comparison
+
+- Ran three locally synthesized pairs through fixed and rolling estimates,
+  seven mixtures per pair and per method. Rolling still falsely flagged a
+  playback-only echo change in each pair. The numeric tests verify a fixed
+  echo can be removed and that future audio does not affect earlier blocks.
+- Build, 39 Node tests, 3 wake tests and 4 overlap tests passed. No browser,
+  live microphone, server behavior or account changed in this lab revision.
+
 ## 0.4.32 local Docker access in preflight
 
 - The isolated preflight harness used a real Unix socket, real TCP listeners

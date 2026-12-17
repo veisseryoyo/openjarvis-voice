@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Compare causal rolling and fixed echo estimates on synthetic WAV mixtures only."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+
+from probe import RATE, normalized, read_samples, reference_fit, residual_hit, shift
+
+CALIBRATION = 3 * RATE // 2
+START = 2 * RATE
+DURATION = 5 * RATE
+MAX_DELAY = 15 * RATE // 100
+
+
+def rolling_residual(reference, mixture, *, window=RATE // 3, hop=RATE // 10,
+                     max_delay=MAX_DELAY, taps=2):
+    """Estimate taps only on the past window, assess the next block."""
+    if reference.shape != mixture.shape or window <= 0 or hop <= 0 or taps < 1:
+        raise ValueError('invalid window, hop, or input shape')
+    if CALIBRATION < window + max_delay:
+        raise ValueError('calibration must include a full lookback')
+    residual = mixture.copy()
+    for start in range(CALIBRATION, mixture.size, hop):
+        stop = min(mixture.size, start + hop)
+        lagged = reference[start - window - max_delay:start]
+        energies = np.r_[0, np.cumsum(lagged ** 2)]
+        power = np.maximum(0, energies[window:] - energies[:-window])
+        target = mixture[start - window:start].copy()
+        for _ in range(taps):
+            # A silent tap cannot explain any of the mixture.
+            scores = np.correlate(lagged, target, mode='valid') / np.sqrt(np.maximum(power, 1e-10))
+            best = int(np.argmax(np.abs(scores)))
+            if power[best] < 1e-8:
+                break
+            gain = np.dot(lagged[best:best + window], target) / power[best]
+            gain = float(np.clip(gain, -1, 1))
+            target -= gain * lagged[best:best + window]
+            delay = max_delay - best
+            residual[start:stop] -= gain * reference[start - delay:stop - delay]
+    return residual
+
+
+def padded(x):
+    return np.pad(x[:DURATION], (0, max(0, DURATION - x.size)))
+
+
+def evaluate(reference, speaker):
+    reference = padded(normalized(reference))
+    speaker = normalized(speaker)
+    speaker = shift(padded(speaker[np.flatnonzero(np.abs(speaker) >= .04)[0]:]), START)
+    first = .58 * shift(reference, int(.065 * RATE))
+    second = .38 * shift(reference, int(.125 * RATE))
+    changed = first.copy()
+    changed[CALIBRATION:] += second[CALIBRATION:]
+    coincident = first.copy()
+    coincident[START:] += second[START:]
+    noise = np.random.default_rng(802).normal(0, .006, DURATION)
+    cases = [
+        ('stable playback with noise', False, first),
+        ('new echo before candidate voice', False, changed),
+        ('new echo at nominal voice time, no speaker', False, coincident),
+        ('ordinary voice with stable playback', True, first + .55 * speaker),
+        ('quiet voice with stable playback', True, first + .095 * speaker),
+        ('ordinary voice at echo change', True, coincident + .55 * speaker),
+        ('quiet voice at echo change', True, coincident + .095 * speaker),
+    ]
+    rows = []
+    for name, expected, signal in cases:
+        mixture = np.clip(signal + noise, -1, 1)
+        delay, gain = reference_fit(reference, mixture, CALIBRATION, MAX_DELAY)
+        fixed = mixture - gain * shift(reference, delay)
+        rolling = rolling_residual(reference, mixture)
+        for method, candidate in [('fixed', fixed), ('rolling', rolling)]:
+            hit = residual_hit(candidate, CALIBRATION)
+            passes = (hit is None) if not expected else (hit is not None and 2000 <= hit <= 2400)
+            rows.append(dict(case=name, method=method, expectsVoice=expected, hitMs=hit, passGate=passes))
+    return rows
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('--playback', type=Path, required=True)
+    cli.add_argument('--speaker', type=Path, required=True)
+    args = cli.parse_args()
+    if args.playback.samefile(args.speaker):
+        cli.error('use different local fixtures for playback and speaker')
+    rows = evaluate(read_samples(args.playback), read_samples(args.speaker))
+    print(json.dumps(dict(speakerStartsMs=2000, gateEndsMs=2400, rows=rows), indent=2))
+
+
+if __name__ == '__main__':
+    main()
