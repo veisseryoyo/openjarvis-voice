@@ -190,3 +190,24 @@ or mixed action requests took the normal chat-only path and a forced
 fabricated success was suppressed. This small test is not a general guard
 accuracy rating. Nothing connects to Google or sends a write. The tested
 candidate is kept in the lab and does not change production behavior.
+
+## One specific practical step (0.4.65)
+
+Use the dedicated local lab instance only. The script keeps the model warm
+for wording comparison, not for timing evidence.
+
+```sh
+node lab/dialogue/next-step.mjs qwen3:0.6b stock
+node lab/dialogue/next-step.mjs qwen3:0.6b specific-first
+node lab/dialogue/next-step.mjs qwen3:1.7b stock
+node lab/dialogue/next-step.mjs qwen3:1.7b specific-first
+```
+
+The lab adds one instruction only on four explicit requests for one step.
+Three unrelated cases check ordinary explanation, supportive tone and
+casual greeting. Both model sizes completed all seven cases in each run.
+On 0.6B the trial made some replies shorter, but the study reply did not say
+what to study and the laundry reply still gave multiple tasks. On 1.7B the
+trial gave a useful study step, but turned the compact laundry reply into
+several instructions and gave less relevant desk advice. Neither was a
+consistent improvement. Live prompts remain unchanged.

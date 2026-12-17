@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.65
+
+- Compared a lab-only prompt for giving one practical first step. Results
+  were mixed, so the live prompt did not change.
+
 ## 0.4.64
 
 - Catch more falsely completed Workspace actions in generated replies,

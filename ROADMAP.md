@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.65
+
+- Recorded a bounded first-step wording comparison for both local models.
+  Do not deploy it on the basis of shorter wording alone.
+
 ## Shipped: 0.4.64
 
 - Broaden the false-receipt check for common wording while retaining normal

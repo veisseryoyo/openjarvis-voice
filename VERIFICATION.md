@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.65 practical next-step lab
+
+- Both local models and both variants completed 28 dialogue cases total.
+  Reviewed practical steps and ordinary controls; rejected the candidate
+  because quality gains were mixed. No app runtime or account change.
+- Build, 51 Node tests, 4 wake tests, 4 overlap tests and both staged
+  authenticated HTTPS voice first turns passed.
+
 ## 0.4.64 false-receipt phrasing
 
 - Controlled model-response tests rejected five false receipts, including
