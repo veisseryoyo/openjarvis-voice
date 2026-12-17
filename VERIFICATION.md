@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.48 configuration startup recovery
+
+- Both staged Chromium sizes stalled the first config read, rejected an
+  incomplete second response, then enabled recording controls only after
+  a manual recheck loaded the real config. No model request during the
+  startup checks. Inspected the phone-size retry state.
+- Build, 45 Node tests, 4 wake, 4 overlap, both account fixture sizes, both
+  staged full voice suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.47 busy audio retry
 
 - Both staged browsers injected one busy synthesis response, then played

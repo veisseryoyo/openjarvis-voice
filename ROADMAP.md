@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.48
+
+- A stalled startup no longer leaves the console initializing indefinitely.
+  Setup can be checked again without reloading.
+
 ## Shipped: 0.4.47
 
 - Recover a busy spoken reply without starting a new chat turn. An expired

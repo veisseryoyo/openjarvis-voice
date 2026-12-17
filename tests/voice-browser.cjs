@@ -158,6 +158,29 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await recovery.getByRole('button',{name:'Check local setup'}).click();await recovery.getByText('STANDING BY',{exact:true}).waitFor();
  assert.equal(await recovery.getByRole('button',{name:'Check local setup'}).count(),0);await recovery.close();
  console.log('Checked pending permission cancel, background capture discard, real signal trace, Escape to stop TTS, and offline-to-ready recovery.');
+ const setupPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});setupPage.setDefaultTimeout(10000);
+ await setupPage.clock.install();
+ let setupReads=0;const setupRequest=Promise.withResolvers(),setupRelease=Promise.withResolvers(),setupTurns=[];
+ setupPage.on('request',r=>{if(r.url().includes('/api/'))setupTurns.push(r.url());});
+ await setupPage.route('**/config.json',async route=>{
+  setupReads++;
+  if(setupReads===1){setupRequest.resolve();await setupRelease.promise;await route.abort().catch(()=>{});return;}
+  if(setupReads===2){await route.fulfill({json:{demo:false,voiceAvailable:true}});return;}
+  await route.continue();
+ });
+ await setupPage.goto(origin,{waitUntil:'commit'});await setupRequest.promise;
+ await setupPage.getByText('INITIALIZING',{exact:true}).waitFor();
+ assert.equal(await setupPage.locator('#send').isEnabled(),false);assert.equal(await setupPage.locator('#mic').isEnabled(),false);
+ await setupPage.clock.fastForward(8600);
+ await setupPage.getByText('SETUP UNAVAILABLE',{exact:true}).waitFor();
+ assert.equal(await setupPage.locator('#mic').isEnabled(),false);assert.deepEqual(setupTurns,[]);
+ setupRelease.resolve();const again=setupPage.getByRole('button',{name:'Check local setup',exact:true});
+ if(process.env.JARVIS_SCREENSHOTS)await setupPage.screenshot({path:resolve(out,`jarvis-config-recheck-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await again.click();await setupPage.getByText(/Could not load the local setup/).waitFor();
+ assert.equal(await setupPage.locator('#send').isEnabled(),false);assert.deepEqual(setupTurns,[]);
+ await again.click();await setupPage.getByText('STANDING BY',{exact:true}).waitFor();
+ assert.equal(setupReads,3);assert.equal(await setupPage.locator('#mic').isEnabled(),true);assert.deepEqual(setupTurns,[]);
+ await setupPage.close();console.log('Stalled or invalid startup config kept capture and chat off; a manual recheck recovered without reload.');
  const failure=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});failure.setDefaultTimeout(12000);await failure.context().grantPermissions(['microphone'],{origin});
  let due=[];
  await failure.route('**/api/converse',route=>{

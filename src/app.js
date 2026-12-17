@@ -21,8 +21,8 @@ const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
 const canRecord=()=>ready()&&cfg.localSpeechAvailable;
-const stateNames={permission:'MIC PERMISSION',recording:'LISTENING',held:'RECORDING READY',working:'PROCESSING',speaking:'SPEAKING'};
-const describe={idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
+const stateNames={setup:'INITIALIZING',permission:'MIC PERMISSION',recording:'LISTENING',held:'RECORDING READY',working:'PROCESSING',speaking:'SPEAKING'};
+const describe={setup:'Checking your home server setup…',idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
 function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||(next==='idle'&&micIssueMessage)||describe[next];refresh();}
 const feedback=s=>$('#status').textContent=s;
 function elt(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
@@ -76,10 +76,10 @@ function refresh(){
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
  $('#retry-audio').hidden=busy||state!=='idle'||!retryAudio||retryAudio.until<=Date.now();
  $('#stop-play').hidden=!player||state!=='speaking';
- $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
+ $('#retry-voice').hidden=cfg?.demo||state!=='idle'||busy||(cfg&&!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
  $('#hero').dataset.phase=state;
  if(state==='idle'&&$('#voice-state').textContent===describe.idle&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
- if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
+ if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':cfg?'Local voice is not ready. Check the home server setup.':'Setup did not load. Check your home server, then try again.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){if(e?.workspaceExpired)token=undefined;feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
 function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();document.body.classList.remove('chat-started');followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
@@ -417,10 +417,32 @@ window.addEventListener('keydown',e=>{
  else if(state==='working'&&activeReply){e.preventDefault();cancelReply();}
  else if(state==='speaking'){e.preventDefault();stopPlayback();}
 });
+async function readConfiguration(){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),8500);
+ try{
+  const response=await fetch('/config.json',{signal:controller.signal,cache:'no-store'});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(!data||typeof data!=='object'||typeof data.demo!=='boolean'||typeof data.voiceAvailable!=='boolean'||typeof data.localSpeechAvailable!=='boolean'||!['configured','model-missing','offline','demo'].includes(data.localModelStatus)||typeof data.voiceModel!=='string'||!data.voiceModel.trim())throw Error();
+  return data;
+ }catch{
+  throw Error(controller.signal.aborted?'Checking the home setup took too long. Try again when the server is reachable.':'Could not load the local setup. Check the home server and try again.');
+ }finally{clearTimeout(timer);}
+}
+async function loadInitialConfiguration(){
+ setState('setup');
+ try{
+  cfg=await readConfiguration();
+  if(cfg.demo)demoReq=sampleWorkspace();
+  else if(cfg.firebase&&window.isSecureContext){
+   try{fb=connectFirebase(cfg.firebase);}catch{feedback('Local chat is available. Optional Google sign-in could not be set up.');}
+  }else if(cfg.firebase)feedback('Open the app from its configured HTTPS address for Google sign-in.');
+ }finally{setState('idle');}
+}
 $('#retry-voice').onclick=()=>void run(async()=>{
- const response=await fetch('/config.json',{signal:AbortSignal.timeout(8500),cache:'no-store'});
- if(!response.ok)throw Error('Could not check the local voice setup.');
- const health=await response.json();
+ if(!cfg){await loadInitialConfiguration();return;}
+ const health=await readConfiguration();
  cfg={...cfg,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus};modelIssue=false;speechIssue=false;
  const modelUp=cfg.localModelStatus==='configured';
  const note=modelUp?(cfg.localSpeechAvailable?'Local voice files and model found. Try the microphone to verify a reply.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';
@@ -437,10 +459,4 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){discardCapture();if(activeReply?.fromRecording&&activeReply.phase==='prepare')cancelReply();if(transcriptReview.open)transcriptReview.close('cancel');if(state==='speaking')stopPlayback();}
 });
 window.addEventListener('pagehide',()=>{discardCapture();if(state==='speaking')stopPlayback();else clearPlayback();});
-try{
- cfg=await (await fetch('/config.json')).json();
- if(cfg.demo) demoReq=sampleWorkspace();
- else if(cfg.firebase&&window.isSecureContext)fb=connectFirebase(cfg.firebase);
- else if(cfg.firebase)feedback('Open the app from its configured HTTPS address for Google sign-in.');
-}catch{feedback('Could not load the app configuration.');}
-setState('idle');
+await run(loadInitialConfiguration);

@@ -39,7 +39,7 @@ const root=resolve(__dirname,'..');
    if(u.pathname==='/api/decide'){workspaceCalls.push('unexpected decision');await route.abort();return;}
 
    if(u.pathname==='/app.js'){await route.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text});return;}
-   if(u.pathname==='/config.json'){await route.fulfill({json:{voiceAvailable:true,localSpeechAvailable:false,localModelStatus:'configured',voiceModel:'qwen3:0.6b',verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
+   if(u.pathname==='/config.json'){await route.fulfill({json:{demo:false,voiceAvailable:true,localSpeechAvailable:false,localModelStatus:'configured',voiceModel:'qwen3:0.6b',verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
    if(u.pathname==='/api/converse'){
     const body=r.postDataJSON();requests.push(body);
     await route.fulfill({json:{reply:`Fixture reply ${requests.length}`,modelReplied:true,speechId:null,action:null}});return;

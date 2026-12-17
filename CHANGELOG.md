@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.48
+
+- Stop waiting for missing or invalid startup configuration and offer a
+  manual retry without a full page reload. No capture or chat starts first.
+
 ## 0.4.47
 
 - Offer a manual audio-only retry when local synthesis reports busy. It

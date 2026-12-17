@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.47.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.48.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -214,6 +214,10 @@ certificate trust, Wi-Fi reachability, actual server or Docker installation.
 Do not change browser safety settings to make the real site load.
 
 ## 4. Verify a real reply before relying on it
+
+If the page shows **SETUP UNAVAILABLE**, make sure the home app is running
+and select **Check local setup**. The browser stops waiting after about nine
+seconds and keeps chat and recording off until it loads valid setup details.
 
 1. Open the app and check that `Local speech: files installed` and `Local model:
    installed, not yet verified` appear. If the latter says not installed or not
