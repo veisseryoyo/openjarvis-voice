@@ -242,3 +242,26 @@ right notebook color while contrasting it with the old color; that is a
 strict-score miss, not an incorrect color. It also added unwanted detail to
 the fruit answer. Keep the production prompt unchanged. These are six
 constructed cases per run on one seed, not rates for ordinary conversations.
+
+
+## Smaller local context budget (0.4.86)
+
+Use only the dedicated local development instance. The lab overrides one
+request setting, uses fictional notes and turns, and does not time model loads
+or measure RAM savings.
+
+```sh
+node lab/dialogue/context-budget.mjs qwen3:0.6b 2048
+node lab/dialogue/context-budget.mjs qwen3:0.6b 1024
+node lab/dialogue/context-budget.mjs qwen3:1.7b 2048
+node lab/dialogue/context-budget.mjs qwen3:1.7b 1024
+```
+
+This is a five-case check at seed 917. Three ordinary long requests arrived
+at about 980 prompt tokens. One constructed, token-dense request reached
+1,432 prompt tokens even though it fit the character limits. Both engines
+returned a reply to that case at 2,048, but rejected it at 1,024. The small
+model's exact-word checks had mixed results: it sometimes found the right
+word but contradicted itself, and it spelled out the correct number when
+asked for one digit. Neither result is a general accuracy estimate. Keep
+production at 2,048. Do not infer memory or speed savings from this test.

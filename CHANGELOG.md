@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.86
+
+- Measure a smaller context option against long local turns. Keep
+  production at 2,048 after both models rejected a valid stress case.
+
 ## 0.4.85
 
 - A detected server version change now holds Workspace controls as well

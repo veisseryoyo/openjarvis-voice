@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.86 context budget
+
+- Compared five constructed prompts across both local model sizes and
+  both budgets, 20 attempted turns. A stress prompt evaluated at 1,432
+  tokens at the current budget was rejected by both models at 1,024.
+  No production setting changed, and no RAM savings were measured.
+- Build, 55 Node tests, both four-test labs and both staged authenticated
+  HTTPS voice tests passed.
+
 ## 0.4.85 version change and draft recovery
 
 - Synthetic signed-in Chromium tests at phone and desktop sizes confirmed

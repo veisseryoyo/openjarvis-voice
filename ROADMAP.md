@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.86
+
+- Keep 2,048 tokens in production. The lab found a request inside the
+  app character bounds that both models rejected at 1,024 tokens.
+
 ## Shipped: 0.4.85
 
 - Keep text readable and do not run old Workspace controls after a server
