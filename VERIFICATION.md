@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.27 explicit send after recording limit
+
+- Both staged browser sizes verified that reaching the 20-second limit ended
+  the live mic tracks with no upload, tab hide and the one-minute expiry each
+  discarded the held clip without a request, and explicit Send recording
+  uploaded exactly one PCM clip. Inspected both held-state layouts.
+- Built, ran 39 Node tests, 3 wake tests and 2 overlap tests and ran a real
+  first browser turn over the staged authenticated HTTPS LAN fixture. No
+  physical phone, actual Docker daemon, Umbrel, Google account or new access.
+
 ## 0.4.26 optional transcript review
 
 - Tested the local transcription endpoint for same-origin, sample mode and

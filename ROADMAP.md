@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.27
+
+- The recording limit can no longer send audio without an explicit tap.
+  Verified live mic tracks close at the limit and only the explicit send
+  uploads, on staged desktop and phone-size browsers.
+
 ## Shipped: 0.4.26
 
 - Optional transcript editing can recover recognition mistakes without

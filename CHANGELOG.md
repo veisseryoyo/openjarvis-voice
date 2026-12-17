@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.27
+
+- Recording that reaches the 20-second limit now closes the microphone and
+  waits for an explicit Send recording instead of uploading by itself. Tab
+  hide discards the held clip and it expires after one minute.
+
 ## 0.4.26
 
 - Added a default-off transcript review for voice turns. The local server

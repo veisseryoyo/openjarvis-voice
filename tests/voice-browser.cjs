@@ -291,6 +291,31 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await reviewMic.evaluate(()=>{delete document.hidden;});assert.equal(await reviewDialog.count(),0);
  assert.equal(await draft.inputValue(),'Separate draft that should stay.');
  await reviewMic.close();console.log('Optional transcript review used real local Whisper, discarded canceled and hidden-tab results, and sent only the explicitly edited text to the real local model.');
+ const limitPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});limitPage.setDefaultTimeout(10000);
+ await limitPage.context().grantPermissions(['microphone'],{origin});await limitPage.clock.install();
+ await limitPage.addInitScript(()=>{
+  window.limitTracks=[];const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia=async(...args)=>{const stream=await get(...args);window.limitTracks.push(...stream.getTracks());return stream;};
+ });
+ const limitRequests=[];
+ await limitPage.route('**/api/converse',route=>{limitRequests.push(route.request().postDataJSON());return route.fulfill({json:{reply:'Fixture recording accepted.',speechId:null,modelReplied:true,action:null}});});
+ await limitPage.goto(origin);await limitPage.getByText('STANDING BY',{exact:true}).waitFor();
+ async function reachRecordingLimit(){
+  await limitPage.getByRole('button',{name:'Start recording',exact:true}).click();await limitPage.getByText('LISTENING',{exact:true}).waitFor();
+  await limitPage.waitForTimeout(750);await limitPage.clock.fastForward(20100);
+  await limitPage.getByRole('button',{name:'Send recording',exact:true}).waitFor();await limitPage.getByText('Recording limit reached. Send or discard. Nothing has been sent.',{exact:true}).waitFor();
+  await limitPage.waitForFunction(()=>window.limitTracks.length>0&&window.limitTracks.every(track=>track.readyState==='ended'));
+  assert.equal(limitRequests.length,0);
+ }
+ await reachRecordingLimit();
+ if(process.env.JARVIS_SCREENSHOTS)await limitPage.screenshot({path:resolve(out,`jarvis-recording-limit-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await limitPage.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;});
+ await limitPage.getByText('Recording discarded. Nothing was sent.',{exact:true}).waitFor();assert.equal(limitRequests.length,0);
+ await reachRecordingLimit();await limitPage.clock.fastForward(60100);await limitPage.getByText('Unsent recording expired. Nothing was sent.',{exact:true}).waitFor();assert.equal(limitRequests.length,0);
+ await reachRecordingLimit();await limitPage.getByRole('button',{name:'Send recording',exact:true}).click();
+ await limitPage.getByText('Fixture recording accepted.',{exact:true}).waitFor();assert.equal(limitRequests.length,1);assert.equal(limitRequests[0].clip.mimeType,'audio/pcm');
+ assert.equal(await limitPage.getByText('LISTENING',{exact:true}).count(),0);await limitPage.close();
+ console.log('Recording limit stopped live mic tracks without uploading; tab hide and expiry discarded the unsent clip, and explicit Send uploaded once.');
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const demoPort=probe.address().port;await new Promise(r=>probe.close(r));const demoURL=`http://localhost:${demoPort}`;
  const demoProc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(demoPort),APP_ORIGIN:demoURL,JARVIS_DEMO:'1'},stdio:['ignore','pipe','inherit']});
  try{

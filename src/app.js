@@ -16,12 +16,12 @@ let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=fa
 let activeReply,lastVoiceTiming={},lastTurnNotes=null;
 const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
 reviewTranscriptMode.checked=false;
-let meterStop=()=>{}, captureEpoch=0, pendingCapture, micIssue='', micIssueMessage='';
+let meterStop=()=>{}, captureEpoch=0, pendingCapture, heldRecording, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
 const canRecord=()=>ready()&&cfg.localSpeechAvailable;
-const stateNames={permission:'MIC PERMISSION',recording:'LISTENING',working:'PROCESSING',speaking:'SPEAKING'};
+const stateNames={permission:'MIC PERMISSION',recording:'LISTENING',held:'RECORDING READY',working:'PROCESSING',speaking:'SPEAKING'};
 const describe={idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
 function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||(next==='idle'&&micIssueMessage)||describe[next];refresh();}
 const feedback=s=>$('#status').textContent=s;
@@ -54,20 +54,23 @@ function refresh(){
  mi.dataset.fixture=String(fixture);
  $('#voice-disclosure').textContent=!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
  $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':'Firebase not configured.';
+ const recordingLocked=state==='recording'||state==='permission'||!!heldRecording;
  $('#sign-in').hidden=!fb||!!account;
  $('#sign-out').hidden=!account;
  $('#workspace').hidden=!account;
  $('#workspace').textContent=token?'Reconnect Workspace':'Connect Google Workspace';
  $('#model-note').textContent=cfg?.demo?'Use the Workspace buttons for local test data.':cfg?.voiceAvailable?`Local chat only: ${cfg.voiceModel}. Cloud model: not connected. ${cfg.localSpeechAvailable?'Local speech files installed.':'Local speech files missing.'}${account?` Account UID: ${account.uid}`:''}`:'Local chat is off.';
- for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send'))el.disabled=busy||state==='recording'||state==='permission';
+ for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send'))el.disabled=busy||recordingLocked;
  $('#send').disabled ||= !ready();
  $('#open-fresh-chat').hidden=!thread.querySelector('[data-chat]');
- $('#open-fresh-chat').disabled=busy||state==='permission'||state==='recording';
- $('#mic').disabled=!canRecord()||busy||state==='permission';
+ $('#open-fresh-chat').disabled=busy||recordingLocked;
+ $('#mic').disabled=!canRecord()||busy||state==='permission'||!!heldRecording;
  $('#mic').setAttribute('aria-label',state==='recording'?(reviewTranscriptMode.checked?'Stop recording and review':'Stop recording and send'):state==='speaking'?'Interrupt and start recording':'Start recording');
- $('#cancel-voice').hidden=state!=='recording';
+ $('#cancel-voice').hidden=state!=='recording'&&!heldRecording;
+ $('#use-held-recording').hidden=state!=='held'||!heldRecording?.blob;
+ $('#use-held-recording').textContent=reviewTranscriptMode.checked?'Review recording':'Send recording';
  $('#review-transcript-setting').hidden=!canRecord();
- reviewTranscriptMode.disabled=busy||state==='recording'||state==='permission';
+ reviewTranscriptMode.disabled=busy||recordingLocked;
  $('#cancel-reply').hidden=state!=='working'||!activeReply;
  $('#cancel-reply').textContent=activeReply?.phase==='transcribing'?'Cancel transcription':'Cancel reply';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
@@ -78,7 +81,7 @@ function refresh(){
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 $('#open-fresh-chat').onclick=()=>{freshChat.returnValue='cancel';freshChat.showModal();};
 freshChat.addEventListener('close',()=>{
  if(freshChat.returnValue!=='reset')return;
@@ -312,6 +315,38 @@ async function transcribeForReview(clip,reply){
  if(!text){setState('idle','Transcript discarded. Nothing was sent to the model.');return;}
  await converse({message:text},reply);
 }
+function clearHeldRecording(){
+ if(heldRecording)clearTimeout(heldRecording.timeout);
+ heldRecording=null;
+}
+function discardHeldRecording(notice='Recording discarded. Nothing was sent.'){
+ if(!heldRecording)return;
+ clearHeldRecording();setState('idle',notice);
+}
+async function holdRecordingAtLimit(){
+ const session=recorder;if(!session)return;
+ recorder=null;stopMeter();
+ const pending={};heldRecording=pending;
+ setState('held','Closing the microphone. Nothing has been sent.');
+ try{
+  const blob=await session.stop();
+  if(heldRecording!==pending)return;
+  if(!blob||document.hidden){discardHeldRecording();return;}
+  pending.blob=blob;
+  pending.timeout=setTimeout(()=>{if(heldRecording===pending)discardHeldRecording('Unsent recording expired. Nothing was sent.');},60000);
+  setState('held',reviewTranscriptMode.checked?'Recording limit reached. Review or discard. Nothing has been sent.':'Recording limit reached. Send or discard. Nothing has been sent.');
+ }catch{if(heldRecording===pending)discardHeldRecording('Microphone stopped. Nothing was sent.');}
+}
+async function sendRecording(blobPromise){
+ await run(()=>runReply(async reply=>{
+  const {signal}=reply.controller;reply.fromRecording=true;setState('working','Preparing your recording…');
+  const blob=await blobPromise;signal.throwIfAborted();
+  if(!blob)throw Error('No audio was recorded.');
+  const clip=await waitForReplyStep(toProviderClip(blob),signal);
+  if(reviewTranscriptMode.checked)await transcribeForReview(clip,reply);
+  else await converse({clip},reply);
+ }));
+}
 async function finishRecording(discard=false){
  const session=recorder;if(!session)return;recorder=null;stopMeter();
  if(discard){
@@ -319,28 +354,26 @@ async function finishRecording(discard=false){
   catch{setState('idle','Microphone stopped. Nothing was sent.');}
   return;
  }
- await run(()=>runReply(async reply=>{
-  const {signal}=reply.controller;setState('working','Preparing your recording…');
-  const blob=await session.stop();signal.throwIfAborted();
-  if(!blob)throw Error('No audio was recorded.');
-  const clip=await waitForReplyStep(toProviderClip(blob),signal);
-  if(reviewTranscriptMode.checked)await transcribeForReview(clip,reply);
-  else await converse({clip},reply);
- }));
+ await sendRecording(session.stop());
 }
+$('#use-held-recording').onclick=()=>{
+ const blob=heldRecording?.blob;if(!blob||document.hidden)return;
+ clearHeldRecording();void sendRecording(Promise.resolve(blob));
+};
 function discardCapture(){
  if(state==='permission'){captureEpoch++;pendingCapture?.abort();pendingCapture=null;setState('idle','Microphone request canceled. Nothing was sent.');return;}
+ if(heldRecording){discardHeldRecording();return;}
  if(recorder)void finishRecording(true);
 }
 $('#cancel-voice').onclick=discardCapture;
 $('#mic').onclick=async()=>{
- if(!canRecord())return;
+ if(!canRecord()||heldRecording)return;
  if(recorder){await finishRecording();return;}
  if(player)clearPlayback();
  const epoch=++captureEpoch;pendingCapture=new AbortController();
  setState('permission');feedback('');
  try{
-  const session=await startRecording({signal:pendingCapture.signal,onAutoStop:()=>{if(epoch===captureEpoch)void finishRecording();},onFault:()=>{
+  const session=await startRecording({signal:pendingCapture.signal,onAutoStop:()=>{if(epoch===captureEpoch)void holdRecordingAtLimit();},onFault:()=>{
    if(epoch!==captureEpoch||!recorder)return;
    recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
   }});
@@ -353,7 +386,7 @@ $('#mic').onclick=async()=>{
 };
 window.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
- if(state==='permission'||state==='recording'){e.preventDefault();discardCapture();}
+ if(state==='permission'||state==='recording'||state==='held'){e.preventDefault();discardCapture();}
  else if(state==='working'&&activeReply){e.preventDefault();cancelReply();}
  else if(state==='speaking'){e.preventDefault();stopPlayback();}
 });
@@ -367,14 +400,14 @@ $('#retry-voice').onclick=()=>void run(async()=>{
  setState('idle',note);
 });
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
- const message=msg.value.trim();if(!message||!ready())return;
+ const message=msg.value.trim();if(!message||!ready()||heldRecording||recorder||state==='permission')return;
  if(player)clearPlayback();
  msg.value='';await runReply(async reply=>{
   setState('working');try{await converse({message},reply);}catch(err){if(err.savedMemoryUnavailable&&!msg.value)msg.value=message;throw err;}
  });
 });};
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){discardCapture();if(transcriptReview.open)transcriptReview.close('cancel');if(state==='speaking')stopPlayback();}
+ if(document.hidden){discardCapture();if(activeReply?.fromRecording&&activeReply.phase==='prepare')cancelReply();if(transcriptReview.open)transcriptReview.close('cancel');if(state==='speaking')stopPlayback();}
 });
 window.addEventListener('pagehide',()=>{discardCapture();if(state==='speaking')stopPlayback();else clearPlayback();});
 try{
