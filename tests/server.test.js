@@ -33,6 +33,32 @@ test('sample server exposes allowlisted files and disables local chat in sample 
  }finally{stop();}
 });
 
+test('Piper pace is reported as a validated length multiplier',async()=>{
+ for(const [raw,expected] of [[undefined,1],['1.00',1],['1.20',1.2],['1.35',1.35]]){
+  const {stop,url}=await start(raw===undefined?{}:{PIPER_LENGTH_SCALE:raw});
+  try{assert.equal((await (await fetch(`${url}/config.json`)).json()).speechLengthScale,expected);}finally{stop();}
+ }
+ for(const raw of ['0.99','1.36','NaN','1e0','1.200','private-config-fixture']){
+  const result=spawnSync(process.execPath,['serve.js','--check-config'],{env:{PATH:process.env.PATH,PIPER_LENGTH_SCALE:raw},encoding:'utf8',timeout:3500});
+  assert.equal(result.status,1,result.stderr);assert.match(result.stderr,/Set PIPER_LENGTH_SCALE to a decimal from 1.00 to 1.35/);
+  assert.doesNotMatch(result.stderr,/private-config-fixture/);
+ }
+});
+
+test('guest opt-in is not available on loopback, sample mode, or with Firebase settings',()=>{
+ for(const [extra,reason] of [
+  [{LAN_HOUSEHOLD_GUEST:'yes'},/Set LAN_HOUSEHOLD_GUEST/],
+  [{LAN_HOUSEHOLD_GUEST:'1'},/requires LAN HTTPS/],
+  [{LAN_HOUSEHOLD_GUEST:'1',JARVIS_LAN:'1',JARVIS_DEMO:'1'},/requires LAN HTTPS/],
+  [{LAN_HOUSEHOLD_GUEST:'1',JARVIS_LAN:'1',FIREBASE_PROJECT_ID:'fixture-only'},/requires LAN HTTPS/],
+  [{LAN_HOUSEHOLD_GUEST:'1',JARVIS_LAN:'1',APP_ORIGIN:'https://localhost:8196',HOST:'192.168.1.50',LAN_CIDR:'192.168.0.0/16'},/from \/24 to \/30/],
+  [{PIPER_VOICE:'../anything'},/Set PIPER_VOICE/]
+ ]){
+  const result=spawnSync(process.execPath,['serve.js','--check-config'],{env:{PATH:process.env.PATH,...extra},encoding:'utf8',timeout:3500});
+  assert.equal(result.status,1,result.stderr);assert.match(result.stderr,reason);
+ }
+});
+
 test('setup recheck notices newly mounted speech files and short audio is not a model failure',async()=>{
  const modelDir=await mkdtemp(join(tmpdir(),'jarvis-model-test-'));
  const {stop,url}=await start({LOCAL_SPEECH_MODELS:modelDir});

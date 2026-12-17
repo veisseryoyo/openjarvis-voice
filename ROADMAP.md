@@ -1,5 +1,13 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.16
+
+- Let the server owner slow Piper without changing mic capture, Whisper or the
+  local model. Keep the default pace and show the configured value in status.
+- Let the owner choose an offline English voice; show the selected voice.
+- Offer optional household guest access on trusted LAN HTTPS only. Preserve
+  the default login and keep account-linked integrations out of guest mode.
+
 ## Shipped: 0.5.15
 
 - Generate the Family Hub/Yoyo catalog entry or a separate private store.
@@ -696,10 +704,10 @@ not dates or commitments.
 | Mic permission denied or revoked | Explain browser/device checks after a real rejection; test denied, revoked, and granted states. | Browser transitions verified; native OS and physical phone pending |
 | Slow startup feels like a hang | Add honest waiting cues; distinguish transcription, local model warm-up and synthesis with real stage events if useful. | Wait cues and measured stage totals shipped; live stage events pending |
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Seeded baseline shipped; target-hardware results pending |
-| The device cannot wake hands-free without changing its privacy model | Evaluate Home Assistant's [wake-word architecture](https://www.home-assistant.io/voice_control/about_wake_word/) and the [Linux voice satellite](https://github.com/OHF-Voice/linux-voice-assistant/). Only an opt-in prototype: visible mic indicator, physical mute, false-wake testing with household consent, no hot mic on the browser. | Offline lab showed that exact playback passes the phrase gate; production deferred |
+| The device cannot wake hands-free without changing its privacy model | Evaluate Home Assistant's [wake-word architecture](https://www.home-assistant.io/voice_control/about_wake_word/) and the [Linux voice satellite](https://github.com/OHF-Voice/linux-voice-assistant/). Only an opt-in prototype: visible mic indicator, physical mute, false-wake testing with household consent, no hot mic on the browser. | Always-on “Jarvis” requested. Off: own playback caused false starts in echo stress tests. Require an isolated-room gate before revisiting. |
 | Speaking over Jarvis would be more natural than pressing stop | Compare non-overlapping tap/Escape interruption with true audio barge-in, echo cancellation and streaming per [Gemini Live controls](https://support.google.com/gemini/answer/15274899?hl=en-gb) and [ChatGPT Voice](https://help.openai.com/en/articles/20001274-chatgpt-voice). Test feedback and delayed replies without keeping the microphone active. | Tap/Escape tested; both fixed and rolling offline echo estimates tripped early; full duplex deferred |
 | Voice latency on this Umbrel is unknown | Profile transcription, model and synthesis separately on target hardware. Follow [OpenJarvis efficiency evaluation](https://scalingintelligence.stanford.edu/blogs/openjarvis/) and measure cold/warm turns before any model prewarming. | Browser baseline, unloaded/warm lab and actual stage readouts recorded; NAS pending |
-| Screen and smart-home tools could make chat more useful | Design one read-only capability at a time and separate confirmations for any writes. Require the correct account, narrow scopes and a tested disconnect. Do not copy autonomous agent permissions. | Deferred until install and explicit permissions |
+| Smart-home controls could make chat more useful | Home Assistant integration requested. Start with opt-in read-only status using narrow permissions; plan explicit review for each control action and test disconnect. | Future build; no Home Assistant access or controls in this release |
 | Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Reset and note-count indicator checked with local browser fixtures |
 | Keyboard input should match the reference without accidental recording | Consider opt-in hold-to-talk; test that typing, focus changes and lost key-up cannot leave the mic running. Existing focused mic button works with Enter/Space. | Optional focused Space hold shipped in 0.4.57; separate Send required |
 | Small models may overuse the same joke or title | Test a broader joke, greeting and serious-topic set on both local models; explore a tone control without changing the synthetic voice. | Repetition lab confirmed the repeated opener and banter joke on both models in 0.4.29; both 0.4.30 tone variants rejected; tone control still pending |

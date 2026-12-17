@@ -1,5 +1,19 @@
 # Local Voice Edition verification
 
+## 0.5.16 local voice settings and household access
+
+- Built with Node 24 and passed 67 Node tests, including invalid pace, names,
+  and guest combinations. The previous normal Piper path is unchanged.
+- On the same test line default Piper took 4.447 s at normal pace, 4.992 s
+  at 1.20 length scale and 5.480 s at 1.35. Synthesis is variable; the scale
+  is a target, not an exact promise about seconds or playback speed.
+- Checksum-verified both optional Piper voices and ran actual Chromium capture,
+  Whisper transcription, official Qwen3 0.6B response and audible Piper WAV
+  playback in isolated LAN HTTPS fixtures. Northern English ran with guest
+  mode and Ryan with login. Guest required HTTPS and rejected proxy headers,
+  wrong-origin conversation requests, and Workspace writes. This is not a
+  test of a user device, real microphone, or the owner's network.
+
 ## 0.5.15 Family Hub store candidate
 
 - Rendered both catalog IDs with real Compose and the umbrelOS 2.0.1

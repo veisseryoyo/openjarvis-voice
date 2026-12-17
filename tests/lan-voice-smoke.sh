@@ -28,7 +28,7 @@ export OLLAMA_HOST=127.0.0.1:11435 OLLAMA_MODELS="$JARVIS_TEST_OLLAMA_MODELS" OL
 for i in {1..40}; do if curl --noproxy '*' -fsS --max-time 1 http://127.0.0.1:11435/api/tags >"$work/tags.json" 2>"$work/check.log"; then break;fi; sleep .15; done
 test -s "$work/tags.json" || { cat "$work/check.log" "$work/ollama.log";exit 1; }
 export JARVIS_TEST_HTTPS_LAN=1 JARVIS_FIRST_TURN_ONLY=1
-for viewport in mobile desktop; do
+for viewport in ${JARVIS_LAN_VIEWPORTS:-mobile desktop}; do
  export JARVIS_VIEWPORT="$viewport"
  node tests/voice-browser.cjs || { tail -30 "$work/ollama.log"; exit 1; }
 done

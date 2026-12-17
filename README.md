@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.15.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.16.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -173,6 +173,42 @@ Whisper is present, you can speak and read Jarvis’s reply. If only Piper is
 present, you can type and hear the reply. If neither is present, use text.
 The download does not upload audio or change a server account. There are no model weights,
 passwords, certificate keys, or account data bundled with the repo.
+
+To slow spoken replies, set `PIPER_LENGTH_SCALE=1.20` in the existing runtime
+configuration (`.env`, `.env.lan`, or for the Umbrel store package,
+`data/config/jarvis.env` in its actual data directory). Do this only after
+updating to 0.5.16 or later. The default is `1.00` (normal); `1.20` makes
+Piper aim for about 20% longer speech, and `1.35` is the maximum. This does
+not slow down recording, transcription or Ollama. The expanded app status
+shows the configured Piper pace. Restart OpenJarvis after editing the store
+configuration; for standalone Compose, recreate only the Jarvis service
+with the same Compose profile. Remove the setting or set it to `1.00` and
+restart to go back. Keep your existing login, TLS files and models.
+
+To change the voice, choose `PIPER_VOICE=british` for Northern English or
+`PIPER_VOICE=ryan` for Ryan (American English). Keep `PIPER_VOICE=default`
+for the previous voice. Before selecting an optional voice, run
+`./speech/download-models.sh --voice british` (or `--voice ryan`) against the
+same models directory you already use. In the store package, follow its
+[setup guide](umbrel/store-package/SETUP.md) to download files into the mounted
+models directory. Voice weights are not bundled. Upstream model cards:
+[Northern English, CC BY-SA 4.0](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_GB/northern_english_male/medium/MODEL_CARD)
+and [Ryan, CC BY-NC-SA 4.0](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_US/ryan/medium/MODEL_CARD)
+(the Ryan voice is for non-commercial use). Restart after changing the voice.
+
+### Optional household guest access
+
+Keep the normal LAN login unless everyone on the configured home subnet
+should be able to use Jarvis without a password. To opt in, the server owner
+can set `LAN_HOUSEHOLD_GUEST=1` in the existing LAN runtime configuration,
+then restart the app. Only private LAN HTTPS with a trusted `/24` to `/30`
+subnet is accepted. No Firebase settings or sample mode are allowed in this
+mode. The Umbrel dashboard login is unchanged. The option does not grant
+access through a proxy; do not run a tunnel, enable port forwarding, or use
+it on a shared or guest network. Everyone on that subnet can use model
+resources. Set `LAN_HOUSEHOLD_GUEST=0` (or remove it) and restart to restore
+Jarvis login. Keep the old private username/password in the local file so
+rollback works. This option does not allow an always-listening microphone.
 
 ## 3A. Desktop first boot (loopback, simplest)
 

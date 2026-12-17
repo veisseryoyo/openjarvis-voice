@@ -1,5 +1,15 @@
 # Changes
 
+## 0.5.16
+
+- Add an optional local Piper pace setting for slower spoken replies.
+  Normal pace remains the default; show the configured pace in expanded status.
+- Add two optional checksum-checked English Piper voices. Retain the original
+  default voice and no weights in the release.
+- Provide direct HTTPS household guest access as an opt-in for a trusted
+  small LAN, without Firebase or Workspace. Jarvis login remains on by
+  default. Keep the microphone manual and Ollama local-only.
+
 ## 0.5.15
 
 - Stage a Family Hub/Yoyo community catalog package using verified
