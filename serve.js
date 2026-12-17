@@ -10,6 +10,7 @@ import {makeLocalBrain,readPcm} from './src/local-brain.js';
 import {localSpeech} from './src/local-speech.js';
 import {clientDisconnect} from './src/client-disconnect.js';
 import {voiceTimingHeader} from './src/voice-timing.js';
+import {checkLanCertificate} from './src/lan-certificate.js';
 import {randomBytes} from 'node:crypto';
 import release from './package.json' with {type:'json'};
 const e=process.env;
@@ -42,7 +43,11 @@ if (lan) {
  lanRange=new BlockList();lanRange.addSubnet(base,Number(prefix),'ipv4');
  if(!lanRange.check(host,'ipv4'))throw Error('The bind address must be in LAN_CIDR.');
  lanHash=digest(`${e.LAN_USER}:${e.LAN_PASSWORD}`);
- tls={cert:await readFile(e.TLS_CERT_PATH||'/tls/fullchain.pem'),key:await readFile(e.TLS_KEY_PATH||'/tls/privkey.pem'),minVersion:'TLSv1.2'};
+ let cert,key;
+ try{[cert,key]=await Promise.all([readFile(e.TLS_CERT_PATH||'/tls/fullchain.pem'),readFile(e.TLS_KEY_PATH||'/tls/privkey.pem')]);}
+ catch{throw Error('Could not read both LAN TLS files. Check the mount and file permissions.');}
+ checkLanCertificate({origin:origin.origin,certificate:cert,key});
+ tls={cert,key,minVersion:'TLSv1.2'};
 }
 if(!lan&&!['localhost','127.0.0.1'].includes(origin.hostname))throw Error('Network access requires the authenticated LAN profile.');
 if(!lan&&origin.protocol!=='http:')throw Error('The loopback profile uses HTTP. Use the LAN profile for HTTPS.');

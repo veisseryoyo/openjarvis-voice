@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.62 LAN certificate startup check
+
+- Ran the actual server with a synthetic wrong host, wrong key and missing
+  key, and confirmed it stopped before listening without printing secret
+  contents. The shared preflight checker still tests expiry and host names.
+- Build, 51 Node tests, 4 wake tests, 4 overlap tests, the LAN sample smoke,
+  and both staged authenticated HTTPS first turns passed. The staged full
+  phone and desktop loopback voice suites also passed. No user device or
+  actual Docker image boot was used.
+
 ## 0.4.61 fixed Workspace procedure help
 
 - Tests verified three explicit how-to topics return fixed replies without

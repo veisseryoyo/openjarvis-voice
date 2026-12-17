@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.62
+
+- Stop on unusable LAN TLS configuration before listening. Target phone
+  trust and reachability remain separate checks.
+
 ## Shipped: 0.4.61
 
 - Added small, fixed procedure help for Calendar events, Drive folders and

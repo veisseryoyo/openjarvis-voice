@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.62
+
+- LAN startup checks that the certificate covers the configured address,
+  is current and matches its private key.
+
 ## 0.4.61
 
 - Answer a few explicit Workspace how-to questions with verified in-app

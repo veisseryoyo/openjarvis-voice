@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.61.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.62.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -200,7 +200,9 @@ the internet. The browser requires a [secure microphone origin](https://develope
    the exact hostname, dates and key match in `tls/` without printing the key.
    Use your configured origin; do not copy the private key elsewhere just to
    run the test. It cannot establish phone trust or network access. Restart
-   Jarvis after changing the certificate.
+   Jarvis after changing the certificate. The LAN server also checks the
+   certificate hostname or IP, validity dates, and key at startup, even when
+   you skip the optional preflight. Your phone must still trust it.
 4. Stop the loopback profile before starting the LAN profile; they are one
    app. Start the LAN profile and load the model if not already downloaded:
 
