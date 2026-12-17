@@ -16,6 +16,7 @@ let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=fa
 let activeReply,lastVoiceTiming={},lastTurnNotes=null,retryAudio,retryAudioTimer;
 const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
 reviewTranscriptMode.checked=false;
+const holdKeyMode=$('#hold-key-mode');holdKeyMode.checked=false;let holdingCaptureKey=false;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, heldRecording, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace'), recordingClock=$('#recording-clock');
 let recordingClockTimer;
@@ -82,6 +83,7 @@ function refresh(){
  $('#use-held-recording').textContent=reviewTranscriptMode.checked?'Review recording':'Send recording';
  $('#review-transcript-setting').hidden=!canRecord();
  reviewTranscriptMode.disabled=busy||recordingLocked;
+ $('#hold-key-setting').hidden=!canRecord();holdKeyMode.disabled=busy||recordingLocked;
  $('#cancel-reply').hidden=state!=='working'||!activeReply;
  $('#cancel-reply').textContent=activeReply?.phase==='transcribing'?'Cancel transcription':'Cancel reply';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
@@ -391,7 +393,7 @@ function discardHeldRecording(notice='Recording discarded. Nothing was sent.'){
  if(!heldRecording)return;
  clearHeldRecording();setState('idle',notice);
 }
-async function holdRecordingAtLimit(){
+async function holdRecording({atLimit=false}={}){
  const session=recorder;if(!session)return;
  recorder=null;stopMeter();
  const pending={};heldRecording=pending;
@@ -402,7 +404,8 @@ async function holdRecordingAtLimit(){
   if(!blob||document.hidden){discardHeldRecording();return;}
   pending.blob=blob;
   pending.timeout=setTimeout(()=>{if(heldRecording===pending)discardHeldRecording('Unsent recording expired. Nothing was sent.');},60000);
-  setState('held',reviewTranscriptMode.checked?'Recording limit reached. Review or discard. Nothing has been sent.':'Recording limit reached. Send or discard. Nothing has been sent.');
+  const lead=atLimit?'Recording limit reached.':'Recording stopped.';
+  setState('held',`${lead} ${reviewTranscriptMode.checked?'Review':'Send'} or discard. Nothing has been sent.`);
  }catch{if(heldRecording===pending)discardHeldRecording('Microphone stopped. Nothing was sent.');}
 }
 async function sendRecording(blobPromise){
@@ -429,6 +432,7 @@ $('#use-held-recording').onclick=()=>{
  clearHeldRecording();void sendRecording(Promise.resolve(blob));
 };
 function discardCapture(){
+ holdingCaptureKey=false;
  if(state==='permission'){captureEpoch++;pendingCapture?.abort();pendingCapture=null;setState('idle','Microphone request canceled. Nothing was sent.');return;}
  if(heldRecording){discardHeldRecording();return;}
  if(recorder)void finishRecording(true);
@@ -441,19 +445,32 @@ $('#mic').onclick=async()=>{
  const epoch=++captureEpoch;pendingCapture=new AbortController();
  setState('permission');feedback('');
  try{
-  const session=await startRecording({signal:pendingCapture.signal,onAutoStop:()=>{if(epoch===captureEpoch)void holdRecordingAtLimit();},onFault:()=>{
+  const session=await startRecording({signal:pendingCapture.signal,onAutoStop:()=>{if(epoch===captureEpoch)void holdRecording({atLimit:true});},onFault:()=>{
    if(epoch!==captureEpoch||!recorder)return;
    recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
   }});
   if(epoch!==captureEpoch||document.hidden){await session.stop(true);if(epoch===captureEpoch)setState('idle');return;}
-  pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording',reviewTranscriptMode.checked?`Listening. Tap the microphone to transcribe locally before sending to the model. Recording stops at ${limitSeconds} seconds.`:undefined);
+  pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording',holdingCaptureKey?`Listening. Release Space to stop. Nothing sends until you choose Send or Review. Recording stops at ${limitSeconds} seconds.`:reviewTranscriptMode.checked?`Listening. Tap the microphone to transcribe locally before sending to the model. Recording stops at ${limitSeconds} seconds.`:undefined);
   showRecordingClock(session);
   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
   trace.append(path);
   meterStop=watchMic(session.stream,samples=>{trace.removeAttribute('hidden');path.setAttribute('d',micTrace(samples));});
  }catch(e){if(epoch===captureEpoch){pendingCapture=null;stopMeter();micIssue=e.captureIssue||'MIC UNAVAILABLE';micIssueMessage=e.message;setState('idle');}}
 };
+window.addEventListener('keyup',e=>{
+ if(e.code!=='Space'||!holdingCaptureKey)return;
+ e.preventDefault();holdingCaptureKey=false;
+ if(state==='permission'){discardCapture();return;}
+ if(recorder)void holdRecording();
+});
+window.addEventListener('blur',()=>{if(holdingCaptureKey)discardCapture();});
+document.addEventListener('focusin',e=>{if(holdingCaptureKey&&e.target!==$('#mic')&&e.target!==document.body)discardCapture();});
 window.addEventListener('keydown',e=>{
+ if(holdingCaptureKey&&e.key==='Tab'){discardCapture();return;}
+ if(e.code==='Space'&&holdingCaptureKey){e.preventDefault();return;}
+ if(e.code==='Space'&&holdKeyMode.checked&&!e.defaultPrevented&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&e.target===$('#mic')&&(state==='idle'||state==='speaking')&&!$('#mic').disabled&&!document.querySelector('dialog[open]')){
+  e.preventDefault();holdingCaptureKey=true;$('#mic').click();return;
+ }
  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
  if(state==='permission'||state==='recording'||state==='held'){e.preventDefault();discardCapture();}
  else if(state==='working'&&activeReply){e.preventDefault();cancelReply();}

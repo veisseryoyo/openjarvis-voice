@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.57 optional keyboard hold-to-record
+
+- Both staged browsers verified the mode starts off, Space in the composer
+  remains normal, a held key and repeat do not send, and only the separate
+  Send recording uploads. Window blur and release during pending permission
+  discard, including a mic track granted after the release.
+- Build, 49 Node tests, 4 wake tests, 4 overlap tests, both staged full voice
+  suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.56 recording countdown
 
 - Both staged browser sizes advanced the clock after real fixture capture

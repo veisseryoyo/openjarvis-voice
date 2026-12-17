@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.56.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.57.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -30,7 +30,10 @@ text is already visible, canceling the spoken reply keeps it. After sending,
 cancel does not unsend a recording or undo processing that already happened. On phone-width screens the
 title and reactor shrink once the conversation starts, so the latest reply,
 microphone and composer fit together; starting a fresh chat restores the full
-reactor. Larger text may need vertical scrolling. If you cancel or a typed turn does not
+reactor. Larger text may need vertical scrolling. To record by holding a key, turn
+on **Hold Space to record on the focused mic** in the expanded status. It is
+off by default. Focus the mic, hold Space, release, then choose whether to
+send the recording. Space still types normally in the composer. If you cancel or a typed turn does not
 produce a reply, Jarvis restores the text to the composer unless you already
 started a new draft. It does not resend the text. In browsers that support automatic field sizing,
 the composer expands for a few lines and then scrolls for longer drafts.

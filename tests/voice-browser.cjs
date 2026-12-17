@@ -397,6 +397,38 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await reviewMic.evaluate(()=>{delete document.hidden;});assert.equal(await reviewDialog.count(),0);
  assert.equal(await draft.inputValue(),'Separate draft that should stay.');
  await reviewMic.close();console.log('Optional transcript review used real local Whisper, discarded canceled and hidden-tab results, and preserved failed edits until a manual send reached the real local model.');
+ const keyPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});keyPage.setDefaultTimeout(10000);
+ await keyPage.context().grantPermissions(['microphone'],{origin});
+ await keyPage.addInitScript(()=>{
+  const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  window.keyTracks=[];
+  navigator.mediaDevices.getUserMedia=async(...args)=>{
+   if(window.delayKeyPermission)await new Promise(resolve=>{window.releaseKeyPermission=resolve;});
+   const stream=await capture(...args);window.keyTracks.push(...stream.getTracks());return stream;
+  };
+ });
+ const keyUploads=[];await keyPage.route('**/api/converse',route=>{keyUploads.push(route.request().postDataJSON());return route.fulfill({json:{reply:'Keyboard clip accepted.',speechId:null,modelReplied:true,action:null}});});
+ await keyPage.goto(origin);await keyPage.getByText('STANDING BY',{exact:true}).waitFor();
+ await keyPage.locator('.readouts summary').click();const keySetting=keyPage.getByRole('checkbox',{name:'Hold Space to record on the focused mic',exact:true});
+ assert.equal(await keySetting.isChecked(),false);await keySetting.check();await keyPage.locator('.readouts summary').click();
+ const keyComposer=keyPage.getByRole('textbox',{name:'Type a message'});await keyComposer.focus();await keyPage.keyboard.press('Space');assert.equal(await keyComposer.inputValue(),' ');
+ assert.equal(await keyPage.getByText('LISTENING',{exact:true}).count(),0);
+ const startKey=async()=>{await keyPage.getByRole('button',{name:'Start recording',exact:true}).focus();await keyPage.keyboard.down('Space');await keyPage.getByText('LISTENING',{exact:true}).waitFor();};
+ await startKey();await keyPage.keyboard.down('Space');await keyPage.waitForTimeout(800);
+ if(process.env.JARVIS_SCREENSHOTS)await keyPage.screenshot({path:resolve(out,`jarvis-key-held-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await keyPage.keyboard.up('Space');await keyPage.getByText('Recording stopped. Send or discard. Nothing has been sent.',{exact:true}).waitFor();
+ assert.equal(keyUploads.length,0);
+ await keyPage.getByRole('button',{name:'Send recording',exact:true}).click();await keyPage.getByText('Keyboard clip accepted.',{exact:true}).waitFor();assert.equal(keyUploads.length,1);
+ await startKey();await keyPage.evaluate(()=>window.dispatchEvent(new Event('blur')));await keyPage.keyboard.up('Space');
+ await keyPage.getByText('Recording discarded. Nothing was sent.',{exact:true}).waitFor();assert.equal(keyUploads.length,1);
+ await keyPage.evaluate(()=>{window.delayKeyPermission=true;});
+ await keyPage.getByRole('button',{name:'Start recording',exact:true}).focus();await keyPage.keyboard.down('Space');
+ await keyPage.getByText('MIC PERMISSION',{exact:true}).waitFor();await keyPage.keyboard.up('Space');
+ await keyPage.getByText('Microphone request canceled. Nothing was sent.',{exact:true}).waitFor();
+ await keyPage.evaluate(()=>{window.delayKeyPermission=false;window.releaseKeyPermission();});
+ await keyPage.waitForFunction(()=>window.keyTracks.length===3&&window.keyTracks.every(track=>track.readyState==='ended'));
+ assert.equal(keyUploads.length,1);
+ await keyPage.close();console.log('Opt-in focused Space held the mic and required separate send. Blur and early release discarded, repeat was ignored, and typing stayed normal.');
  const limitPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});limitPage.setDefaultTimeout(10000);
  await limitPage.context().grantPermissions(['microphone'],{origin});await limitPage.clock.install();
  await limitPage.addInitScript(()=>{

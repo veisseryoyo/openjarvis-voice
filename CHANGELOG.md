@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.57
+
+- Added a default-off keyboard mode: hold Space on the focused mic to
+  record, release to stop, and send or discard separately.
+
 ## 0.4.56
 
 - Show the time left in the 20-second capture window without changing

@@ -30,7 +30,7 @@ button,textarea,input,select{font:inherit}button{min-height:44px;padding:.48rem 
 dialog .row{flex-wrap:wrap}#review-details:focus-visible{outline-offset:2px}
 #review{max-width:94vw}#review form{display:flex;flex-direction:column;max-height:calc(90dvh - 36px)}#review .label{margin:0 0 .35em;letter-spacing:.09em}#review h2{font-size:clamp(1.05rem,8vw,1.5rem)}#review-details{min-height:0;flex:0 1 auto;margin:.65em 0;overscroll-behavior:contain}#review .row{flex:none}
 
-#review-transcript-setting{display:flex;align-items:center;gap:.45em;min-height:34px}
+#review-transcript-setting,#hold-key-setting{display:flex;align-items:center;gap:.45em;min-height:34px}
 #transcript-draft{display:block;margin:.35em 0}#transcript-review-help{color:var(--hot);font-size:.85rem}
 
 /* Once the conversation starts on phone-width layouts, shrink the deck so the reply, mic and composer fit together. */
