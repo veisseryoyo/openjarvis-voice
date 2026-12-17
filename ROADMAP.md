@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.63
+
+- Both install profiles render with Docker Compose and sample settings.
+  Actual image build, startup and target-device tests remain separate.
+
 ## Shipped: 0.4.62
 
 - Stop on unusable LAN TLS configuration before listening. Target phone

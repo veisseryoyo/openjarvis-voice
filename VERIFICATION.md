@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.63 Compose config smoke
+
+- Ran both profiles through the official Docker Compose v5.8.1 standalone
+  CLI in a network-isolated process. The test checked the intended mounts,
+  local Ollama binding, no cloud, the shared model volume and resource caps.
+  It used only sample settings. No Docker daemon or container was started.
+- Build, 51 Node tests, 4 wake and 4 overlap tests, plus both staged
+  authenticated HTTPS first turns passed. No runtime changes.
+
 ## 0.4.62 LAN certificate startup check
 
 - Ran the actual server with a synthetic wrong host, wrong key and missing

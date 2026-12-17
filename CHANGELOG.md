@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.63
+
+- Added a real Docker Compose render check for both install profiles without
+  starting a daemon or reading the user’s private settings.
+
 ## 0.4.62
 
 - LAN startup checks that the certificate covers the configured address,

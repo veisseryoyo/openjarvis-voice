@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.62.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.63.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -336,6 +336,11 @@ configured source directory when using ZIP downloads. A clean source ZIP
 build check for developers is `bash tests/source-archive-smoke.sh`; it checks
 the committed source without using the working tree dependencies or private
 config. It does not boot Docker or install the app on Umbrel.
+
+A developer can check both profiles without starting a daemon by running
+`bash tests/compose-config-smoke.sh`. It renders sample configuration and
+checks the local model binding, read-only mounts and resource limits. It
+does not build or run an image.
 
 A developer with a working local Docker daemon can run the disposable
 image smoke check with `JARVIS_LOCAL_DOCKER_SMOKE=1 bash tests/docker-image-smoke.sh`.
