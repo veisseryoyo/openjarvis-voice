@@ -474,7 +474,7 @@ $('#mic').onclick=async()=>{
  try{
   const session=await startRecording({signal:pendingCapture.signal,onAutoStop:()=>{if(epoch===captureEpoch)void holdRecording({atLimit:true});},onFault:()=>{
    if(epoch!==captureEpoch||!recorder)return;
-   recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
+   holdingCaptureKey=false;recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
   }});
   if(epoch!==captureEpoch||document.hidden){await session.stop(true);if(epoch===captureEpoch)setState('idle');return;}
   pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording',holdingCaptureKey?`Listening. Release Space to stop. Nothing sends until you choose Send or Review. Recording stops at ${limitSeconds} seconds.`:reviewTranscriptMode.checked?`Listening. Tap the microphone to transcribe locally before sending to the model. Recording stops at ${limitSeconds} seconds.`:undefined);

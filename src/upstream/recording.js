@@ -27,20 +27,35 @@ export async function startRecording({maxMs=RECORDING_LIMIT_MS,onAutoStop=()=>{}
  const release=()=>stream.getTracks().forEach(track=>track.stop());
  if(signal?.aborted){release();throw new DOMException('Microphone request canceled.','AbortError');}
  try{recorder=new MediaRecorder(stream,{mimeType:chosen,audioBitsPerSecond:48000});}catch(e){release();throw microphoneFailure(e);}
- let resolve, reject, drop=false, timer, bytes=0;
+ let resolve, reject, drop=false, settled=false, timer, bytes=0;
+ const tracks=stream.getAudioTracks();
  const chunks=[], result=new Promise((ok,fail)=>{resolve=ok;reject=fail;});
  result.catch(()=>{});
  const stop=(cancel=false)=>{
   drop||=cancel;
-  if(recorder.state==='recording')recorder.stop();
+  if(!settled&&recorder.state==='recording')recorder.stop();
   return result;
  };
  recorder.ondataavailable=e=>{if(!drop&&e.data.size>0){bytes+=e.data.size;if(bytes>2_000_000){stop(true);onAutoStop();}else chunks.push(e.data);}};
- const fault=()=>{drop=true;clearTimeout(timer);release();reject(Error('The microphone stopped unexpectedly.'));onFault();};
+ const clean=()=>{
+  clearTimeout(timer);
+  for(const track of tracks){track.removeEventListener('mute',fault);track.removeEventListener('ended',fault);}
+  recorder.onerror=null;
+  release();
+ };
+ const fault=()=>{
+  if(settled)return;
+  settled=true;drop=true;chunks.length=0;
+  if(recorder.state!=='inactive'){try{recorder.stop();}catch{}}
+  clean();reject(Error('The microphone stopped unexpectedly.'));onFault();
+ };
  recorder.onerror=fault;
- for(const track of stream.getTracks())track.addEventListener('ended',fault,{once:true});
- recorder.onstop=()=>{clearTimeout(timer);release();resolve(drop||!chunks.length?null:new Blob(chunks,{type:(recorder.mimeType||chosen).split(';')[0]}));chunks.length=0;};
+ for(const track of tracks){track.addEventListener('mute',fault,{once:true});track.addEventListener('ended',fault,{once:true});}
+ recorder.onstop=()=>{
+  if(settled)return;
+  settled=true;clean();resolve(drop||!chunks.length?null:new Blob(chunks,{type:(recorder.mimeType||chosen).split(';')[0]}));chunks.length=0;
+ };
  let endsAt;
- try{recorder.start(250);endsAt=performance.now()+maxMs;timer=setTimeout(()=>{stop();onAutoStop();},maxMs);}catch(e){release();throw microphoneFailure(e);}
+ try{recorder.start(250);endsAt=performance.now()+maxMs;timer=setTimeout(()=>{stop();onAutoStop();},maxMs);}catch(e){settled=true;clean();throw microphoneFailure(e);}
  return {stop,stream,endsAt};
 }

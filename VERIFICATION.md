@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.79 microphone interruption
+
+- Controlled Chromium track mute verified cleanup of the actual browser
+  capture stream with no upload. A new real voice turn, normal synthesis
+  and the quiet-reply path passed at both staged authenticated HTTPS sizes.
+  This does not simulate an actual phone call or OS interruption.
+- Build, 54 Node tests and both four-test labs passed.
+
 ## 0.4.78 host architecture check
 
 - The Docker Hub registry manifests for `node:24-alpine`,

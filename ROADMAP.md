@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.79
+
+- Close a capture on a microphone-stream interruption without uploading.
+  Keep on-device call and device-switch checks separate.
+
 ## Shipped: 0.4.78
 
 - Check CPU architecture before other install checks. Verify image

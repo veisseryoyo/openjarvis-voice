@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.79
+
+- Discard a recording when the browser interrupts its microphone track
+  instead of letting that recording continue after mic audio resumes.
+
 ## 0.4.78
 
 - Stop the install preflight on a machine outside the 64-bit x86 or ARM

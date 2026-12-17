@@ -99,6 +99,13 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await page.getByText('Recording discarded. Nothing was sent.').waitFor();
  await page.waitForFunction(()=>window.testMicTracks.every(t=>t.readyState==='ended'));
  assert.equal(await page.locator('#mic-trace path').count(),0);
+ const interruptionUploads=[];const watchInterruption=r=>{if(/\/api\/(?:converse|transcribe)$/.test(r.url()))interruptionUploads.push(r.url());};page.on('request',watchInterruption);
+ await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByText('LISTENING',{exact:true}).waitFor();
+ await page.evaluate(()=>window.testMicTracks.at(-1).dispatchEvent(new Event('mute')));
+ await page.getByText('Microphone stopped. Nothing was sent.',{exact:true}).waitFor();
+ await page.waitForFunction(()=>window.testMicTracks.every(t=>t.readyState==='ended'));
+ assert.deepEqual(interruptionUploads,[]);page.off('request',watchInterruption);
+ console.log('A controlled browser microphone interruption closed the actual capture stream without upload.');
 
  await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Stop recording and send'}).waitFor();await page.getByText('LISTENING',{exact:true}).waitFor();assert.ok(await page.locator('#mic .stop-icon').isVisible());
  const captureStarted=Date.now();await page.waitForFunction(()=>{const values=[...(document.querySelector('#mic-trace path')?.getAttribute('d')||'').matchAll(/v([\d.]+)/g)].map(m=>Number(m[1]));return values.some(x=>x>2.4);});
