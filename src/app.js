@@ -10,7 +10,7 @@ import {turnMemory} from './turn-memory.js';
 import {localCalendarTime} from './calendar-time.js';
 import {deviceTimeZone} from './upstream/timezone.js';
 const $=s=>document.querySelector(s);
-const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message');
+const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message'), freshChat=$('#fresh-chat');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
 let activeReply;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, micIssue='', micIssueMessage='';
@@ -27,7 +27,7 @@ let followThread=true;
 const threadAtEnd=()=>thread.scrollHeight-thread.scrollTop-thread.clientHeight<24;
 thread.addEventListener('scroll',()=>{followThread=threadAtEnd();},{passive:true});
 window.addEventListener('resize',()=>{if(followThread)thread.scrollTop=thread.scrollHeight;},{passive:true});
-function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';const follow=threadAtEnd();thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
+function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';if(who==='You'||who==='Jarvis')e.dataset.chat='true';const follow=threadAtEnd();thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
 function refresh(){
  const modelReady=cfg?.localModelStatus==='configured';
  const speechReady=cfg?.localSpeechAvailable===true;
@@ -53,6 +53,8 @@ function refresh(){
  $('#model-note').textContent=cfg?.demo?'Use the Workspace buttons for local test data.':cfg?.voiceAvailable?`Local chat only: ${cfg.voiceModel}. Cloud model: not connected. ${cfg.localSpeechAvailable?'Local speech files installed.':'Local speech files missing.'}${account?` Account UID: ${account.uid}`:''}`:'Local chat is off.';
  for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send'))el.disabled=busy||state==='recording'||state==='permission';
  $('#send').disabled ||= !ready();
+ $('#open-fresh-chat').hidden=!thread.querySelector('[data-chat]');
+ $('#open-fresh-chat').disabled=busy||state==='permission'||state==='recording';
  $('#mic').disabled=!canRecord()||busy||state==='permission';
  $('#mic').setAttribute('aria-label',state==='recording'?'Stop recording and send':state==='speaking'?'Interrupt and start recording':'Start recording');
  $('#cancel-voice').hidden=state!=='recording';
@@ -66,6 +68,14 @@ function refresh(){
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
 function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+$('#open-fresh-chat').onclick=()=>{freshChat.returnValue='cancel';freshChat.showModal();};
+freshChat.addEventListener('close',()=>{
+ if(freshChat.returnValue!=='reset')return;
+ history=[];clearPlayback();msg.value='';
+ for(const node of thread.querySelectorAll('[data-chat]'))node.remove();
+ followThread=true;thread.scrollTop=thread.scrollHeight;
+ setState('idle','Fresh chat started. Saved notes stay available.');feedback('');msg.focus();
+});
 function askReview(a,target,zone){
  return new Promise(resolve=>{
   $('#review-label').textContent=cfg?.demo?'SAMPLE WORKSPACE · NO GOOGLE CHANGES':'GOOGLE WORKSPACE';
@@ -121,7 +131,13 @@ async function act(input,{zone}={}){
 async function getNotes(){return cfg?.demo?[...samples]:fb&&account?fb.list():[];}
 function drawNotes(notes){const container=$('#notes');container.replaceChildren();for(const n of notes){
  const row=elt('div',undefined,'note'), text=elt('span',n.text), del=elt('button','Forget');text.dir='auto';row.append(text,del);container.append(row);
- del.onclick=()=>run(async()=>{if(!confirm('Remove this saved memory?'))return;if(cfg.demo)samples=samples.filter(x=>x.id!==n.id);else await fb.forget(n.id);drawNotes(await getNotes());});
+ del.onclick=()=>run(async()=>{
+  if(!confirm('Remove this saved memory and stop using earlier chat context? Visible messages stay on the screen.'))return;
+  const status=$('#memo-status');status.textContent='';
+  try{if(cfg.demo)samples=samples.filter(x=>x.id!==n.id);else await fb.forget(n.id);}
+  catch(e){status.textContent=e.message||'Could not confirm memory removal.';return;}
+  history=[];drawNotes(notes.filter(x=>x.id!==n.id));status.textContent='Memory removed. Earlier chat context will not be sent in new turns.';
+ });
 }if(!notes.length)container.append(elt('p','No saved memories.'));}
 $('#settings-open').onclick=()=>$('#settings').showModal();
 $('#sign-in').onclick=()=>run(async()=>{account=await fb.signIn(false);if(ready())setState('idle');});

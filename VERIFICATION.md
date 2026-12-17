@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.13 fresh chat and Forget
+
+- Before reset, Cancel preserved the transcript. Confirming reset removed the
+  messages and sent a later real local model request with empty history.
+  Inspected the modal at desktop and phone sizes.
+- In sample mode, checked Forget declined and approved, the resulting
+  status, and preserved Workspace activity. No live Firebase sign-in,
+  production note change, actual phone or Umbrel tested.
+- Built, ran 33 Node tests and 3 wake-lab tests, and ran both full local
+  voice browser suites with simulated Calendar and Docs.
+
 ## 0.4.12 Workspace receipts
 
 - Unit checks cover confirmed rejection, cancellation, lost confirmation

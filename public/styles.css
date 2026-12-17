@@ -24,3 +24,5 @@ button,textarea,input,select{font:inherit}button{min-height:44px;padding:.48rem 
 .reactor[data-state=speaking] button:not(:disabled){box-shadow:0 0 22px var(--signal),0 0 55px 12px #39caff87,inset 0 0 19px #57dcff}
 
 #manual-zone{margin:0;font-size:.84rem}
+
+#open-fresh-chat{justify-self:start;margin-top:5px;min-height:44px}

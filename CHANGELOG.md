@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.13
+
+- Added an explicit fresh-chat reset under local status. Confirming clears
+  the chat and draft but not saved notes or Workspace results. Confirming
+  a saved note removal now drops earlier turn context without clearing the
+  visible transcript. Automatic recent saved notes still apply when signed in.
+
 ## 0.4.12
 
 - Manual Workspace writes distinguish a known rejection from an unknown

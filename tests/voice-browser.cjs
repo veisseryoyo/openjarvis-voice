@@ -202,7 +202,21 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await cancelPage.getByText(nextAnswer.reply,{exact:true}).waitFor();assert.equal(nextAnswer.modelReplied,true);
  assert.equal(await cancelPage.getByText('This stale reply must never appear.',{exact:true}).count(),0);
  assert.equal(await cancelPage.getByText('SPEAKING',{exact:true}).count(),0);assert.equal(await cancelControl.count(),0);
- await cancelPage.close();console.log('Canceled before upload, while waiting, and during audio at controlled browser boundaries; no late reply or audio appeared, and a real local text answer stayed readable.');
+ console.log('Canceled before upload, while waiting, and during audio at controlled browser boundaries; no late reply or audio appeared, and a real local text answer stayed readable.');
+ await cancelPage.locator('.readouts summary').click();
+ await cancelPage.getByRole('button',{name:'Start fresh chat',exact:true}).click();
+ await cancelPage.getByRole('dialog',{name:'Start a fresh chat?'}).waitFor();
+ if(process.env.JARVIS_SCREENSHOTS)await cancelPage.screenshot({path:resolve(out,`jarvis-fresh-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await cancelPage.getByRole('button',{name:'Cancel',exact:true}).click();await cancelPage.getByText(nextAnswer.reply,{exact:true}).waitFor();
+ await cancelPage.getByRole('button',{name:'Start fresh chat',exact:true}).click();
+ await cancelPage.getByRole('button',{name:'Start fresh',exact:true}).click();
+ await cancelPage.getByText('Your conversation will appear here.',{exact:true}).waitFor();
+ assert.equal(await cancelPage.getByText(nextAnswer.reply,{exact:true}).count(),0);
+ const freshTurn=cancelPage.waitForResponse(r=>r.url().endsWith('/api/converse')&&r.ok());
+ await submitOnCancelPage('A new local turn');
+ const freshResult=await freshTurn;assert.deepEqual(freshResult.request().postDataJSON().history,[]);
+ assert.deepEqual(freshResult.request().postDataJSON().memory,[]);assert.equal((await freshResult.json()).modelReplied,true);
+ await cancelPage.close();console.log('Fresh chat Cancel preserved the transcript; confirmed reset cleared it and sent the next real turn with no earlier chat context.');
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const demoPort=probe.address().port;await new Promise(r=>probe.close(r));const demoURL=`http://localhost:${demoPort}`;
  const demoProc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(demoPort),APP_ORIGIN:demoURL,JARVIS_DEMO:'1'},stdio:['ignore','pipe','inherit']});
  try{
@@ -248,6 +262,16 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await b.getByRole('button',{name:'Show results'}).click();
  await rendered.getByText(/Sample calendar handoff/).waitFor();assert.equal(await rendered.locator('div').count(),2);assert.deepEqual(sampleOutside,[]);
  console.log('Simulated Calendar blocks skipped and repeated times, reviews both exact offsets, cancels cleanly and adds exactly one approved event.');
+ await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Saved memory',exact:true}).click();
+ await b.getByRole('textbox',{name:'New memory'}).fill('Only a fixture note');await b.getByRole('button',{name:'Save memory',exact:true}).click();
+ await b.getByText('Only a fixture note',{exact:true}).waitFor();
+ b.once('dialog',d=>d.dismiss());await b.getByRole('button',{name:'Forget',exact:true}).click();
+ await b.getByText('Only a fixture note',{exact:true}).waitFor();
+ b.once('dialog',d=>d.accept());await b.getByRole('button',{name:'Forget',exact:true}).click();
+ await b.getByText('Memory removed. Earlier chat context will not be sent in new turns.',{exact:true}).waitFor();
+ await b.getByText('No saved memories.',{exact:true}).waitFor();
+ await b.getByRole('button',{name:'Close saved memory'}).click();await b.getByText(/Created Sample calendar handoff/).waitFor();
+ console.log('Simulated saved memory respected decline, confirmed removal, and kept visible Workspace results.');
  }finally{if(demoProc.exitCode===null){const exited=once(demoProc,'exit');demoProc.kill();await exited;}}
 
  }finally{await browser?.close();if(proc.exitCode===null){const exited=once(proc,'exit');proc.kill();await exited;}}
