@@ -32,3 +32,6 @@ dialog .row{flex-wrap:wrap}#review-details:focus-visible{outline-offset:2px}
 
 #review-transcript-setting{display:flex;align-items:center;gap:.45em;min-height:34px}
 #transcript-draft{display:block;margin:.35em 0}#transcript-review-help{color:var(--hot);font-size:.85rem}
+
+/* Once the conversation starts on phone-width layouts, shrink the deck so the reply, mic and composer fit together. */
+@media(max-width:550px){body.chat-started .core-heading h1{font-size:1.32rem;letter-spacing:.12em}body.chat-started .core-heading p{display:none}body.chat-started .reactor{width:106px;margin-block:5px 0}body.chat-started .console{margin-top:6px}body.chat-started .conversation{margin-top:9px}body.chat-started #thread{max-height:max(160px,calc(100dvh - 430px))}body.chat-started #mic-trace{height:20px}}

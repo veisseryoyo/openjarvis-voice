@@ -103,6 +103,18 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await page.getByText('STANDING BY',{exact:true}).waitFor();assert.equal(await play.count(),0);
  await page.screenshot({path:resolve(out,`jarvis-interrupt-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  if(!desktop){await page.setViewportSize({width:320,height:741});await checkLayout();await page.waitForFunction(()=>{const el=document.querySelector('#thread');return el.scrollHeight-el.scrollTop-el.clientHeight<2});await page.screenshot({path:resolve(out,'jarvis-interrupt-320.png'),fullPage:true});await page.setViewportSize({width:390,height:844});}
+ if(!desktop){
+  await page.waitForSelector('body.chat-started',{state:'attached'});
+  const fit=await page.evaluate(()=>{const within=r=>r.top>=0&&r.bottom<=innerHeight+1;const bubbles=[...document.querySelectorAll('.bubble')];const last=bubbles[bubbles.length-1].getBoundingClientRect();return {mic:within(document.querySelector('#mic').getBoundingClientRect()),composer:within(document.querySelector('#composer').getBoundingClientRect()),reply:last.top>=0&&last.top<innerHeight};});
+  assert.ok(fit.mic&&fit.composer&&fit.reply,JSON.stringify(fit));
+  await page.screenshot({path:resolve(out,'jarvis-compact-mobile.png')});
+  await page.setViewportSize({width:390,height:667});
+  const fitShort=await page.evaluate(()=>{const within=r=>r.top>=0&&r.bottom<=innerHeight+1;return {mic:within(document.querySelector('#mic').getBoundingClientRect()),composer:within(document.querySelector('#composer').getBoundingClientRect())};});
+  assert.ok(fitShort.mic&&fitShort.composer,JSON.stringify(fitShort));
+  await page.screenshot({path:resolve(out,'jarvis-compact-mobile-short.png')});
+  await page.setViewportSize({width:390,height:844});
+  console.log('Compact deck keeps the reply, mic and composer on screen at common phone heights.');
+ }
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.orbit-spin').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.getByRole('textbox',{name:'Type a message'}).fill('Move my example file named notes.txt to trash.');await page.getByRole('button',{name:'Send',exact:true}).click();
  await page.getByText(/This voice mode is chat only/).waitFor();assert.deepEqual(writes,[]);

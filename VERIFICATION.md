@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.28 compact phone deck
+
+- The staged phone-size browser suite asserted the latest reply, microphone
+  and composer are inside the viewport at 390x844 and 390x667 after real
+  local turns, and inspected both compact layouts. The full reactor still
+  appears before the first message and after a fresh chat; desktop layout is
+  unchanged.
+- Built, ran 39 Node tests, 3 wake tests and 2 overlap tests and ran a real
+  first browser turn over the staged authenticated HTTPS LAN fixture. No
+  physical phone, actual Docker daemon, Umbrel, Google account or new access.
+
 ## 0.4.27 explicit send after recording limit
 
 - Both staged browser sizes verified that reaching the 20-second limit ended

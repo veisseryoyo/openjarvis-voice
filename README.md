@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.27.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.28.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -26,7 +26,10 @@ discarded when you switch away and expires after one minute. Switching
 away discards an unsent recording or stops active playback. A reply that
 becomes ready in the background waits for Play audio. **Cancel reply** or Escape stops waiting while a turn is processing. If the
 text is already visible, canceling the spoken reply keeps it. After sending,
-cancel does not unsend a recording or undo processing that already happened.
+cancel does not unsend a recording or undo processing that already happened. On phone-width screens the
+title and reactor shrink once the conversation starts, so the latest reply,
+microphone and composer fit together; starting a fresh chat restores the full
+reactor.
 The app does not listen for a wake phrase or while it speaks. With a keyboard,
 focus the mic button and press Space to activate it. Typing spaces in the
 chat field will not start a recording. Escape closes an open Workspace

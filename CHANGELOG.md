@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.28
+
+- On phone-width screens the voice deck now compacts after the first chat
+  message: smaller reactor, no tagline, viewport-sized transcript. A fresh
+  chat or sign-out restores the full deck.
+
 ## 0.4.27
 
 - Recording that reaches the 20-second limit now closes the microphone and

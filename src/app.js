@@ -30,7 +30,7 @@ let followThread=true;
 const threadAtEnd=()=>thread.scrollHeight-thread.scrollTop-thread.clientHeight<24;
 thread.addEventListener('scroll',()=>{followThread=threadAtEnd();},{passive:true});
 window.addEventListener('resize',()=>{if(followThread)thread.scrollTop=thread.scrollHeight;},{passive:true});
-function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';if(who==='You'||who==='Jarvis')e.dataset.chat='true';const follow=threadAtEnd();thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
+function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';if(who==='You'||who==='Jarvis'){e.dataset.chat='true';document.body.classList.add('chat-started');}const follow=threadAtEnd();thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
 function refresh(){
  const modelReady=cfg?.localModelStatus==='configured';
  const speechReady=cfg?.localSpeechAvailable===true;
@@ -81,12 +81,13 @@ function refresh(){
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();document.body.classList.remove('chat-started');followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 $('#open-fresh-chat').onclick=()=>{freshChat.returnValue='cancel';freshChat.showModal();};
 freshChat.addEventListener('close',()=>{
  if(freshChat.returnValue!=='reset')return;
  history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();msg.value='';
  for(const node of thread.querySelectorAll('[data-chat]'))node.remove();
+ document.body.classList.remove('chat-started');
  followThread=true;thread.scrollTop=thread.scrollHeight;
  setState('idle','Fresh chat started. Saved notes stay available.');feedback('');msg.focus();
 });

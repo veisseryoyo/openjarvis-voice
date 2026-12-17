@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.28
+
+- Compact phone deck after the conversation starts. Verified the reply, mic
+  and composer fit without scrolling at 390x844 and 390x667; the full reactor
+  still opens every new chat. Native handset layouts remain pending.
+
 ## Shipped: 0.4.27
 
 - The recording limit can no longer send audio without an explicit tap.
@@ -242,7 +248,7 @@ not dates or commitments.
 
 | Problem | Idea and what to verify | Status |
 | --- | --- | --- |
-| First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Idea |
+| First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Compact deck shipped in 0.4.28; native handset and large-text checks pending |
 | Mic permission denied or revoked | Explain browser/device checks after a real rejection; test denied, revoked, and granted states. | Browser transitions verified; native OS and physical phone pending |
 | Slow startup feels like a hang | Add honest waiting cues; distinguish transcription, local model warm-up and synthesis with real stage events if useful. | Wait cues and measured stage totals shipped; live stage events pending |
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Seeded baseline shipped; target-hardware results pending |
