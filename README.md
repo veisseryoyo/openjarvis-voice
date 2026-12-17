@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.91.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.92.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -339,6 +339,12 @@ Open the small status panel after a turn to see measured server time for
 transcription, the local model and speech generation. It shows only stages
 that finished and does not count recording, network time or browser playback.
 There's no telemetry service or new account setup.
+
+Use **Copy chat transcript** in the status panel to copy the visible chat
+messages before reloading or starting fresh. It does not copy your unsent
+draft, saved-notes list, or separate Workspace results. If a chat message
+mentions a note, that message is still copied as shown. Your system can
+keep or sync its clipboard.
 
 Open the small status panel and choose **Start fresh chat** to clear visible
 chat, the local context for later turns and the current draft. Saved notes

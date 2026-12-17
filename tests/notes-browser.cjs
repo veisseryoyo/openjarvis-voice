@@ -24,7 +24,8 @@ const root=resolve(__dirname,'..');
   const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});page.setDefaultTimeout(10000);
   if(fixtureMic)await page.context().grantPermissions(['microphone'],{origin});
   const requests=[],outside=[],workspaceCalls=[];
-  let modelError=false,fixtureVersion='0.0.1';
+  let modelError=false,fixtureVersion='0.0.1',calendarReadReady=false;
+  await page.context().grantPermissions(['clipboard-read','clipboard-write'],{origin});
   await page.route('**/*',async route=>{
    const r=route.request(),u=new URL(r.url());
    if(u.origin==='https://www.googleapis.com'&&u.pathname==='/calendar/v3/calendars/primary/events'){
@@ -32,6 +33,7 @@ const root=resolve(__dirname,'..');
     if(r.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return;}
     assert.equal(r.method(),'GET');workspaceCalls.push('read');
     assert.equal(await r.headerValue('authorization'),'Bearer fixture-workspace-token');
+    if(calendarReadReady){await route.fulfill({json:{items:[{id:'fixture',summary:'Fixture Calendar event must not copy',start:{date:'2026-12-17'}}]},headers:cors});return;}
     await route.fulfill({json:{},status:401,headers:cors});return;
    }
    if(u.origin!==origin){outside.push(u.origin);await route.abort();return;}
@@ -156,6 +158,22 @@ const root=resolve(__dirname,'..');
   const fresh=await turn('Fresh chat remains signed in');assert.deepEqual(fresh.history,[]);assert.deepEqual(fresh.memory,afterForget.memory);
   await open();await page.getByRole('button',{name:'Connect Google Workspace',exact:true}).click();
   await page.getByText('fixture@example.invalid · Workspace connected',{exact:true}).waitFor();
+  calendarReadReady=true;
+  await page.getByRole('button',{name:'Upcoming events',exact:true}).click();
+  await page.getByRole('button',{name:'Show results',exact:true}).click();
+  await page.getByText(/Fixture Calendar event must not copy/).waitFor();
+  await page.getByRole('textbox',{name:'Type a message'}).fill('Do not copy this unsent draft.');
+  if(!await page.locator('.readouts').evaluate(d=>d.open))await page.locator('.readouts summary').click();
+  await page.getByRole('button',{name:'Copy chat transcript',exact:true}).click();
+  await page.getByText('Chat copied to clipboard.',{exact:true}).waitFor();
+  const copied=await page.evaluate(()=>navigator.clipboard.readText());
+  assert.match(copied,/You: Fresh chat remains signed in/);assert.match(copied,/Jarvis: Fixture reply/);
+  assert.doesNotMatch(copied,/Fixture Calendar event|unsent draft|Fixture 1:/);
+  assert.equal(await page.getByRole('textbox',{name:'Type a message'}).inputValue(),'Do not copy this unsent draft.');
+  console.log('Explicit clipboard copy included only visible chat bubbles, not notes, Workspace results or the draft.');
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(process.env.JARVIS_SCREENSHOTS,`jarvis-copy-chat-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.locator('.readouts summary').click();
+  await open();calendarReadReady=false;
   await page.getByRole('button',{name:'Upcoming events',exact:true}).click();
   await page.getByRole('button',{name:'Show results',exact:true}).click();
   await page.locator('#status').filter({hasText:/^Google Workspace access expired\. Connect Workspace again\.$/}).waitFor().catch(async error=>{console.error('Workspace fixture state:',workspaceCalls,await page.locator('#status').textContent());throw error;});
@@ -167,7 +185,7 @@ const root=resolve(__dirname,'..');
   await page.getByLabel('Title',{exact:true}).fill('Fixture title');
   await page.getByRole('button',{name:'Review only',exact:true}).click();
   await page.locator('#status').filter({hasText:/^Google Workspace access expired\. Connect Workspace again\.$/}).waitFor().catch(async error=>{console.error('Workspace fixture state:',workspaceCalls,await page.locator('#status').textContent());throw error;});
-  assert.deepEqual(workspaceCalls,['read','prepare']);
+  assert.deepEqual(workspaceCalls,['read','read','prepare']);
   assert.deepEqual((await turn('Notes after Workspace access expired')).memory,afterForget.memory);
   console.log('Simulated Workspace expiry cleared only the Workspace connection, preserved notes and never submitted a decision.');
   await open();await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Sign in with Google',exact:true}).waitFor();await close();
@@ -186,7 +204,7 @@ const root=resolve(__dirname,'..');
   assert.equal(await page.getByRole('button',{name:'Connections',exact:true}).count(),0);
   assert.ok(await page.locator('#manual-workspace').isDisabled());
   assert.ok(await page.locator('#send').isDisabled());
-  assert.deepEqual(workspaceCalls,['read','prepare']);
+  assert.deepEqual(workspaceCalls,['read','read','prepare']);
   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(process.env.JARVIS_SCREENSHOTS,`jarvis-reload-draft-${desktop?'desktop':'mobile'}.png`),fullPage:true});
   console.log('A simulated update held chat and manual Workspace controls and left the draft readable before reload.');
 

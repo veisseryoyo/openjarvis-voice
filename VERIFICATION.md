@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.92 scoped clipboard copy
+
+- Phone and desktop Chromium used the real browser test clipboard. A click
+  copied only two chat roles, leaving out the live draft, synthetic notes
+  and mocked Calendar results. No account changes or live Google requests.
+- Build, 56 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS voice first turns passed.
+
 ## 0.4.91 quiet overlap stress gate
 
 - Four synthetic pairs passed the basic quiet-projection gate: no false

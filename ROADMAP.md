@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.92
+
+- Add a user-triggered chat copy under expanded status. Do not copy
+  drafts, saved notes, or Workspace results.
+
 ## Shipped: 0.4.91
 
 - A lower threshold found quiet voices in simple fixtures but failed on

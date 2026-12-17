@@ -80,8 +80,12 @@ function refresh(){
  if(incompleteGoogleSetup())for(const el of document.querySelectorAll('[data-action],#memory-button,#manual-workspace'))el.disabled=true;
  if(setupVersionChanged)for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#memo-form button[type=submit]'))el.disabled=true;
  $('#send').disabled ||= !canChat();
- $('#open-fresh-chat').hidden=!thread.querySelector('[data-chat]');
+ const hasChat=!!thread.querySelector('[data-chat]');
+ $('#open-fresh-chat').hidden=!hasChat;
  $('#open-fresh-chat').disabled=busy||recordingLocked;
+ $('#copy-chat').hidden=!hasChat;
+ $('#copy-chat').disabled=busy||recordingLocked;
+ if(!hasChat){$('#copy-chat-status').hidden=true;$('#copy-chat-status').textContent='';}
  $('#mic').disabled=!canRecord()||busy||state==='permission'||!!heldRecording;
  $('#mic').setAttribute('aria-label',state==='recording'?(reviewTranscriptMode.checked?'Stop recording and review':'Stop recording and send'):state==='speaking'?'Interrupt and start recording':'Start recording');
  const cancelVoice=$('#cancel-voice');
@@ -107,6 +111,15 @@ function refresh(){
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){if(e?.workspaceExpired)token=undefined;feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
 function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();document.body.classList.remove('chat-started');followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+$('#copy-chat').onclick=async()=>{
+ const status=$('#copy-chat-status');status.hidden=false;
+ const lines=[...thread.querySelectorAll('article[data-chat]')].map(row=>`${row.firstElementChild.textContent}: ${row.lastElementChild.textContent}`);
+ if(!lines.length){status.textContent='No chat to copy.';return;}
+ try{
+  await navigator.clipboard.writeText(lines.join('\n\n'));
+  status.textContent='Chat copied to clipboard.';
+ }catch{status.textContent='Clipboard access was blocked. You can select and copy the visible text instead.';}
+};
 $('#open-fresh-chat').onclick=()=>{freshChat.returnValue='cancel';freshChat.showModal();};
 freshChat.addEventListener('close',()=>{
  if(freshChat.returnValue!=='reset')return;

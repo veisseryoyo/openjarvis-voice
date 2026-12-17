@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.92
+
+- Add an explicit local clipboard copy for the visible chat, useful before
+  a reload. Saved notes, drafts and Workspace results are left out.
+
 ## 0.4.91
 
 - Add quiet-overlap and changing-room stress cases to the offline voice
