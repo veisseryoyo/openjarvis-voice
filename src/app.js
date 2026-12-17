@@ -262,7 +262,7 @@ $('#memo-form').onsubmit=e=>{
 async function voiceRequest(path,payload,signal){
  const deadline=AbortSignal.timeout(95000);
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,deadline]):deadline});
- if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component,httpStatus:r.status});}
+ if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component,httpStatus:r.status,transcript:data?.transcript});}
  return r;
 }
 function rememberTurn(role,text){if(text)history=[...history,{role,text:text.slice(0,2000)}].slice(-8);}
@@ -395,14 +395,18 @@ async function transcribeForReview(clip,reply){
  const response=await voiceRequest('/api/transcribe',{clip},signal).catch(e=>{
   signal.throwIfAborted();if(e.component==='speech')speechIssue=true;throw e;
  });
- const {transcript}=await response.json();signal.throwIfAborted();stopSlowReplyCue(reply);
- if(document.hidden){setState('idle','Transcript discarded. Nothing was sent to the model.');return;}
+ const {transcript}=await response.json();
+ await reviewTranscriptDraft(transcript,reply);
+}
+async function reviewTranscriptDraft(transcript,reply,{contextOverflow=false}={}){
+ const {signal}=reply.controller;signal.throwIfAborted();stopSlowReplyCue(reply);
+ if(document.hidden){setState('idle',contextOverflow?'Transcript discarded. It was not sent again.':'Transcript discarded. Nothing was sent to the model.');return;}
  if(typeof transcript!=='string'||!transcript.trim()){
   setState('idle','No words were recognized. Nothing was sent to the model.');return;
  }
  speechWorked=true;speechIssue=false;
  setState('idle','Review the transcript before sending it to the model.');
- let candidate=transcript,notice='',attempted=false;
+ let candidate=transcript,notice=contextOverflow?'The conversation was too long for the local model. Shorten this transcript, then choose Send transcript.':'',attempted=contextOverflow;
  for(;;){
   const text=await reviewRecognizedText(candidate,notice);signal.throwIfAborted();
   if(!text){setState('idle',attempted?'Transcript discarded. It was not sent again.':'Transcript discarded. Nothing was sent to the model.');return;}
@@ -411,7 +415,7 @@ async function transcribeForReview(clip,reply){
    signal.throwIfAborted();
    if(document.hidden||reply.received)throw error;
    stopSlowReplyCue(reply);candidate=text;attempted=true;
-   notice='No reply came back. Your edits are still here. Send transcript to try again, or choose Cancel.';
+   notice=error.component==='conversation'?'The conversation is still too long. Shorten your edited transcript further, or choose Cancel.':'No reply came back. Your edits are still here. Send transcript to try again, or choose Cancel.';
    setState('idle','Review your edited transcript or cancel.');
   }
  }
@@ -446,7 +450,14 @@ async function sendRecording(blobPromise){
   if(!blob)throw Error('No audio was recorded.');
   const clip=await waitForReplyStep(toProviderClip(blob),signal);
   if(reviewTranscriptMode.checked)await transcribeForReview(clip,reply);
-  else await converse({clip},reply);
+  else{
+   try{await converse({clip},reply);}
+   catch(error){
+    signal.throwIfAborted();
+    if(error.component!=='conversation'||error.httpStatus!==413||typeof error.transcript!=='string'||!error.transcript.trim())throw error;
+    await reviewTranscriptDraft(error.transcript,reply,{contextOverflow:true});
+   }
+  }
  }));
 }
 async function finishRecording(discard=false){

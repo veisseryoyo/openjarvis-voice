@@ -166,6 +166,28 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   assert.deepEqual(soundRequests,[]);page.off('request',watchSound);
   await page.locator('.readouts summary').click();await quiet.uncheck();await page.locator('.readouts summary').click();
   console.log('Text replies only kept real mic input and model text but issued no speech receipt or synthesis request.');
+  let overlongAudio;
+  await page.route('**/api/converse',route=>{
+   overlongAudio=route.request().postDataJSON();
+   return route.fulfill({status:413,json:{component:'conversation',error:'Fixture context limit.',transcript:'Fixture words for the overlong recording.'}});
+  },{times:1});
+  await composer.fill('Keep this separate typed draft.');
+  await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByText('LISTENING',{exact:true}).waitFor();await page.waitForTimeout(650);
+  await page.getByRole('button',{name:'Stop recording and send'}).click();
+  const recover=page.locator('#transcript-review');await recover.waitFor();
+  await recover.getByText(/The conversation was too long/).waitFor();
+  assert.ok(overlongAudio.clip.audio);
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  assert.equal(await page.locator('#transcript-draft').inputValue(),'Fixture words for the overlong recording.');
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-overflow-transcript-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.locator('#transcript-draft').fill('Give me one small desk cleanup step.');
+  const manual=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
+  await recover.getByRole('button',{name:'Send transcript',exact:true}).click();
+  const manualResponse=await manual;const manualInput=manualResponse.request().postDataJSON();
+  assert.equal(manualInput.message,'Give me one small desk cleanup step.');assert.equal(manualInput.clip,undefined);assert.ok((await manualResponse.json()).modelReplied);
+  await stop.waitFor();await stop.click();
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  console.log('An overlong audio turn opened a transcript draft; only the explicitly edited text was sent again.');
   await page.route('**/api/converse',route=>route.fulfill({status:502,json:{component:'model',error:'Test only: model reply failed.'}}),{times:1});
   await composer.fill('Test model recovery');await page.getByRole('button',{name:'Send',exact:true}).click();
   await page.getByText('MODEL ERROR',{exact:true}).waitFor();

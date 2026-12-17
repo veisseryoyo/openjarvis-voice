@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.88
+
+- Offer an editable transcript when a recorded turn is recognized but
+  too long to answer. Never replay the audio or replace a typed draft.
+
 ## 0.4.87
 
 - Explain a confirmed local context limit separately from an Ollama outage.

@@ -158,7 +158,11 @@ async function handler(req,res){
     }
     const timing=voiceTimingHeader(timings);if(timing)res.setHeader('Server-Timing',timing);
     return send(200,{...plan,speechId});
-   }catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err)});}finally{active=false;}
+   }catch(err){
+    if(signal.aborted)return;
+    const draft=clip&&err.component==='conversation'&&err.status===413&&typeof err.transcript==='string'?{transcript:err.transcript}:{};
+    return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err),...draft});
+   }finally{active=false;}
   }
   if(req.method==='POST'&&['/api/review','/api/decide'].includes(req.url)){
    if(demo)return send(503,{error:'Live Workspace writes are disabled in sample mode.',notApplied:true});

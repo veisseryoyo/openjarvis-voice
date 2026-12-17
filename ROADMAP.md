@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.88
+
+- Recover the recognized words from an overlong voice turn, with a
+  deliberate text-only resend. Keep direct voice as the default.
+
 ## Shipped: 0.4.87
 
 - Guide the user when a long turn exceeds the local model context window.

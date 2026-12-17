@@ -56,7 +56,7 @@ export function makeLocalBrain({model='qwen3:1.7b',speech,fetcher=fetch}={}){
    if(r.status===400){
     const details=await r.json().catch(()=>null);
     if(typeof details?.error==='string'&&/request \(\d+ tokens\) exceeds the available context size \(\d+ tokens\)/i.test(details.error)){
-     throw invalid('This turn is too long for the local model. Shorten your message or start a fresh chat, then send it again.',413,'conversation');
+     throw Object.assign(invalid('This turn is too long for the local model. Shorten your message or start a fresh chat, then send it again.',413,'conversation'),clip?{transcript:text.slice(0,1500)}:{});
     }
    }
    if(r.status>=500)throw invalid('Ollama could not finish the reply. Check its logs and available RAM on the home server, then use Check local setup.');

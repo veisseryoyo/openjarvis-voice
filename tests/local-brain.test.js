@@ -95,4 +95,7 @@ test('a confirmed context overflow is a separate conversation error with no retr
  }});
  await assert.rejects(brain.converse({message:'Test message'}),err=>err.status===413&&err.component==='conversation'&&/Shorten your message/.test(err.message)&&!err.message.includes('fixture raw tail'));
  assert.equal(requests,1);
+ const clip={mimeType:'audio/pcm',audio:Buffer.alloc(20000).toString('base64')};
+ await assert.rejects(brain.converse({clip}),err=>err.status===413&&err.component==='conversation'&&err.transcript==='My English chat test');
+ assert.equal(requests,2);
 });

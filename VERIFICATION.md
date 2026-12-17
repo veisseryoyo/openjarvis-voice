@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.88 overlong voice draft recovery
+
+- Both staged authenticated HTTPS browser sizes captured audio, received a
+  controlled context error with recognized text, and reopened the draft.
+  The explicitly edited text got a real model reply with no audio resend
+  and the independent typed draft stayed intact. Controlled model test
+  covered transcription on the overflow error.
+- Build, 56 Node tests, both four-test labs and real voice first turns passed.
+
 ## 0.4.87 context overflow recovery
 
 - The staged server received a valid token-dense fixture at the default
