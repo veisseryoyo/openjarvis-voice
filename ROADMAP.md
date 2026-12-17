@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.34
+
+- Failed speech-file mounts and empty downloads no longer look ready.
+  A real voice turn still verifies the engine, beyond file checks.
+
 ## Shipped: 0.4.33
 
 - Tested two-tap rolling echo estimation on three synthetic fixture pairs.

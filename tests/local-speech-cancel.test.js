@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,writeFile,readFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,rm,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
@@ -27,5 +27,19 @@ test('canceling speech stops an active child and preserves the abort reason', {s
     assert.throws(()=>process.kill(pid,0),{code:'ESRCH'});
    }finally{controller.abort();await pending.catch(()=>{});await rm(join(modelDir,'child-pid'),{force:true});}
   }
+ }finally{await rm(modelDir,{recursive:true,force:true});}
+});
+
+
+test('speech readiness rejects an empty model or a directory at the model path',async()=>{
+ const modelDir=await mkdtemp(join(tmpdir(),'jarvis-speech-files-'));
+ const [whisper,piper,conf]=['ggml-tiny.en.bin','en_US-ljspeech-medium.onnx','en_US-ljspeech-medium.onnx.json'].map(n=>join(modelDir,n));
+ const speech=localSpeech({modelDir,python:'not-used-by-this-test'});
+ try{
+  await writeFile(whisper,'fixture');await writeFile(piper,'fixture');await writeFile(conf,'');
+  assert.equal(speech.available(),false);
+  await assert.rejects(speech.transcribe(Buffer.alloc(10000)),{status:503,component:'speech',message:/missing, empty, or unreadable/});
+  await rm(conf);await mkdir(conf);assert.equal(speech.available(),false);
+  await rm(conf,{recursive:true});await writeFile(conf,'{}');assert.equal(speech.available(),true);
  }finally{await rm(modelDir,{recursive:true,force:true});}
 });

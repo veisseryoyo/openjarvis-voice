@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.34 speech-file readiness
+
+- Unit checks rejected a zero-byte file and a directory in the model slot.
+  A live test server reported ready, then not ready after truncation, then
+  ready again with the repaired fixture. The presence check does not decode
+  or hash the files. Both staged full browser voice suites and both
+  authenticated HTTPS first-turn tests passed using the real local assets.
+- Build, 40 Node tests, 3 wake and 4 overlap tests passed. No actual
+  Umbrel install or real Google account changes.
+
 ## 0.4.33 offline rolling echo comparison
 
 - Ran three locally synthesized pairs through fixed and rolling estimates,

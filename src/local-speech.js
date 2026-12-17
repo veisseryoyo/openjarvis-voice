@@ -1,15 +1,19 @@
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {existsSync} from 'node:fs';
+import {accessSync,constants,statSync} from 'node:fs';
 import {join} from 'node:path';
 const script=fileURLToPath(new URL('../speech/local.py',import.meta.url));
 const names=['ggml-tiny.en.bin','en_US-ljspeech-medium.onnx','en_US-ljspeech-medium.onnx.json'];
 function speechError(message){return Object.assign(Error(message),{status:503,component:'speech'});}
 export function localSpeech({python='python3',modelDir='/models'}={}){
- const available=()=>names.every(name=>existsSync(join(modelDir,name)));
+ const available=()=>names.every(name=>{
+  const path=join(modelDir,name);
+  try{const info=statSync(path);if(!info.isFile()||!info.size)return false;accessSync(path,constants.R_OK);return true;}
+  catch{return false;}
+ });
  function invoke(mode,input,signal){
   if(signal?.aborted)return Promise.reject(signal.reason);
-  if(!available())return Promise.reject(speechError('The local Whisper and Piper speech models are not installed.'));
+  if(!available())return Promise.reject(speechError('The local Whisper and Piper model files are missing, empty, or unreadable.'));
   return new Promise((resolve,reject)=>{
    const p=spawn(python,[script,mode],{stdio:['pipe','pipe','ignore'],env:{PATH:process.env.PATH,LOCAL_SPEECH_MODELS:modelDir,OMP_NUM_THREADS:'2',OPENBLAS_NUM_THREADS:'2',PYTHONDONTWRITEBYTECODE:'1'}});
    let chunks=[],n=0,done=false;

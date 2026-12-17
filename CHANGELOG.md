@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.34
+
+- Speech readiness no longer reports empty, unreadable or directory
+  placeholders as installed model files.
+
 ## 0.4.33
 
 - Added a file-only comparison of a rolling and fixed playback reference.

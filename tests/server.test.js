@@ -40,6 +40,8 @@ test('setup recheck notices newly mounted speech files and short audio is not a 
   assert.equal(await check(),false);
   for(const file of ['ggml-tiny.en.bin','en_US-ljspeech-medium.onnx','en_US-ljspeech-medium.onnx.json'])await writeFile(join(modelDir,file),'presence fixture, never decoded');
   assert.equal(await check(),true);
+  await writeFile(join(modelDir,'ggml-tiny.en.bin'),'');assert.equal(await check(),false);
+  await writeFile(join(modelDir,'ggml-tiny.en.bin'),'restored');assert.equal(await check(),true);
   const r=await fetch(`${url}/api/converse`,{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({clip:{audio:Buffer.alloc(80).toString('base64'),mimeType:'audio/pcm'}})});
   assert.equal(r.status,400);const e=await r.json();assert.equal(e.component,'recording');assert.match(e.error,/a little longer/);
  }finally{stop();await rm(modelDir,{recursive:true,force:true});}
