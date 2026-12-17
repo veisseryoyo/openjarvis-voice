@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.40 lab-only joke attribution
+
+- Ran 48 real local turns: stock and one candidate on both models with the
+  same seeded fixture set. Read the targeted replies in both comparisons.
+  The candidate did not meet the bar for tone and speaker attribution.
+  Build, 42 Node tests, 4 wake tests and 4 overlap tests passed. App runtime
+  and access unchanged.
+
 ## 0.4.39 offline wake phrase near misses
 
 - A fresh set of 3 intended and 11 negative synthetic clips went through the

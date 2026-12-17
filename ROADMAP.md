@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.40
+
+- Compared a banter-only instruction that attributes the joke to the user.
+  The smaller model still confused the speaker and the larger model grew
+  less concise. Keep the current prompt.
+
 ## Shipped: 0.4.39
 
 - The wake lab tested two more audio near misses. One passed the transcript

@@ -146,3 +146,26 @@ Jarvis. Some 1.7B replies instead chided the user or ran long. Passing the
 phrase count alone did not make the conversation better. The stock prompt
 stays unchanged. These short runs are diagnostics, not quantitative proof of
 quality across devices or sampling runs.
+
+### Who told the joke? (0.4.40)
+
+The lab-only `user-told-joke` variant changes the stock prompt only for the
+short, explicit "I was joking" inputs it already recognizes. It removes the
+fixed example and asks for one short, dry acknowledgement that attributes the
+joke to the user and uses "sir".
+
+```sh
+node lab/dialogue/repetition.mjs qwen3:0.6b - 917 stock
+node lab/dialogue/repetition.mjs qwen3:0.6b - 917 user-told-joke
+node lab/dialogue/repetition.mjs qwen3:1.7b - 917 stock
+node lab/dialogue/repetition.mjs qwen3:1.7b - 917 user-told-joke
+```
+
+All four local runs completed the 12 examples. On both targeted inputs the
+0.6B candidate echoed the user's line or contradicted it. The 1.7B candidate
+attributed the joke to the user both times, but both replies were more
+corrective and longer than the stock acknowledgement. The broad greeting
+and serious-topic prompts were left unchanged in this experiment. None of
+the three serious-topic replies in any run contained the canned joke phrases.
+The shared joke count alone would favor the candidate while missing these
+problems. The live prompt remains unchanged.

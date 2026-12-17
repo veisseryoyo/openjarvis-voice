@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.40
+
+- Tested a short offline wording change that explains who told the joke.
+  Neither model met the adoption checks consistently. No live prompt change.
+
 ## 0.4.39
 
 - The file-only wake lab rejects possessive and hyphenated phrase prefixes

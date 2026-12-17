@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 // turns (keep_alive below) and does not interpret timing as latency evidence.
 
 const [model='qwen3:0.6b', implementation, seedArg='917', variant='stock'] = process.argv.slice(2);
-if(!['stock','less-formal','no-banter-example'].includes(variant))throw Error('Use stock, less-formal or no-banter-example.');
+if(!['stock','less-formal','no-banter-example','user-told-joke'].includes(variant))throw Error('Use stock, less-formal, no-banter-example or user-told-joke.');
 const {makeLocalBrain}=await import(implementation&&implementation!=='-'?pathToFileURL(resolve(implementation)):new URL('../../src/local-brain.js',import.meta.url));
 const seed=Number(seedArg);
 if(!Number.isSafeInteger(seed)||seed<0)throw Error('Use a non-negative integer seed.');
@@ -25,7 +25,8 @@ const fetcher=async (url,options)=>{
   if(system?.role!=='system'||typeof system.content!=='string'||!system.content.includes(casual))throw Error('This experiment requires the known stock prompt.');
   if(variant==='less-formal')system.content=system.content.replace(casual,'Use sir in casual replies when it sounds natural. For a greeting alone, greet back without a stock offer of assistance. Answer the current message; do not repeat it.');
   if(system.content.includes(' The user says they were joking.')&&!system.content.includes(banter))throw Error('This experiment requires the known stock banter example.');
-  system.content=system.content.replace(banter,variant==='less-formal'?' Briefly acknowledge it as a dry, friendly butler with fresh wording.':' Acknowledge it in one short line as a dry, witty butler and call the user sir.');
+  const ending=variant==='less-formal'?' Briefly acknowledge it as a dry, friendly butler with fresh wording.':variant==='user-told-joke'?' In one short, dry but friendly sentence, acknowledge the joke the user made and address them as sir. The user made the joke, not Jarvis. Do not repeat the user’s words.':' Acknowledge it in one short line as a dry, witty butler and call the user sir.';
+  system.content=system.content.replace(banter,ending);
  }
  return fetch(url,{...options,body:JSON.stringify(request)});
 };
