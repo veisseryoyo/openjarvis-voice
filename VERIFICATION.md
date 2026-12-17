@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.95 installed model fingerprint
+
+- Unit checks verify exact tag matching, valid SHA-256 and no misleading
+  digest on invalid or missing results. Both staged authenticated Chromium
+  sizes displayed the official 0.6B fingerprint, verified against the
+  downloaded manifest, then answered a real voice turn.
+- Build, 58 Node tests, 4 wake tests and 6 overlap tests passed.
+
 ## 0.4.94 smaller first-boot default
 
 - Both sample profiles render the new 0.6B default and the explicit 1.7B

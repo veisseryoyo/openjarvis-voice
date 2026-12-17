@@ -27,15 +27,20 @@ const localPrompt=(history,memory)=>{
 };
 export function makeLocalBrain({model=DEFAULT_LOCAL_MODEL,speech,fetcher=fetch}={}){
  if(!models.has(model))throw Error('Set an approved small local Ollama model name.');
- async function status(){
+ async function inventory(){
+  const offline={localModelStatus:'offline',localModelDigest:null};
   try{
    const r=await fetcher(`${base}/api/tags`,{redirect:'error',signal:AbortSignal.timeout(1600)});
-   if(!r.ok)return 'offline';
+   if(!r.ok)return offline;
    const d=await r.json();
-   if(!Array.isArray(d?.models)||d.models.some(m=>typeof m?.name!=='string'&&typeof m?.model!=='string'))return 'offline';
-   return d.models.some(m=>m.name===model||m.model===model)?'configured':'model-missing';
-  }catch{return 'offline';}
+   if(!Array.isArray(d?.models)||d.models.some(m=>typeof m?.name!=='string'&&typeof m?.model!=='string'))return offline;
+   const matched=d.models.find(m=>m.name===model||m.model===model);
+   if(!matched)return {localModelStatus:'model-missing',localModelDigest:null};
+   const fingerprint=typeof matched.digest==='string'?/^(?:sha256:)?([a-f0-9]{64})$/i.exec(matched.digest)?.[1]:null;
+   return {localModelStatus:'configured',localModelDigest:fingerprint?.toLowerCase()??null};
+  }catch{return offline;}
  }
+ async function status(){return (await inventory()).localModelStatus;}
  async function say({clip,message,memory=[],history=[],signal,timings}){
   signal?.throwIfAborted();
   const speechStarted=performance.now();
@@ -72,5 +77,5 @@ export function makeLocalBrain({model=DEFAULT_LOCAL_MODEL,speech,fetcher=fetch}=
   if(timings)timings.model=performance.now()-modelStarted;
   return {reply,action:null,transcript,modelReplied:true};
  }
- return {status,converse:say,speak:({text,signal})=>speech.speak(text,{signal})};
+ return {status,inventory,converse:say,speak:({text,signal})=>speech.speak(text,{signal})};
 }

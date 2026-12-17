@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.95
+
+- Report the exact tagged model fingerprint in local status without
+  printing invalid values. Refresh it on a setup recheck.
+
 ## Shipped: 0.4.94
 
 - Start fresh setups with the official lower-RAM model already tested.

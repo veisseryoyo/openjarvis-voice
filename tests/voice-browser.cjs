@@ -64,6 +64,9 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  if(lanTest)assert.equal(await page.evaluate(()=>window.isSecureContext),true);await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();
  await page.getByText(`Home app version: ${expectedVersion}`,{exact:true}).waitFor();
  await page.getByText(`Selected Ollama model: ${realCfg.voiceModel}`,{exact:true}).waitFor();
+ assert.match(realCfg.localModelDigest,/^[a-f0-9]{64}$/);
+ if(process.env.JARVIS_EXPECT_MODEL_DIGEST)assert.equal(realCfg.localModelDigest,process.env.JARVIS_EXPECT_MODEL_DIGEST);
+ await page.getByText(`Installed model fingerprint: ${realCfg.localModelDigest.slice(0,12)}`,{exact:true}).waitFor();
  if(process.env.JARVIS_SCREENSHOTS&&!lanTest)await page.screenshot({path:resolve(out,`jarvis-app-version-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();
  const violation=await page.evaluate(async()=>{
@@ -194,11 +197,12 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   await composer.fill('Test model recovery');await page.getByRole('button',{name:'Send',exact:true}).click();
   await page.getByText('MODEL ERROR',{exact:true}).waitFor();
   const reportedTag=desktop?realCfg.voiceModel:'fixture-replacement:latest';
-  await page.route('**/config.json',route=>route.fulfill({json:{...realCfg,voiceModel:reportedTag}}),{times:1});
+  await page.route('**/config.json',route=>route.fulfill({json:{...realCfg,voiceModel:reportedTag,localModelDigest:desktop?realCfg.localModelDigest:null}}),{times:1});
   await page.getByRole('button',{name:'Check local setup'}).click();
   await page.getByText('Local voice files and model found. Try the microphone to verify a reply.').waitFor();
   await page.locator('.readouts summary').click();
   await page.getByText(`Selected Ollama model: ${reportedTag}`,{exact:true}).waitFor();
+  assert.equal(await page.locator('#model-fingerprint').isVisible(),desktop);
   await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();
   assert.equal(await page.getByText('Local model: replied this session',{exact:true}).count(),0);
   assert.equal(await page.getByText(/Last turn on server:/).count(),0);

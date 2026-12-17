@@ -111,7 +111,7 @@ async function handler(req,res){
  }
  try{
   if(req.method==='GET'&&req.url==='/healthz')return send(200,{status:'ok'});
-  if(req.method==='GET'&&req.url==='/config.json')return send(200,{...config,localSpeechAvailable:speech.available(),localModelStatus:demo?'demo':await voiceApi.status()});
+  if(req.method==='GET'&&req.url==='/config.json')return send(200,{...config,localSpeechAvailable:speech.available(),...(demo?{localModelStatus:'demo',localModelDigest:null}:await voiceApi.inventory())});
   if(req.method==='POST'&&['/api/converse','/api/speak','/api/transcribe'].includes(req.url)){
    if(demo)return send(503,{error:'Local conversation is disabled in sample mode.'});
    if(req.headers.origin!==origin.origin||req.headers['content-type']!=='application/json')return send(403,{error:'Open the local app to request a reply.'});

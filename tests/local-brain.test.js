@@ -99,3 +99,12 @@ test('a confirmed context overflow is a separate conversation error with no retr
  await assert.rejects(brain.converse({clip}),err=>err.status===413&&err.component==='conversation'&&err.transcript==='My English chat test');
  assert.equal(requests,2);
 });
+
+
+test('installed model inventory reports only the exact tag with a valid hexadecimal digest',async()=>{
+ const inspect=async models=>makeLocalBrain({speech,fetcher:async()=>Response.json({models})}).inventory();
+ assert.deepEqual(await inspect([{name:'qwen3:1.7b',digest:'f'.repeat(64)}]),{localModelStatus:'model-missing',localModelDigest:null});
+ assert.deepEqual(await inspect([{name:'qwen3:0.6b',digest:'bad fixture digest'}]),{localModelStatus:'configured',localModelDigest:null});
+ const hash='5a'.repeat(32);
+ assert.deepEqual(await inspect([{model:'qwen3:0.6b',digest:'sha256:'+hash.toUpperCase()}]),{localModelStatus:'configured',localModelDigest:hash});
+});

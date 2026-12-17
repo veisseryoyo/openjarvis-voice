@@ -58,6 +58,9 @@ function refresh(){
  version.textContent=version.hidden?'':`Home app version: ${cfg.version}`;
  const selectedModel=$('#selected-model');selectedModel.hidden=!ready();
  selectedModel.textContent=selectedModel.hidden?'':`Selected Ollama model: ${cfg.voiceModel}`;
+ const fingerprint=$('#model-fingerprint');
+ fingerprint.hidden=!canChat()||typeof cfg.localModelDigest!=='string'||!/^[a-f0-9]{64}$/.test(cfg.localModelDigest);
+ fingerprint.textContent=fingerprint.hidden?'':`Installed model fingerprint: ${cfg.localModelDigest.slice(0,12)}`;
  const timingCopy=describeVoiceTiming(lastVoiceTiming);
  ti.hidden=!timingCopy||fixture;ti.textContent=timingCopy?`Last turn on server: ${timingCopy}`:'';
  const ni=$('#memory-readout');
@@ -575,7 +578,7 @@ $('#retry-voice').onclick=()=>void run(async()=>{
   setupVersionChanged=true;for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close('cancel');setState('idle');
   return;
  }
- cfg={...cfg,voiceModel:health.voiceModel,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus};
+ cfg={...cfg,voiceModel:health.voiceModel,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus,localModelDigest:health.localModelDigest};
  modelIssue=false;speechIssue=false;
  const modelUp=cfg.localModelStatus==='configured';
  const note=modelUp?(cfg.localSpeechAvailable?'Local voice files and model found. Try the microphone to verify a reply.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';

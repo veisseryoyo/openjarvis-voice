@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.95
+
+- Show the installed model fingerprint when the local Ollama service
+  supplies a valid digest. Keep that separate from proof of a reply.
+
 ## 0.4.94
 
 - Make official Qwen3 0.6B the new-install default. Keep explicit 1.7B
