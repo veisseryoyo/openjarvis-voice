@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.72
+
+- Add a developer check for binary speech dependencies on Debian Bookworm
+  and document what it does and does not prove for AMD64 and ARM64.
+
 ## 0.4.71
 
 - Extend the disposable Firestore test to check the recent-notes query,

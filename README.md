@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.71.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.72.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -107,7 +107,10 @@ that audio while the original request is still valid. It may still be slow; keep
   If either is already used, do not replace the existing service. `8196` is
   configurable in the env file; `11435` is fixed in this version. If `11435`
   is occupied, stop and choose a safe deployment plan before proceeding.
-- Both Docker images, Python wheels and models need disk space. Allow several
+- The Python 3.11 speech wheels resolved for 64-bit x86 (`x86_64`) and
+  ARM (`aarch64`). That is a package check, not a Docker build or a test on
+  either Umbrel architecture. Other targets, including 32-bit ARM, are
+  unverified. Both Docker images, Python wheels and models need disk space. Allow several
   GB free before downloading; models alone are about 1.4 GB for Ollama's 1.7B
   tag and about 135 MiB for the speech files. No GPU is required for the test;
   actual response time depends on the hardware and other workloads.

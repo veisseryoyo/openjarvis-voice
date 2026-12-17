@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.72
+
+- Check the pinned speech packages and their binary dependencies for
+  x86-64 and ARM64 before treating a Docker build as ready for either.
+
 ## Shipped: 0.4.71
 
 - Check real emulator ordering, limits and deletion using fixture accounts.

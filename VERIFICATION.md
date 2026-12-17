@@ -1,5 +1,18 @@
 # Local Voice Edition verification
 
+## 0.4.72 binary speech dependencies
+
+- `bash tests/speech-wheel-matrix.sh` used pip to resolve and download
+  binary wheel sets from PyPI for CPython 3.11, x86-64 and ARM64, with
+  a glibc 2.36 ceiling. Sources: [Bookworm Python](https://packages.debian.org/bookworm/python3),
+  [Bookworm glibc](https://packages.debian.org/bookworm/libc6), and
+  [pip target selection](https://pip.pypa.io/en/stable/cli/pip_download/).
+  The test does not run a container, verify architecture support or lock
+  unpinned transitive dependencies.
+- Clean x86-64 Python 3.11 installed that wheel set offline; real staged
+  0.6B browser voice passed at phone and desktop sizes. No ARM64 execution.
+  Build, 51 Node tests and both four-test labs also passed.
+
 ## 0.4.71 ordered saved notes
 
 - Firestore Emulator 1.19.8 passed both suites in an isolated namespace. The
