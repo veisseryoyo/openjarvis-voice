@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.74
+
+- Ordinary local and sample pages no longer allow browser requests to
+  optional Google services. Complete Google setup retains its restrictions.
+
 ## 0.4.73
 
 - Separate malformed Ollama discovery from a missing model and show

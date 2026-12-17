@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.74 local-only browser policy
+
+- Chromium blocked a test Google fetch before any outside network request
+  in both authenticated HTTPS browser sizes; the full local voice path
+  still worked. Header tests cover missing, partial, sample and complete
+  Google setup. The signed-in synthetic browser suite also passed.
+- Build, 53 Node tests and both four-test labs passed. No live Google.
+
 ## 0.4.73 local model error recovery
 
 - Controlled tests verified malformed discovery is not called a missing

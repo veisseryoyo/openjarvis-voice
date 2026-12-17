@@ -87,7 +87,11 @@ async function body(req,max=32768){let size=0, data=[];for await(const c of req)
 const voiceComponent=err=>['speech','model','recording'].includes(err.component)?{component:err.component}:{};
 function headers(res){
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');
- res.setHeader('Content-Security-Policy',`default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self'; media-src 'self' blob:; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src https://${authDomain} https://accounts.google.com; connect-src 'self' https://*.googleapis.com https://docs.googleapis.com https://accounts.google.com https://${authDomain}`);
+ const allowGoogle=firebaseConfigured&&!demo;
+ const scripts=allowGoogle?' https://apis.google.com':'';
+ const frames=allowGoogle?`https://${authDomain} https://accounts.google.com`:"'none'";
+ const connections=allowGoogle?` https://*.googleapis.com https://docs.googleapis.com https://accounts.google.com https://${authDomain}`:'';
+ res.setHeader('Content-Security-Policy',`default-src 'self'; script-src 'self'${scripts}; style-src 'self'; media-src 'self' blob:; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; frame-src ${frames}; connect-src 'self'${connections}`);
  res.setHeader('Cross-Origin-Opener-Policy','same-origin-allow-popups');res.setHeader('Permissions-Policy','microphone=(self), camera=(), geolocation=()');
  if(origin.protocol==='https:')res.setHeader('Strict-Transport-Security','max-age=86400');
 }

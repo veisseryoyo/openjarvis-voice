@@ -47,6 +47,14 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await page.getByText(`Selected Ollama model: ${realCfg.voiceModel}`,{exact:true}).waitFor();
  if(process.env.JARVIS_SCREENSHOTS&&!lanTest)await page.screenshot({path:resolve(out,`jarvis-app-version-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();
+ const violation=await page.evaluate(async()=>{
+  const policy=new Promise(resolve=>document.addEventListener('securitypolicyviolation',e=>resolve({blocked:e.blockedURI,directive:e.effectiveDirective}),{once:true}));
+  await fetch('https://www.googleapis.com/jarvis-test-only-never-send',{signal:AbortSignal.timeout(500)}).catch(()=>{});
+  return await Promise.race([policy,new Promise(resolve=>setTimeout(()=>resolve(null),1000))]);
+ });
+ assert.match(violation?.blocked??'',/^https:\/\/www\.googleapis\.com/);
+ assert.equal(violation.directive,'connect-src');assert.deepEqual(outside,[]);
+
  const composer=page.getByRole('textbox',{name:'Type a message'});await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Start recording',exact:true}).focus();await page.keyboard.press('Space');await page.getByText('LISTENING',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();

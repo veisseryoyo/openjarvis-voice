@@ -14,7 +14,7 @@ const root=resolve(__dirname,'..');
  }]});
  const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
  const origin=`http://localhost:${port}`;
- const server=spawn(process.execPath,['serve.js'],{cwd:root,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin},stdio:['ignore','pipe','inherit']});
+ const server=spawn(process.execPath,['serve.js'],{cwd:root,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin,FIREBASE_PROJECT_ID:'demo-openjarvis-notes-browser',FIREBASE_APP_ID:'fixture-app',FIREBASE_WEB_API_KEY:'not-a-real-key'},stdio:['ignore','pipe','inherit']});
  let browser;
  try{
   await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Local app did not start.');})]);

@@ -140,3 +140,23 @@ test('without speech assets the server returns text without issuing an audio rec
   assert.equal(r.status,200);const reply=await r.json();assert.match(reply.reply,/chat only/);assert.equal(reply.speechId,null);
  }finally{stop();await rm(empty,{recursive:true,force:true});}
 });
+
+
+test('local, sample and incomplete setup do not allow browser requests to optional Google services',async()=>{
+ const complete={FIREBASE_PROJECT_ID:'fixture-project',FIREBASE_APP_ID:'fixture-app',FIREBASE_WEB_API_KEY:'not-a-real-key'};
+ for(const [env,expected] of [[{},false],[{FIREBASE_PROJECT_ID:'fixture-project'},false],[{...complete,JARVIS_DEMO:'1'},false],[complete,true]]){
+  const {stop,url}=await start(env);
+  try{
+   const policy=(await fetch(url)).headers.get('content-security-policy');
+   if(expected){
+    assert.match(policy,/script-src 'self' https:\/\/apis\.google\.com;/);
+    assert.match(policy,/frame-src https:\/\/fixture-project\.firebaseapp\.com https:\/\/accounts\.google\.com;/);
+    assert.match(policy,/connect-src 'self' https:\/\/\*\.googleapis\.com/);
+   }else{
+    assert.match(policy,/script-src 'self';/);
+    assert.match(policy,/frame-src 'none'; connect-src 'self'$/);
+    assert.doesNotMatch(policy,/google|firebase/i);
+   }
+  }finally{stop();}
+ }
+});

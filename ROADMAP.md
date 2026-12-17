@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.74
+
+- Keep local-only browser requests on the app origin unless Google is
+  configured. Verify real browser enforcement and mock Google recovery.
+
 ## Shipped: 0.4.73
 
 - Improve model failure recovery: guide the user to the chosen model or
