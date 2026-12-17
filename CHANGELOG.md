@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.25
+
+- Expanded the local dialogue lab with opener, greeting and practical
+  reply checks and a split-context comparison. Both prompt layouts still
+  missed exact-format cases, so the running assistant did not change.
+
 ## 0.4.24
 
 - Added an isolated HTTPS LAN voice smoke test. It starts a real staged

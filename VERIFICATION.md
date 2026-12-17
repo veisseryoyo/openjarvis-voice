@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.25 prompt-layout comparison
+
+- Ran both model sizes in isolated local Ollama with matched synthetic
+  prompts. Added opener, greeting and practical next-step checks and tried
+  separating prior context from the current prompt. The results were
+  mixed and no new prompt was selected. See [lab notes](lab/dialogue/README.md).
+- Built, ran 38 Node tests, 3 wake tests, 2 overlap tests, and both staged
+  browser voice sizes. Production inference settings remained unchanged.
+
 ## 0.4.24 staged HTTPS LAN voice test
 
 - Started the real staged LAN server on an isolated private IPv4 address.

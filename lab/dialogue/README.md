@@ -26,7 +26,7 @@ rerun with other seeds and paraphrases. Review replies as well as scores:
 these narrow checks can miss wrong claims, poor advice and awkward tone.
 Do not supply private chats or real notes to the lab.
 
-## Reference run
+## Original nine-case reference run (0.4.3)
 
 Ollama 0.40.22 with the Q4_K_M versions of both Qwen3 models, on CPU in an
 isolated network namespace. Across two runs, model requests used the app's existing
@@ -75,3 +75,24 @@ The model may generate different text lengths between modes. No memory
 pressure or other apps were measured on an Umbrel. Production still unloads
 between turns; consider retaining models only after measuring the memory
 trade-off on the target device.
+
+## Prompt layout comparison
+
+The benchmark now adds a voice opener, a greeting and a concrete next-step
+request to the original nine cases. The optional split layout sends earlier
+chat and notes as one untrusted context message and the prompt separately.
+It is injected only by the lab. Production still uses its combined layout.
+
+```sh
+node lab/dialogue/benchmark.mjs qwen3:0.6b - 917 combined
+node lab/dialogue/benchmark.mjs qwen3:0.6b - 917 split-context
+```
+
+In the isolated CPU trials, the 0.6B combined layout passed 8–10 of 12
+checks, and the split layout passed 8–9. The 1.7B had 10 of 12 with either
+layout at seed 917, but the individual failures differed. Both sizes still
+missed the exact-format follow-up after the change. The split also failed a
+banter check on 0.6B. Some reruns differed even with the same seed. These
+are small fixture checks, not general scores, and the practical-step check
+requires reviewing the wording as well as the score. The experiment did not
+earn a production prompt change.

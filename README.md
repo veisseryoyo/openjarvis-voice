@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.24.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.25.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -241,7 +241,8 @@ tapping the core is still the reliable way to interrupt the spoken reply.
 
 The [local dialogue lab](lab/dialogue/README.md) compares the two model sizes
 on the same English prompts, including unloaded and warm turn timings on
-a dedicated developer instance. It uses synthetic examples only; the normal
+a dedicated developer instance and a prompt-layout comparison. It uses
+synthetic examples only; the normal
 assistant still unloads the model between turns.
 
 The larger model passed a first-turn browser check with a separate test CPU

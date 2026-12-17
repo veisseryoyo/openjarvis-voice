@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.25
+
+- Prompt-layout checks now include common voice openers and everyday
+  requests. Splitting context did not consistently improve results across
+  the two model sizes; production stays unchanged.
+
 ## Shipped: 0.4.24
 
 - A first browser voice turn passed through staged authenticated HTTPS on
