@@ -55,12 +55,17 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const wavWait=page.waitForResponse(r=>r.url().endsWith('/api/speak'));
  wavWait.catch(()=>{});
  const turnStarted=Date.now();await page.getByRole('button',{name:'Stop recording and send'}).click();
- const result=await (await modelResponse).json();console.log('First turn:',JSON.stringify(result),'to text ms:',Date.now()-turnStarted);assert.equal(result.modelReplied,true);assert.match(result.transcript,/what can we work on today/i);assert.equal(result.action,null);
+ const modelHttp=await modelResponse;assert.match((await modelHttp.allHeaders())['server-timing'],/transcription;dur=\d+, model;dur=\d+/);
+ const result=await modelHttp.json();console.log('First turn:',JSON.stringify(result),'to text ms:',Date.now()-turnStarted);assert.equal(result.modelReplied,true);assert.match(result.transcript,/what can we work on today/i);assert.equal(result.action,null);
  await page.getByText('Speech & model local',{exact:true}).waitFor();await page.getByText(result.reply,{exact:true}).waitFor();
- const wave=await (await wavWait).body();assert.equal(wave.toString('ascii',0,4),'RIFF');assert.ok(wave.length>20000);writeFileSync(resolve(out,'actual-local-piper-reply.wav'),wave);
+ const speechHttp=await wavWait;assert.match((await speechHttp.allHeaders())['server-timing'],/^synthesis;dur=\d+$/);
+ const wave=await speechHttp.body();assert.equal(wave.toString('ascii',0,4),'RIFF');assert.ok(wave.length>20000);writeFileSync(resolve(out,'actual-local-piper-reply.wav'),wave);
  const play=page.getByRole('button',{name:'Play audio',exact:true}), stop=page.getByRole('button',{name:'Stop playback',exact:true});
  await stop.waitFor();console.log('To playback ms:',Date.now()-turnStarted);assert.equal(await play.count(),0);await page.waitForFunction(()=>window.testMicTracks.every(t=>t.readyState==='ended'));assert.equal(await page.locator('#mic-trace path').count(),0);
- await page.locator('.readouts summary').click();await page.getByText('Speech: ran locally',{exact:true}).waitFor();await page.getByText('Local model: replied this session',{exact:true}).waitFor();await page.locator('.readouts summary').click();
+ await page.locator('.readouts summary').click();await page.getByText('Speech: ran locally',{exact:true}).waitFor();await page.getByText('Local model: replied this session',{exact:true}).waitFor();
+ await page.getByText(/Last turn on server: Transcription .* Model .* Speech/).waitFor();
+ if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-stage-times-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await page.locator('.readouts summary').click();
  if(process.env.JARVIS_FIRST_TURN_ONLY==='1'){
   await checkLayout();assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);
   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-first-turn-${desktop?'desktop':'mobile'}.png`),fullPage:true});

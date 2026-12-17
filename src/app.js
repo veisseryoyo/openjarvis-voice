@@ -9,10 +9,11 @@ import {watchMic,micTrace} from './mic-meter.js';
 import {turnMemory} from './turn-memory.js';
 import {localCalendarTime} from './calendar-time.js';
 import {deviceTimeZone} from './upstream/timezone.js';
+import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message'), freshChat=$('#fresh-chat');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
-let activeReply;
+let activeReply,lastVoiceTiming={};
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
@@ -38,7 +39,9 @@ function refresh(){
  $('#status-summary').textContent=proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
  $('#status-dot').dataset.active=String(proven||(!speechIssue&&speechReady&&speechWorked));
  $('#settings-open').hidden=!(fb||cfg?.demo);
- const si=$('#speech-indicator'), mi=$('#model-indicator');
+ const si=$('#speech-indicator'), mi=$('#model-indicator'), ti=$('#voice-timing');
+ const timingCopy=describeVoiceTiming(lastVoiceTiming);
+ ti.hidden=!timingCopy||fixture;ti.textContent=timingCopy?`Last turn on server: ${timingCopy}`:'';
  si.textContent=speechIssue?'Speech: last request failed':!speechReady?'Local speech: not installed':speechWorked?'Speech: ran locally':'Local speech: files installed';
  si.dataset.tested=String(speechWorked&&speechReady&&!speechIssue);
  mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelReady?(modelWorked?'Local model: replied this session':'Local model: installed, not yet verified'):cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
@@ -67,11 +70,11 @@ function refresh(){
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+function clearPrivate(){token=undefined;account=undefined;history=[];lastVoiceTiming={};clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 $('#open-fresh-chat').onclick=()=>{freshChat.returnValue='cancel';freshChat.showModal();};
 freshChat.addEventListener('close',()=>{
  if(freshChat.returnValue!=='reset')return;
- history=[];clearPlayback();msg.value='';
+ history=[];lastVoiceTiming={};clearPlayback();msg.value='';
  for(const node of thread.querySelectorAll('[data-chat]'))node.remove();
  followThread=true;thread.scrollTop=thread.scrollHeight;
  setState('idle','Fresh chat started. Saved notes stay available.');feedback('');msg.focus();
@@ -244,6 +247,7 @@ async function converse({clip,message},reply){
  let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()},signal);}catch(e){signal.throwIfAborted();if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
  const p=await r.json();
  signal.throwIfAborted();
+ lastVoiceTiming=voiceTimingValues(r.headers.get('Server-Timing'));
  if(p.modelReplied===true){modelIssue=false;modelWorked=true;}
  if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
  if(clip&&p.transcript)bubble('You',p.transcript);
@@ -253,6 +257,7 @@ async function converse({clip,message},reply){
  try{
   const speech=await voiceRequest('/api/speak',{id:p.speechId},signal);
   const bytes=await speech.blob();signal.throwIfAborted();
+  Object.assign(lastVoiceTiming,voiceTimingValues(speech.headers.get('Server-Timing')));
   const audio=makeSound(bytes,()=>{if(player===audio){clearPlayback();setState('idle');}});
   player=audio;speechWorked=true;speechIssue=false;
   await playReply();

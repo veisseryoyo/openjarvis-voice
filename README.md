@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.15.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.16.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -199,6 +199,11 @@ speech error, try typing and check the voice setup. If audio generation fails,
 the model reply remains in the transcript. **Check local setup** tests file
 presence and whether Ollama reports the selected model; a real reply verifies
 the full path.
+
+Open the small status panel after a turn to see measured server time for
+transcription, the local model and speech generation. It shows only stages
+that finished and does not count recording, network time or browser playback.
+There's no telemetry service or new account setup.
 
 Open the small status panel and choose **Start fresh chat** to clear visible
 chat, the local context for later turns and the current draft. Saved notes

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.16
+
+- The expanded status panel shows actual server durations for completed
+  speech-to-text, local model and text-to-speech stages. No estimates or
+  cloud telemetry, and no change to model or memory settings.
+
 ## 0.4.15
 
 - Added a first-turn-only browser smoke path for constrained test hosts.

@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.16
+
+- Last-turn server timings are visible in the local status panel. Use these
+  alongside the device preflight and a real microphone turn to diagnose slow
+  stages. Target hardware measurements are still pending.
+
 ## Shipped: 0.4.15
 
 - A focused first-turn test now separates basic 1.7B voice playback from a
@@ -176,7 +182,7 @@ not dates or commitments.
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Seeded baseline shipped; target-hardware results pending |
 | The device cannot wake hands-free without changing its privacy model | Evaluate Home Assistant's [wake-word architecture](https://www.home-assistant.io/voice_control/about_wake_word/) and the [Linux voice satellite](https://github.com/OHF-Voice/linux-voice-assistant/). Only an opt-in prototype: visible mic indicator, physical mute, false-wake testing with household consent, no hot mic on the browser. | Offline lab showed that exact playback passes the phrase gate; production deferred |
 | Speaking over Jarvis would be more natural than pressing stop | Compare non-overlapping tap/Escape interruption with true audio barge-in, echo cancellation and streaming per [Gemini Live controls](https://support.google.com/gemini/answer/15274899?hl=en-gb) and [ChatGPT Voice](https://help.openai.com/en/articles/20001274-chatgpt-voice). Test feedback and delayed replies without keeping the microphone active. | Tap/Escape tested; offline fixed echo subtraction tripped early; full duplex deferred |
-| Voice latency on this Umbrel is unknown | Profile transcription, model and synthesis separately on target hardware. Follow [OpenJarvis efficiency evaluation](https://scalingintelligence.stanford.edu/blogs/openjarvis/) and measure cold/warm turns before any model prewarming. | Browser baseline and local unloaded/warm measurements recorded; NAS pending |
+| Voice latency on this Umbrel is unknown | Profile transcription, model and synthesis separately on target hardware. Follow [OpenJarvis efficiency evaluation](https://scalingintelligence.stanford.edu/blogs/openjarvis/) and measure cold/warm turns before any model prewarming. | Browser baseline, unloaded/warm lab and actual stage readouts recorded; NAS pending |
 | Screen and smart-home tools could make chat more useful | Design one read-only capability at a time and separate confirmations for any writes. Require the correct account, narrow scopes and a tested disconnect. Do not copy autonomous agent permissions. | Deferred until install and explicit permissions |
 | Notes that surface in long conversations can become stale | Try a private per-thread reset and an account-only note-use indicator. Verify the local chat no longer sees old context after reset. | Reset shipped and checked; note-use indicator pending |
 | Keyboard input should match the reference without accidental recording | Consider opt-in hold-to-talk; test that typing, focus changes and lost key-up cannot leave the mic running. Existing focused mic button works with Enter/Space. | Idea |

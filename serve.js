@@ -9,6 +9,7 @@ import {writeApprovalFlow} from './src/approval.js';
 import {makeLocalBrain} from './src/local-brain.js';
 import {localSpeech} from './src/local-speech.js';
 import {clientDisconnect} from './src/client-disconnect.js';
+import {voiceTimingHeader} from './src/voice-timing.js';
 import {randomBytes} from 'node:crypto';
 const e=process.env;
 const project=e.FIREBASE_PROJECT_ID??'';
@@ -103,7 +104,8 @@ async function handler(req,res){
     const slot=speechSlots.get(input.id);
     if(!slot||slot.uid!==uid)return send(403,{error:'That spoken reply expired. Its text is still in the transcript.'});
     speechSlots.delete(input.id);
-    try{const wav=await voiceApi.speak({text:slot.text,uid,signal});if(signal.aborted)return;res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.',...voiceComponent(err)});}
+    try{const started=performance.now();const wav=await voiceApi.speak({text:slot.text,uid,signal});if(signal.aborted)return;
+     res.setHeader('Server-Timing',voiceTimingHeader({synthesis:performance.now()-started}));res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.',...voiceComponent(err)});}
    }
    const {clip=null,message='',memory=[],history=[],timeZone='UTC'}=input;
    if((!clip&&(typeof message!=='string'||message.length>6000||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});
@@ -111,11 +113,12 @@ async function handler(req,res){
    if(Date.now()-lastStart<1200)return send(429,{error:'Wait a moment before starting another local turn.'});
    active=true;lastStart=Date.now();
    try{
-    const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid,signal});
+    const timings={};const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid,signal,timings});
     if(signal.aborted)return;
     const id=randomBytes(24).toString('base64url');
     if(!plan.noSpeech){if(speechSlots.size>=20)speechSlots.delete(speechSlots.keys().next().value);
     speechSlots.set(id,{text:plan.reply.slice(0,1600),uid,until:Date.now()+90000});}
+    const timing=voiceTimingHeader(timings);if(timing)res.setHeader('Server-Timing',timing);
     return send(200,{...plan,speechId:plan.noSpeech?null:id});
    }catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err)});}finally{active=false;}
   }

@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.16 stage timings
+
+- Checked real Server-Timing responses and all three rendered stage durations
+  in desktop and phone-size Chromium using Whisper, Ollama and Piper. Inspected
+  the expanded status panel at both sizes. Does not claim browser, network or
+  recording duration, and no data goes to an analytics service.
+- Built, ran 34 Node tests, 3 wake-word tests and 2 overlap tests, and ran
+  both full local voice browser sizes. No actual Umbrel or Google account tested.
+
 ## 0.4.15 constrained first-turn browser test
 
 - Stock native Ollama 0.40.22 with the 1.7B model failed to load in the first
