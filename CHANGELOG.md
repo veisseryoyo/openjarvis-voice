@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.81
+
+- Extend the Firefox smoke to record synthetic English speech from an
+  isolated virtual microphone, transcribe it and play a real local reply.
+
 ## 0.4.80
 
 - Add a Firefox loopback developer smoke test for mic discard, typed local

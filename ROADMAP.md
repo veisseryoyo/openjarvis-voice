@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.81
+
+- Verify the Firefox speech path with a synthetic audio device; native
+  microphones and Firefox LAN HTTPS remain unverified.
+
 ## Shipped: 0.4.80
 
 - Check Firefox in addition to Chromium for local capture/discard and

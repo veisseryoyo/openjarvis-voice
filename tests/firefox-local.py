@@ -2,13 +2,13 @@
 
 The fake Firefox microphone has no speech fixture. Test its lifecycle and
 cancel it. A separate typed request verifies real model text and Piper audio.
+An optional isolated virtual microphone supplies a WAV for a full voice turn.
 Run with the app, Ollama and geckodriver in a disposable network namespace.
 """
 import base64
 import json
 import os
 from pathlib import Path
-import re
 import socket
 import subprocess
 import sys
@@ -19,6 +19,12 @@ port = int(sys.argv[1])
 if not (1024 <= port <= 65535):
     raise ValueError('Use the staged loopback app port.')
 origin = f'http://localhost:{port}'
+mic_wav = os.environ.get('JARVIS_FIREFOX_MIC_WAV')
+if mic_wav and not (os.environ.get('PULSE_SERVER', '').startswith('unix:/tmp/')
+                    and os.environ.get('PULSE_SINK') == 'jarvis_fixture_sink'
+                    and os.environ.get('PULSE_SOURCE') == 'jarvis_fixture_input'):
+    raise ValueError('Use only the isolated virtual PulseAudio fixture.')
+
 admin = build_opener(ProxyHandler({}))
 with socket.socket() as sock:
     sock.bind(('127.0.0.1', 0))
@@ -59,7 +65,7 @@ with subprocess.Popen([os.environ['JARVIS_GECKODRIVER'], '--host', '127.0.0.1',
         wait(listening)
         capabilities = {'browserName': 'firefox', 'moz:firefoxOptions': {
             'binary': os.environ['JARVIS_FIREFOX'], 'args': ['-headless'],
-            'prefs': {'media.navigator.streams.fake': True,
+            'prefs': {'media.navigator.streams.fake': not bool(mic_wav),
                       'media.navigator.permission.disabled': True}}}
         result = command('POST', '/session', {'capabilities': {'alwaysMatch': capabilities}})
         session = '/session/' + result['sessionId']
@@ -101,7 +107,24 @@ with subprocess.Popen([os.environ['JARVIS_GECKODRIVER'], '--host', '127.0.0.1',
         wait(lambda: state('STANDING BY'))
         wait(lambda: run('return window.mic.every(t=>t.readyState==="ended");'))
         assert not run('return window.requests.some(u=>["/api/converse","/api/transcribe"].includes(u));')
-        print('Fake microphone capture and discard released actual tracks without requesting a turn.')
+        print('Microphone capture and discard released browser tracks without requesting a turn.')
+
+        if mic_wav:
+            click('#mic')
+            wait(lambda: state('LISTENING'))
+            time.sleep(.4)  # Let the recorder start before feeding the synthetic speech.
+            subprocess.run(['paplay', '--no-remix', mic_wav], timeout=12, check=True)
+            click('#mic')
+            wait(lambda: run('return window.audio.some(a=>!a.paused&&a.readyState>=2);'), seconds=40)
+            assert run('return document.querySelector("[data-chat] div").textContent.toLowerCase().includes("what can we work on today");')
+            assert run('return document.querySelector("#model-indicator").dataset.tested==="true";')
+            assert run('return window.requests.includes("/api/speak");')
+            assert run('return window.mic.every(t=>t.readyState==="ended");')
+            screenshot = os.environ.get('JARVIS_FIREFOX_SCREENSHOT')
+            if screenshot:
+                Path(screenshot).write_bytes(base64.b64decode(command('GET', session + '/screenshot')))
+            print('Virtual microphone, Whisper transcript, Qwen3 reply and Piper playback verified in Firefox.')
+            sys.exit(0)
 
         run('''
          const draft = document.querySelector('#message');

@@ -1,5 +1,20 @@
 # Local Voice Edition verification
 
+## 0.4.81 Firefox virtual microphone
+
+- Firefox ESR 140.8.0 on Linux, a disposable PulseAudio source fed by a
+  synthetic English WAV, real Chromium-independent browser capture and
+  encoding, Whisper recognition, Qwen3 0.6B and Piper playback all passed.
+  A discarded capture produced no turn. This was loopback, not Firefox
+  LAN HTTPS, native phone or physical microphone.
+- For developers: use `bash tests/firefox-virtual-smoke.sh`, setting the
+  staged app root, fixture WAV, Firefox/geckodriver and local speech/Ollama
+  paths listed by the script. The wrapper uses its own Unix audio socket in
+  a disposable network and never touches the host audio server. It needs
+  Linux user namespaces, PulseAudio tools, jq, curl, Python and Node 24.
+- Build, 54 Node tests, both four-test labs and authenticated HTTPS
+  Chromium voice at both sizes also passed.
+
 ## 0.4.80 Firefox loopback
 
 - Firefox ESR 140.8.0 and [geckodriver 0.37.1](https://github.com/mozilla/geckodriver/releases/tag/v0.37.1)
