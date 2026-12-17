@@ -73,3 +73,16 @@ test('Ollama reply errors point to the selected tag or local diagnostics without
   await assert.rejects(brain.converse({message:'Hello Jarvis'}),err=>err.component==='model'&&expected.test(err.message)&&!err.message.includes('fixture engine body'));
  }
 });
+
+
+test('the standard opener gets a short fallback only if the local model repeats it',async()=>{
+ const model=reply=>makeLocalBrain({speech,fetcher:async()=>Response.json({message:{content:JSON.stringify({reply})}})});
+ const opener='Hello Jarvis, what can we work on today?';
+ const repeated='Hello sir! What can we work on today?';
+ const adapted=await model(repeated).converse({message:opener});
+ assert.match(adapted.reply,/At your service, sir/);assert.doesNotMatch(adapted.reply,/what can we work on today/i);
+ assert.equal(adapted.modelReplied,true);assert.equal(adapted.action,null);
+ const useful='Try picking one small task to finish before dinner, sir.';
+ assert.equal((await model(useful).converse({message:opener})).reply,useful);
+ assert.equal((await model(repeated).converse({message:'Repeat the question: What can we work on today?'})).reply,repeated);
+});

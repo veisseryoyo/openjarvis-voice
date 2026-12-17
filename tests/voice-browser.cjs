@@ -117,7 +117,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  wavWait.catch(()=>{});
  const turnStarted=Date.now();await page.getByRole('button',{name:'Stop recording and send'}).click();
  const modelHttp=await modelResponse;assert.match((await modelHttp.allHeaders())['server-timing'],/transcription;dur=\d+, model;dur=\d+/);
- const result=await modelHttp.json();console.log('First turn:',JSON.stringify(result),'to text ms:',Date.now()-turnStarted);assert.equal(result.modelReplied,true);assert.match(result.transcript,/what can we work on today/i);assert.equal(result.action,null);
+ const result=await modelHttp.json();console.log('First turn:',JSON.stringify(result),'to text ms:',Date.now()-turnStarted);assert.equal(result.modelReplied,true);assert.match(result.transcript,/what can we work on today/i);assert.doesNotMatch(result.reply,/what can we work on today/i);assert.equal(result.action,null);
  await page.getByText('Speech & model local',{exact:true}).waitFor();await page.getByText(result.reply,{exact:true}).waitFor();
  const speechHttp=await wavWait;assert.match((await speechHttp.allHeaders())['server-timing'],/^synthesis;dur=\d+$/);
  const wave=await speechHttp.body();assert.equal(wave.toString('ascii',0,4),'RIFF');assert.ok(wave.length>20000);writeFileSync(resolve(out,'actual-local-piper-reply.wav'),wave);

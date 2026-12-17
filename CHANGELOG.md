@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.83
+
+- Use a short greeting when the local model echoes the standard opening
+  question. Keep useful replies and other prompts unchanged.
+
 ## 0.4.82
 
 - Verify the Firefox voice path on authenticated, trusted fixture HTTPS

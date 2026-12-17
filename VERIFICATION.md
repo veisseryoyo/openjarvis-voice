@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.83 greeting echo check
+
+- Controlled reply tests covered the observed echo, a useful answer and
+  an explicit repeat request. The local model is still called. Both staged
+  authenticated HTTPS Chromium sizes and the trusted Firefox fixture
+  transcribed the opening question and did not repeat it in the reply.
+- Build, 55 Node tests and both four-test labs passed.
+
 ## 0.4.82 Firefox authenticated HTTPS
 
 - Firefox ESR 140.8.0 passed a staged LAN-profile voice turn with a

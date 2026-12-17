@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.83
+
+- Avoid echoing the standard voice opener without changing the general
+  dialogue prompt or bypassing the local model.
+
 ## Shipped: 0.4.82
 
 - Test a second browser engine on staged LAN HTTPS with actual login and

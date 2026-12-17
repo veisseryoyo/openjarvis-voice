@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.82.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.83.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -276,7 +276,9 @@ fixing the home setup, select **Check local setup** to re-enable them.
    stop. While waiting for access, **Cancel microphone request** abandons
    the attempt in Jarvis. If the browser shows its own permission prompt,
    use that prompt's controls. Confirm that the transcript is accurate and
-   a new reply shows up.
+   a new reply shows up. If the model simply echoes that opening question,
+   the app uses a short greeting instead. Try a follow-up to check the
+   model’s own answer.
    The app displays `Local model: replied this session` only after a real
    model turn. If the browser blocks auto-play, tap **Play audio**. It also appears if audio finishes preparing while the
    tab is in the background.

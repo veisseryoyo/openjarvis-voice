@@ -170,6 +170,7 @@ with subprocess.Popen([os.environ['JARVIS_GECKODRIVER'], '--host', '127.0.0.1',
             click('#mic')
             wait(lambda: run('return window.audio.some(a=>!a.paused&&a.readyState>=2);'), seconds=40)
             assert run('return document.querySelector("[data-chat] div").textContent.toLowerCase().includes("what can we work on today");')
+            assert run('return !document.querySelectorAll("[data-chat] div")[1].textContent.toLowerCase().includes("what can we work on today");')
             assert run('return document.querySelector("#model-indicator").dataset.tested==="true";')
             assert run('return window.requests.includes("/api/speak");')
             assert run('return window.mic.every(t=>t.readyState==="ended");')
