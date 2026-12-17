@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.43
+
+- Short restored drafts stay readable in the composer. Long drafts scroll
+  within a capped height; native device keyboard checks remain pending.
+
 ## Shipped: 0.4.42
 
 - A slow saved-note lookup cannot hang chat indefinitely or silently bypass

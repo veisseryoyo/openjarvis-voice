@@ -35,3 +35,6 @@ dialog .row{flex-wrap:wrap}#review-details:focus-visible{outline-offset:2px}
 
 /* Once the conversation starts on phone-width layouts, shrink the deck so the reply, mic and composer fit together. */
 @media(max-width:550px){body.chat-started .core-heading h1{font-size:min(1.32rem,10vw);letter-spacing:.12em}body.chat-started .core-heading p{display:none}body.chat-started .reactor{width:106px;margin-block:5px 0}body.chat-started .console{margin-top:6px}body.chat-started .conversation{margin-top:9px}body.chat-started #thread{max-height:max(160px,calc(100dvh - 430px))}body.chat-started #mic-trace{height:20px}body.chat-started #send{flex:none;padding-inline:.34em}body.chat-started .bubble{grid-template-columns:min(3.45rem,27vw) minmax(0,1fr)}body.chat-started .transcript-head span{text-align:right}}
+
+/* In supporting browsers, show a multiline draft without taking over the view. */
+@supports (field-sizing:content){#message{field-sizing:content;max-height:min(30dvh,8rem);overflow-y:auto;resize:none}}

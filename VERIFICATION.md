@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.43 multiline composer
+
+- Both signed-in Chromium fixture sizes verified a restored two-line draft
+  fits and a long draft scrolls within the cap while Send remains available.
+  Inspected the phone-size recovery screen. Other browsers without automatic
+  field sizing retain the manually resizable composer.
+- Build, 43 Node tests, 4 wake tests, 4 overlap tests, both full staged
+  browser voice suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.42 bounded saved-note wait
 
 - Phone-size and desktop account fixtures verified the timeout restores a

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.43
+
+- The composer expands to show a short multiline draft in supporting
+  browsers, including when the app restores text after a failed turn.
+
 ## 0.4.42
 
 - Stop waiting for saved notes after 12 seconds. No message is sent to the
