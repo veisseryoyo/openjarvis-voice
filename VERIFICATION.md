@@ -13,6 +13,12 @@
   mode and Ryan with login. Guest required HTTPS and rejected proxy headers,
   wrong-origin conversation requests, and Workspace writes. This is not a
   test of a user device, real microphone, or the owner's network.
+- Rendered both catalog IDs with real Compose and Umbrel 2.0.1 fragments.
+  The exact upstream update copy helper moved a 0.5.10 fixture to the
+  versioned runtime without changing any config, TLS, models or launcher
+  data bytes. Ran an offline locked build, packaged HTTPS startup and a
+  full Northern English guest voice turn from that exact packaged runtime.
+  A live Umbrel app update and Docker image build were not run here.
 
 ## 0.5.15 Family Hub store candidate
 

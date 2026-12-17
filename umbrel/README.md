@@ -1,12 +1,12 @@
 # Umbrel community package candidate
 
 This prepares a catalog entry, local builds for the launcher and runtime,
-and a dedicated Ollama service from the checked **v0.5.10** source commit.
-The existing Yoyo catalog is the public distribution route. A real Umbrel
-install has not yet been verified.
+and a dedicated Ollama service from the checked **v0.5.16** source commit.
+The existing Yoyo catalog is the public distribution route. Version 0.5.10 reached a voice turn on an Umbrel; a real update to
+0.5.16 is not yet verified.
 The [pinned standalone install](https://github.com/veisseryoyo/openjarvis-voice/blob/92f80ea112a17cdac5e23cac2bc6ccf1abb41cdc/README.md) remains available.
 
-From a Git checkout containing the v0.5.10 commit, generate the candidate:
+From a Git checkout containing the v0.5.16 source commit, generate the candidate:
 
 ```sh
 # Option A: prepare the one folder for the existing Yoyo catalog.
@@ -21,7 +21,10 @@ Family Hub app or change the store. The existing Family Hub catalog is
 public. The generated build context contains the pinned Jarvis source; do
 not upload it to that catalog or a public image registry unless the owner
 explicitly approves that audience and material. The launcher icon is
-bundled and the listing uses the pinned public OpenJarvis icon.
+bundled and the listing uses the pinned public OpenJarvis icon. The live Yoyo store keeps its own approved icon. The versioned
+runtime sits beneath Umbrel's whitelisted `hooks` directory so 2.0.1 picks up
+new runtime source in place without copying over the live `data` directory.
+There are no lifecycle hooks to run in that directory.
 
 ## Private loopback route (staged only)
 
