@@ -43,3 +43,5 @@ dialog .row{flex-wrap:wrap}#review-details:focus-visible{outline-offset:2px}
 @media(max-width:550px){.bubble:not([data-chat]) strong{letter-spacing:0}}
 
 .manual-occurrence:not([hidden]){display:grid;gap:.35rem}
+
+#recording-clock{margin-inline-start:.5rem;letter-spacing:normal;white-space:nowrap;font-variant-numeric:tabular-nums}

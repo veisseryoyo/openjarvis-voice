@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.56
+
+- Show the time left in the 20-second capture window without changing
+  how recordings stop or when they are sent.
+
 ## 0.4.55
 
 - Manual Calendar can review a repeated local hour after the user chooses

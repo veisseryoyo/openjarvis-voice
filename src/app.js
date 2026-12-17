@@ -3,7 +3,7 @@ import {workspace} from './google.js';
 import {submitReviewedWrite,partialWorkspaceReceipt} from './workspace-receipt.js';
 import {actionName,isWrite,validateAction} from './actions.js';
 import {sampleWorkspace} from './demo.js';
-import {startRecording} from './upstream/recording.js';
+import {startRecording,RECORDING_LIMIT_MS} from './upstream/recording.js';
 import {makeSound,halt,toProviderClip} from './sound.js';
 import {watchMic,micTrace} from './mic-meter.js';
 import {turnMemory} from './turn-memory.js';
@@ -17,12 +17,18 @@ let activeReply,lastVoiceTiming={},lastTurnNotes=null,retryAudio,retryAudioTimer
 const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
 reviewTranscriptMode.checked=false;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, heldRecording, micIssue='', micIssueMessage='';
-const trace=$('#mic-trace');
-function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
+const trace=$('#mic-trace'), recordingClock=$('#recording-clock');
+let recordingClockTimer;
+const limitSeconds=RECORDING_LIMIT_MS/1000;
+function showRecordingClock(session){
+ const update=()=>{recordingClock.textContent=`${Math.max(0,Math.ceil((session.endsAt-performance.now())/1000))}s left`;};
+ update();recordingClock.hidden=false;recordingClockTimer=setInterval(update,250);
+}
+function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');clearInterval(recordingClockTimer);recordingClock.hidden=true;recordingClock.textContent='';}
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
 const canRecord=()=>ready()&&cfg.localSpeechAvailable;
 const stateNames={setup:'INITIALIZING',permission:'MIC PERMISSION',recording:'LISTENING',held:'RECORDING READY',working:'PROCESSING',speaking:'SPEAKING'};
-const describe={setup:'Checking your home server setup…',idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
+const describe={setup:'Checking your home server setup…',idle:'Tap the microphone, speak in English, then tap again to send.',recording:`Listening. Tap the microphone to send, or discard the recording. Recording stops at ${limitSeconds} seconds.`,working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
 function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||(next==='idle'&&micIssueMessage)||describe[next];refresh();}
 const feedback=s=>$('#status').textContent=s;
 function elt(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
@@ -440,7 +446,8 @@ $('#mic').onclick=async()=>{
    recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
   }});
   if(epoch!==captureEpoch||document.hidden){await session.stop(true);if(epoch===captureEpoch)setState('idle');return;}
-  pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording',reviewTranscriptMode.checked?'Listening. Tap the microphone to transcribe locally before sending to the model.':undefined);
+  pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording',reviewTranscriptMode.checked?`Listening. Tap the microphone to transcribe locally before sending to the model. Recording stops at ${limitSeconds} seconds.`:undefined);
+  showRecordingClock(session);
   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
   trace.append(path);
   meterStop=watchMic(session.stream,samples=>{trace.removeAttribute('hidden');path.setAttribute('d',micTrace(samples));});

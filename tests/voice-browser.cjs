@@ -408,8 +408,14 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await limitPage.goto(origin);await limitPage.getByText('STANDING BY',{exact:true}).waitFor();
  async function reachRecordingLimit(){
   await limitPage.getByRole('button',{name:'Start recording',exact:true}).click();await limitPage.getByText('LISTENING',{exact:true}).waitFor();
-  await limitPage.waitForTimeout(750);await limitPage.clock.fastForward(20100);
+  const recordingClock=limitPage.locator('#recording-clock');await recordingClock.waitFor();
+  const initial=Number((await recordingClock.textContent()).match(/^(\d+)s left$/)?.[1]);assert.ok(initial>=19&&initial<=20);
+  await limitPage.waitForTimeout(750);await limitPage.clock.fastForward(5500);
+  await limitPage.waitForFunction(()=>parseInt(document.querySelector('#recording-clock').textContent,10)<=15);
+  if(process.env.JARVIS_SCREENSHOTS)await limitPage.screenshot({path:resolve(out,`jarvis-recording-clock-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await limitPage.clock.fastForward(14600);
   await limitPage.getByRole('button',{name:'Send recording',exact:true}).waitFor();await limitPage.getByText('Recording limit reached. Send or discard. Nothing has been sent.',{exact:true}).waitFor();
+  assert.equal(await recordingClock.isVisible(),false);
   await limitPage.waitForFunction(()=>window.limitTracks.length>0&&window.limitTracks.every(track=>track.readyState==='ended'));
   assert.equal(limitRequests.length,0);
  }

@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.55.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.56.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -20,7 +20,8 @@ recording. The amber waveform reflects the active mic signal when the browser
 can analyze it. Tap again to send, or choose **Discard recording**. Escape
 discards a recording or stops spoken playback. Tap the core while Jarvis
 is speaking to interrupt the reply and start your next recording. Recording also stops on
-its own at 20 seconds. Nothing is sent then: the microphone closes and the
+its own at 20 seconds. While recording, the console shows how many seconds
+are left. Nothing is sent at the limit: the microphone closes and the
 app shows **Send recording** and **Discard recording**. An unsent clip is
 discarded when you switch away and expires after one minute. Switching
 away discards an unsent recording or stops active playback. A reply that

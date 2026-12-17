@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.56 recording countdown
+
+- Both staged browser sizes advanced the clock after real fixture capture
+  started and verified the remaining-time indicator decreased and disappeared
+  at the limit. Live tracks ended and no upload occurred without explicit Send.
+  Inspected the phone-size recording state.
+- Build, 49 Node tests, 4 wake tests, 4 overlap tests, both full staged voice
+  suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.55 repeated Calendar times
 
 - Unit tests ordered the two occurrences in New York and in Lord Howe

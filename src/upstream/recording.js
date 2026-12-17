@@ -16,7 +16,8 @@ export function microphoneFailure(error){
   default:return micError('Could not start the microphone. Check your microphone and try again.');
  }
 }
-export async function startRecording({maxMs=20000,onAutoStop=()=>{},onFault=()=>{},signal}={}) {
+export const RECORDING_LIMIT_MS=20000;
+export async function startRecording({maxMs=RECORDING_LIMIT_MS,onAutoStop=()=>{},onFault=()=>{},signal}={}) {
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder!=='function')throw micError('Open your private HTTPS or desktop localhost address in a browser with microphone support.');
  const chosen=formats.find(type=>MediaRecorder.isTypeSupported(type));
  if(!chosen)throw micError('This browser does not offer a supported microphone format. Try Chrome or Safari.');
@@ -39,6 +40,7 @@ export async function startRecording({maxMs=20000,onAutoStop=()=>{},onFault=()=>
  recorder.onerror=fault;
  for(const track of stream.getTracks())track.addEventListener('ended',fault,{once:true});
  recorder.onstop=()=>{clearTimeout(timer);release();resolve(drop||!chunks.length?null:new Blob(chunks,{type:(recorder.mimeType||chosen).split(';')[0]}));chunks.length=0;};
- try{recorder.start(250);timer=setTimeout(()=>{stop();onAutoStop();},maxMs);}catch(e){release();throw microphoneFailure(e);}
- return {stop,stream};
+ let endsAt;
+ try{recorder.start(250);endsAt=performance.now()+maxMs;timer=setTimeout(()=>{stop();onAutoStop();},maxMs);}catch(e){release();throw microphoneFailure(e);}
+ return {stop,stream,endsAt};
 }

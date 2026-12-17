@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.56
+
+- Recording time remaining is visible while the microphone is active.
+  The limit still needs a separate send or discard.
+
 ## Shipped: 0.4.55
 
 - Repeated Calendar times require a deliberate offset choice with no default.
