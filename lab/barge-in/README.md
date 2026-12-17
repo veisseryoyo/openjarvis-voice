@@ -60,3 +60,22 @@ playback-only echo change at 1.580 seconds in all three pairs. It also
 produced a false flag on a stable sample and missed quiet speech in one
 pair. Three fixture pairs with synthetic mixtures cannot establish everyday
 accuracy. No live microphone, interruption mode or wake-word behavior changed.
+
+
+## Playback similarity check (0.4.90)
+
+The same `rolling_probe.py` now compares two extra scoring variants. Each
+uses one completed 20 ms block, plus earlier reference samples, to see if
+the remaining signal closely matches known playback. The first ignores
+matching blocks; the second subtracts the best matching reference instead.
+Both use a fixed 0.82 similarity cutoff for this comparison. Neither uses a
+later microphone block to change an earlier decision.
+
+Across the same three synthetic pairs, the original rolling method flagged
+5 of 9 playback-only cases. Both extra variants flagged 0 of 9. All three
+methods detected all 6 ordinary-voice cases. The original method detected 4
+of 6 quiet-voice cases, but both new variants detected 0 of 6. These small
+synthetic results do not show that the apparent quiet detections were real
+speech, or that the new checks are safe with quiet users. **No live change:**
+keep tap interruption and the current microphone behavior. Next test more
+quiet speech and range of echo changes off device before revisiting.

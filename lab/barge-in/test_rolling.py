@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from rolling_probe import CALIBRATION, RATE, rolling_residual, shift
+from rolling_probe import CALIBRATION, RATE, rolling_residual, shift, suppress_coherent_blocks
 
 
 class RollingFitTest(unittest.TestCase):
@@ -24,3 +24,23 @@ class RollingFitTest(unittest.TestCase):
             rolling_residual(self.reference, mixture)[:boundary],
             rolling_residual(self.reference, changed)[:boundary],
         )
+
+
+class CoherenceTest(unittest.TestCase):
+    def test_coherent_echo_block_is_suppressed(self):
+        ref = np.random.default_rng(817).normal(0, .3, 2 * RATE)
+        residual = .58 * shift(ref, 821)
+        filtered = suppress_coherent_blocks(ref, residual)
+        self.assertLess(float(np.max(np.abs(filtered[CALIBRATION:]))), 1e-8)
+        projected = suppress_coherent_blocks(ref, residual, subtract=True)
+        self.assertLess(float(np.max(np.abs(projected[CALIBRATION:]))), 1e-8)
+
+    def test_independent_block_is_kept_without_future_samples(self):
+        rng = np.random.default_rng(91)
+        ref, independent = rng.normal(0, .4, (2, 2 * RATE))
+        filtered = suppress_coherent_blocks(ref, independent)
+        np.testing.assert_array_equal(independent, filtered)
+        boundary = CALIBRATION + 3 * 320
+        late = independent.copy()
+        late[boundary:] = shift(ref, 821)[boundary:]
+        np.testing.assert_array_equal(filtered[:boundary], suppress_coherent_blocks(ref, late)[:boundary])

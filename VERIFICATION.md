@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.90 playback similarity lab
+
+- Across three synthetic playback/speaker pairs: original rolling had 5/9
+  playback-only false flags, both candidates 0/9. All methods detected 6/6
+  ordinary speech. Both candidates missed all 6 quiet cases. These are
+  file-only results and do not qualify any production or live mic change.
+- Build, 56 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS voice checks passed.
+
 ## 0.4.89 temporary recording retry with notes
 
 - Synthetic signed-in Chromium tests used browser capture and a controlled

@@ -42,6 +42,31 @@ def rolling_residual(reference, mixture, *, window=RATE // 3, hop=RATE // 10,
     return residual
 
 
+def suppress_coherent_blocks(reference, residual, *, start=CALIBRATION,
+                             max_delay=MAX_DELAY, window=320, cutoff=.82, subtract=False):
+    """Gate or subtract residual playback in a completed scoring block."""
+    if reference.shape != residual.shape or start < max_delay or max_delay < 0 or window <= 0 or not 0 < cutoff <= 1:
+        raise ValueError('invalid coherence gate settings')
+    filtered = residual.copy()
+    for i in range(start, residual.size - window + 1, window):
+        sample = residual[i:i + window]
+        norm = np.linalg.norm(sample)
+        if norm < 1e-8:
+            continue
+        search = reference[i - max_delay:i + window]
+        energy = np.r_[0, np.cumsum(search ** 2)]
+        norms = np.sqrt(np.maximum(energy[window:] - energy[:-window], 1e-12))
+        products = np.correlate(search, sample, mode='valid')
+        scores = np.abs(products) / (norms * norm)
+        best = int(np.argmax(scores))
+        if scores[best] >= cutoff:
+            if subtract:
+                filtered[i:i + window] -= (products[best] / norms[best] ** 2) * search[best:best + window]
+            else:
+                filtered[i:i + window] = 0
+    return filtered
+
+
 def padded(x):
     return np.pad(x[:DURATION], (0, max(0, DURATION - x.size)))
 
@@ -72,7 +97,10 @@ def evaluate(reference, speaker):
         delay, gain = reference_fit(reference, mixture, CALIBRATION, MAX_DELAY)
         fixed = mixture - gain * shift(reference, delay)
         rolling = rolling_residual(reference, mixture)
-        for method, candidate in [('fixed', fixed), ('rolling', rolling)]:
+        filtered = suppress_coherent_blocks(reference, rolling)
+        projected = suppress_coherent_blocks(reference, rolling, subtract=True)
+        for method, candidate in [('fixed', fixed), ('rolling', rolling),
+                                  ('rolling+coherence', filtered), ('rolling+projection', projected)]:
             hit = residual_hit(candidate, CALIBRATION)
             passes = (hit is None) if not expected else (hit is not None and 2000 <= hit <= 2400)
             rows.append(dict(case=name, method=method, expectsVoice=expected, hitMs=hit, passGate=passes))

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.90
+
+- Add playback similarity tests for changing echo. Keep live full duplex
+  disabled because both candidates missed quiet speech.
+
 ## Shipped: 0.4.89
 
 - Keep an unsent direct recording through a failed saved-note read without

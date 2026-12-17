@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.90
+
+- Compare two offline playback-similarity checks. They suppressed measured
+  echo-only false flags but missed quiet overlap. Live interruption unchanged.
+
 ## 0.4.89
 
 - Keep a direct voice recording briefly when required saved notes cannot
