@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.10 cold/warm timing lab
+
+- Ran four unloaded turns and four short-residency turns for each of the local
+  CPU model sizes against isolated Ollama. Warm repeats were faster on this
+  host. See the [timing lab](lab/dialogue/README.md#cold-and-warm-model-timing)
+  for the ranges, method and limits. Neither RAM use nor audio latency was
+  measured by this lab, and the runtime policy did not change.
+- Built, ran 30 Node tests and 3 wake lab tests, and verified both browser
+  sizes against the existing real local voice path. No actual Umbrel or live
+  Google account tested.
+
 ## 0.4.9 canceling a submitted turn
 
 - Desktop and phone-size Chromium held an audio decode before upload, a

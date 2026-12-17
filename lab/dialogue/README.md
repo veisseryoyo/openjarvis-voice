@@ -44,3 +44,34 @@ These are measurements on the test machine, not an Umbrel speed estimate.
 Neither total is a general quality or safety score. The narrow prompt
 experiment returned one more pass for 1.7B at seed 917, no additional pass
 for 0.6B, and did not fix strict follow-up formatting. It was not shipped.
+
+## Cold and warm model timing
+
+On a dedicated developer instance only, with no other clients or loaded
+model, compare unloading after each turn with retaining the model for 15
+seconds. This lab temporarily holds and explicitly unloads the model on that
+instance. It sends short built-in prompts only, not user history or notes.
+Never run it against someone else's server or a shared production instance.
+
+```sh
+node lab/dialogue/profile.mjs --local-dev-only qwen3:0.6b
+node lab/dialogue/profile.mjs --local-dev-only qwen3:1.7b
+```
+
+The lab records real wall time and Ollama's reported load, prompt and generation
+times. It uses the same varied prompts for both modes. The first turn of each
+mode starts unloaded; later warm turns check that the model is already resident.
+Even with distinct questions, the model may reuse the common prompt prefix.
+These are unloaded versus resident model measurements, not machine cold boots.
+
+| Model | Unloaded for each of 4 turns | First turn of the warm mode | Three later warm turns |
+| --- | --- | --- | --- |
+| 0.6B | 2.03–2.64 s | 2.01 s | 0.79–1.22 s |
+| 1.7B | 4.37–6.44 s | 4.33 s | 1.50–4.11 s |
+
+Measured on CPU with both local Q4_K_M models and Ollama 0.40.22 in an
+isolated network namespace. Results exclude audio, browser and note loading.
+The model may generate different text lengths between modes. No memory
+pressure or other apps were measured on an Umbrel. Production still unloads
+between turns; consider retaining models only after measuring the memory
+trade-off on the target device.

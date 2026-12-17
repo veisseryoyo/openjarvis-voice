@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.10
+
+- Added an offline developer lab that compares unloaded and warm model
+  turns and reports load, prompt and generation timings. No runtime change.
+
 ## 0.4.9
 
 - Added Cancel reply and Escape while a local turn is preparing or processing.
