@@ -1,5 +1,20 @@
 # Local Voice Edition verification
 
+## 0.4.80 Firefox loopback
+
+- Firefox ESR 140.8.0 and [geckodriver 0.37.1](https://github.com/mozilla/geckodriver/releases/tag/v0.37.1)
+  passed against the staged app on loopback in an isolated network. Firefox
+  captured and discarded a fake stream without uploading it. A typed
+  prompt got a real Qwen3 0.6B reply and played real Piper audio. This
+  was not speech recognition, physical mic, native mobile or LAN Firefox.
+- To rerun in a disposable developer network, start the staged app on
+  `http://localhost:8172` with real local Ollama and speech files. Set
+  `JARVIS_GECKODRIVER` and `JARVIS_FIREFOX` to the developer binaries, then
+  run `python3 tests/firefox-local.py 8172`. The script uses a temporary
+  test profile and a fake mic; do not use those settings on a real device.
+- Build, 54 Node tests, both four-test labs and staged authenticated
+  HTTPS Chromium voice at both sizes passed.
+
 ## 0.4.79 microphone interruption
 
 - Controlled Chromium track mute verified cleanup of the actual browser

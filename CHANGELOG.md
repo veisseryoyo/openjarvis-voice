@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.80
+
+- Add a Firefox loopback developer smoke test for mic discard, typed local
+  replies and spoken playback. No browser, app or install default changed.
+
 ## 0.4.79
 
 - Discard a recording when the browser interrupts its microphone track

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.80
+
+- Check Firefox in addition to Chromium for local capture/discard and
+  typed replies with Piper playback. Native devices remain open.
+
 ## Shipped: 0.4.79
 
 - Close a capture on a microphone-stream interruption without uploading.
