@@ -111,7 +111,10 @@ async function handler(req,res){
  }
  try{
   if(req.method==='GET'&&req.url==='/healthz')return send(200,{status:'ok'});
-  if(req.method==='GET'&&req.url==='/config.json')return send(200,{...config,localSpeechAvailable:speech.available(),...(demo?{localModelStatus:'demo',localModelDigest:null}:await voiceApi.inventory())});
+  if(req.method==='GET'&&req.url==='/config.json'){
+   const localTranscriptionAvailable=speech.canTranscribe(),localSynthesisAvailable=speech.canSpeak();
+   return send(200,{...config,localSpeechAvailable:localTranscriptionAvailable&&localSynthesisAvailable,localTranscriptionAvailable,localSynthesisAvailable,...(demo?{localModelStatus:'demo',localModelDigest:null}:await voiceApi.inventory())});
+  }
   if(req.method==='POST'&&['/api/converse','/api/speak','/api/transcribe'].includes(req.url)){
    if(demo)return send(503,{error:'Local conversation is disabled in sample mode.'});
    if(req.headers.origin!==origin.origin||req.headers['content-type']!=='application/json')return send(403,{error:'Open the local app to request a reply.'});
@@ -151,7 +154,7 @@ async function handler(req,res){
     const timings={};const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid,signal,timings});
     if(signal.aborted)return;
     let speechId=null;
-    if(spokenReply&&!plan.noSpeech&&speech.available()){
+    if(spokenReply&&!plan.noSpeech&&speech.canSpeak()){
      speechId=randomBytes(24).toString('base64url');
      if(speechSlots.size>=20)speechSlots.delete(speechSlots.keys().next().value);
      speechSlots.set(speechId,{text:plan.reply.slice(0,1600),uid,until:Date.now()+90000});

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.98
+
+- Treat Whisper and Piper as separate local capabilities so one missing
+  model does not take the other one offline.
+
 ## Shipped: 0.4.97
 
 - Record warm-model latency and available RAM on the test host. Do not

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.98
+
+- Keep microphone input working if Whisper is installed but Piper is
+  missing, and keep audio replies for typing when only Piper is installed.
+
 ## 0.4.97
 
 - Measure the cost of keeping official 0.6B loaded on the test host. Keep

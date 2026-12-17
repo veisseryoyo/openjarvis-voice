@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.98 partial speech setup
+
+- Staged Chromium with real Whisper but no Piper captured an English
+  recording and answered with official 0.6B text and no synthesis request.
+  Piper-only mode played a real spoken reply to typed input; text-only
+  mode did neither. Server tests check each engine independently.
+- Build, 59 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS voice checks with all speech files passed.
+
 ## 0.4.97 warm model RAM trade-off
 
 - Official 0.6B model-only lab: 4 unloaded turns at 2.15–3.15 s; after

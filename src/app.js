@@ -30,7 +30,9 @@ function showRecordingClock(session){
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');clearInterval(recordingClockTimer);recordingClock.hidden=true;recordingClock.textContent='';}
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo&&!setupVersionChanged);
 const canChat=()=>ready()&&cfg.localModelStatus==='configured';
-const canRecord=()=>canChat()&&cfg.localSpeechAvailable;
+const hasWhisper=()=>cfg?.localTranscriptionAvailable??cfg?.localSpeechAvailable??false;
+const hasPiper=()=>cfg?.localSynthesisAvailable??cfg?.localSpeechAvailable??false;
+const canRecord=()=>canChat()&&hasWhisper();
 const stateNames={setup:'INITIALIZING',permission:'MIC PERMISSION',recording:'LISTENING',held:'RECORDING READY',working:'PROCESSING',speaking:'SPEAKING'};
 const describe={setup:'Checking your home server setup…',idle:'Tap the microphone, speak in English, then tap again to send.',recording:`Listening. Tap the microphone to send, or discard the recording. Recording stops at ${limitSeconds} seconds.`,working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
 function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||(next==='idle'&&micIssueMessage)||describe[next];refresh();}
@@ -44,9 +46,9 @@ function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?
 const incompleteGoogleSetup=()=>cfg?.firebaseStatus==='incomplete'&&!cfg.demo;
 function refresh(){
  const modelReady=cfg?.localModelStatus==='configured';
- const speechReady=cfg?.localSpeechAvailable===true;
- $('#state-title').textContent=stateNames[state]??(setupVersionChanged?'RELOAD REQUIRED':!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):speechIssue?'SPEECH ERROR':micIssue?micIssue:canRecord()?'STANDING BY':'TEXT ONLY');
- $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':(modelIssue||ready()&&!modelReady)?'Local model needs attention':speechIssue?(modelReady?'English text available · speech needs attention':'Local speech needs attention'):micIssue?'English text available · microphone needs attention':canRecord()?'English voice ready':canChat()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
+ const speechReady=hasWhisper()||hasPiper();
+ $('#state-title').textContent=stateNames[state]??(setupVersionChanged?'RELOAD REQUIRED':!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):speechIssue?'SPEECH ERROR':micIssue?micIssue:canRecord()?'STANDING BY':hasPiper()?'TYPE TO JARVIS':'TEXT ONLY');
+ $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':(modelIssue||ready()&&!modelReady)?'Local model needs attention':speechIssue?(modelReady?'English text available · speech needs attention':'Local speech needs attention'):micIssue?'English text available · microphone needs attention':canRecord()?(hasPiper()?'English voice ready':'English mic ready · text replies'):canChat()?(hasPiper()?'Type a message · spoken replies':'Text ready · speech offline'):account?'Voice not configured':'Private setup required';
  const fixture=cfg?.verificationFixture===true;
  const proven=!fixture&&modelReady&&modelWorked&&!modelIssue;
  $('#status-summary').textContent=proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
@@ -66,12 +68,12 @@ function refresh(){
  const ni=$('#memory-readout');
  ni.hidden=!account||lastTurnNotes===null;
  ni.textContent=ni.hidden?'':`Saved notes included: ${lastTurnNotes} (last model turn)`;
- si.textContent=speechIssue?'Speech: last request failed':!speechReady?'Local speech: not installed':speechWorked?'Speech: ran locally':'Local speech: files installed';
+ si.textContent=speechIssue?'Speech: last request failed':!speechReady?'Local speech: not installed':hasWhisper()!==hasPiper()?(hasWhisper()?'Whisper ready · Piper not installed':'Piper ready · Whisper not installed'):speechWorked?'Speech: ran locally':'Local speech: files installed';
  si.dataset.tested=String(speechWorked&&speechReady&&!speechIssue);
  mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelReady?(modelWorked?'Local model: replied this session':'Local model: installed, not yet verified'):cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
  mi.dataset.tested=String(proven);
  mi.dataset.fixture=String(fixture);
- $('#voice-disclosure').textContent=ready()&&!modelReady?'Local chat unavailable · Microphone off':canRecord()&&quietReplies.checked?'Text replies only · Microphone available':canChat()&&!speechReady?(!fixture&&modelWorked?'Text only · AI-generated replies · Microphone off':'Text only · Microphone off'):!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
+ $('#voice-disclosure').textContent=ready()&&!modelReady?'Local chat unavailable · Microphone off':canRecord()&&(quietReplies.checked||!hasPiper())?'Text replies only · Microphone available':canChat()&&hasPiper()&&!hasWhisper()?'Spoken replies · Microphone off':canChat()&&!speechReady?(!fixture&&modelWorked?'Text only · AI-generated replies · Microphone off':'Text only · Microphone off'):!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
  $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':incompleteGoogleSetup()?'Optional Google setup is incomplete. Local chat does not need it.':'Firebase not configured.';
  const recordingLocked=state==='recording'||state==='permission'||!!heldRecording;
  $('#sign-in').hidden=!fb||!!account;
@@ -99,7 +101,7 @@ function refresh(){
  $('#review-transcript-setting').hidden=!canRecord();
  reviewTranscriptMode.disabled=busy||recordingLocked;
  $('#hold-key-setting').hidden=!canRecord();holdKeyMode.disabled=busy||recordingLocked;
- $('#quiet-replies-setting').hidden=!canRecord();quietReplies.disabled=busy||recordingLocked;
+ $('#quiet-replies-setting').hidden=!canChat()||!hasPiper();quietReplies.disabled=busy||recordingLocked;
  $('#cancel-reply').hidden=state!=='working'||!activeReply;
  $('#cancel-reply').textContent=activeReply?.phase==='transcribing'?'Cancel transcription':'Cancel reply';
  $('#play').hidden=!player||!playbackBlocked||!!playbackAttempt||state==='speaking';
@@ -108,7 +110,7 @@ function refresh(){
  $('#retry-voice').hidden=cfg?.demo||state!=='idle'||busy||(!setupVersionChanged&&cfg&&!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
  $('#retry-voice').textContent=setupVersionChanged?'Reload app':'Check local setup';
  $('#hero').dataset.phase=state;
- if(state==='idle'&&$('#voice-state').textContent===describe.idle&&canChat()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
+ if(state==='idle'&&$('#voice-state').textContent===describe.idle&&canChat()&&!canRecord())$('#voice-state').textContent=hasPiper()?'Type a message for a spoken reply. Install Whisper to use the microphone.':'Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&ready()&&!modelReady)$('#voice-state').textContent=cfg.localModelStatus==='model-missing'?`Ollama does not list ${cfg.voiceModel}. Pull that tag on your home server, then check local setup.`:'Local Ollama is not reachable. Check it on your home server, then check local setup.';
  if(state==='idle'&&!ready())$('#voice-state').textContent=setupVersionChanged?'The home app version changed. Copy any draft or transcript you want to keep before reloading.':cfg?.demo?'Voice is off in sample mode. No recording is sent.':cfg?'Local voice is not ready. Check the home server setup.':'Setup did not load. Check your home server, then try again.';
 }
@@ -297,7 +299,7 @@ async function playReply(){
   current.currentTime=0;await current.play();
   if(current!==player||playbackAttempt!==attempt)return;
   if(document.hidden){postponePlayback();return;}
-  playbackAttempt=null;playbackBlocked=false;setState('speaking');
+  playbackAttempt=null;playbackBlocked=false;setState('speaking',canRecord()?undefined:'Stop playback, or type your next message.');
  }catch(err){
   if(current!==player||playbackAttempt!==attempt)return;
   playbackAttempt=null;playbackBlocked=err?.name==='NotAllowedError';
@@ -359,7 +361,7 @@ async function converse({clip,message},reply){
  if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
  if(message||p.transcript)bubble('You',message||p.transcript);
  bubble('Jarvis',p.reply);reply.received=true;rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
- if(!spokenReply||!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
+ if(!spokenReply||!p.speechId||!hasPiper()){setState('idle');return;}
  await synthesizeReply({id:p.speechId,until:Date.now()+90000},reply);
 }
 async function synthesizeReply(receipt,reply){
@@ -553,7 +555,7 @@ async function readConfiguration(){
   const response=await fetch('/config.json',{signal:controller.signal,cache:'no-store'});
   if(!response.ok)throw Error();
   const data=await response.json();
-  if(!data||typeof data!=='object'||typeof data.demo!=='boolean'||typeof data.voiceAvailable!=='boolean'||typeof data.localSpeechAvailable!=='boolean'||!['configured','model-missing','offline','demo'].includes(data.localModelStatus)||typeof data.voiceModel!=='string'||!data.voiceModel.trim())throw Error();
+  if(!data||typeof data!=='object'||typeof data.demo!=='boolean'||typeof data.voiceAvailable!=='boolean'||typeof data.localSpeechAvailable!=='boolean'||['localTranscriptionAvailable','localSynthesisAvailable'].some(key=>Object.hasOwn(data,key)&&typeof data[key]!=='boolean')||!['configured','model-missing','offline','demo'].includes(data.localModelStatus)||typeof data.voiceModel!=='string'||!data.voiceModel.trim())throw Error();
   return data;
  }catch{
   throw Error(controller.signal.aborted?'Checking the home setup took too long. Try again when the server is reachable.':'Could not load the local setup. Check the home server and try again.');
@@ -578,10 +580,10 @@ $('#retry-voice').onclick=()=>void run(async()=>{
   setupVersionChanged=true;for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close('cancel');setState('idle');
   return;
  }
- cfg={...cfg,voiceModel:health.voiceModel,localSpeechAvailable:health.localSpeechAvailable,localModelStatus:health.localModelStatus,localModelDigest:health.localModelDigest};
+ cfg={...cfg,voiceModel:health.voiceModel,localSpeechAvailable:health.localSpeechAvailable,localTranscriptionAvailable:health.localTranscriptionAvailable,localSynthesisAvailable:health.localSynthesisAvailable,localModelStatus:health.localModelStatus,localModelDigest:health.localModelDigest};
  modelIssue=false;speechIssue=false;
  const modelUp=cfg.localModelStatus==='configured';
- const note=modelUp?(cfg.localSpeechAvailable?'Local voice files and model found. Try the microphone to verify a reply.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';
+ const note=modelUp?(cfg.localSpeechAvailable?'Local voice files and model found. Try the microphone to verify a reply.':hasWhisper()?'Microphone is ready for text replies. Install Piper for audio.':hasPiper()?'Type a message for a spoken reply. Install Whisper to use the microphone.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';
  setState('idle',note);
 });
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{

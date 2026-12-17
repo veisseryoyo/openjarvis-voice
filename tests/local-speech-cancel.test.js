@@ -37,9 +37,11 @@ test('speech readiness rejects an empty model or a directory at the model path',
  const speech=localSpeech({modelDir,python:'not-used-by-this-test'});
  try{
   await writeFile(whisper,'fixture');await writeFile(piper,'fixture');await writeFile(conf,'');
-  assert.equal(speech.available(),false);
-  await assert.rejects(speech.transcribe(Buffer.alloc(10000)),{status:503,component:'speech',message:/missing, empty, or unreadable/});
+  assert.equal(speech.available(),false);assert.equal(speech.canTranscribe(),true);assert.equal(speech.canSpeak(),false);
+  await assert.rejects(speech.speak('Fixture'),{status:503,component:'speech',message:/Piper model files are missing, empty, or unreadable/});
   await rm(conf);await mkdir(conf);assert.equal(speech.available(),false);
   await rm(conf,{recursive:true});await writeFile(conf,'{}');assert.equal(speech.available(),true);
+  await writeFile(whisper,'');assert.equal(speech.canSpeak(),true);
+  await assert.rejects(speech.transcribe(Buffer.alloc(10000)),{status:503,component:'speech',message:/Whisper model files are missing, empty, or unreadable/});
  }finally{await rm(modelDir,{recursive:true,force:true});}
 });
