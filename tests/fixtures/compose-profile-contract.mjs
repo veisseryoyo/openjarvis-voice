@@ -17,6 +17,9 @@ assert.equal(jarvis.read_only,true);
 assert.deepEqual(jarvis.volumes.map(({target,read_only})=>[target,read_only]).sort(),lan?[['/models',true],['/tls',true]]:[['/models',true]]);
 assert.equal(jarvis.environment.LOCAL_LLM_MODEL,'qwen3:1.7b');
 assert.equal(jarvis.environment.JARVIS_LAN,lan?'1':undefined);
+// Some Compose versions escape dollar signs when serializing a rendered profile.
+const fixturePassword='fixture-$SAMPLE_VARIABLE-#-literal';
+assert.ok(lan?[fixturePassword,fixturePassword.replaceAll('$','$$$$')].includes(jarvis.environment.LAN_PASSWORD):!jarvis.environment.LAN_PASSWORD,'The LAN sample quoted password must remain literal.');
 assert.equal(new URL(jarvis.environment.APP_ORIGIN).protocol,lan?'https:':'http:');
 assert.equal(ollama.environment.OLLAMA_HOST,'127.0.0.1:11435');
 assert.equal(ollama.environment.OLLAMA_NO_CLOUD,'1');

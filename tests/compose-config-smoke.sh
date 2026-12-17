@@ -8,6 +8,11 @@ trap 'rm -rf -- "$work"' EXIT
 cp compose.yaml compose.lan.yaml "$work/"
 cp .env.example "$work/.env"
 cp .env.lan.example "$work/.env.lan"
+# Use an invented value only; do not read the checkout's real dotenv files.
+sed -i "/^LAN_PASSWORD=/d" "$work/.env.lan"
+cat >> "$work/.env.lan" <<'TEST_PASSWORD'
+LAN_PASSWORD='fixture-$SAMPLE_VARIABLE-#-literal'
+TEST_PASSWORD
 chmod 600 "$work/.env" "$work/.env.lan"
 cd "$work"
 if [[ -n ${JARVIS_COMPOSE_BIN:-} ]]; then

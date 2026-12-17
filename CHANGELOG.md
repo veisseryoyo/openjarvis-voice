@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.66
+
+- Quote the example LAN password field so Compose reads special characters
+  literally. Existing working settings do not need to change.
+
 ## 0.4.65
 
 - Compared a lab-only prompt for giving one practical first step. Results

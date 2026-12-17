@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.65.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.66.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -192,7 +192,10 @@ the internet. The browser requires a [secure microphone origin](https://develope
 2. Edit `HOST` to the Umbrel's actual private IPv4 address, `LAN_CIDR` to your
    trusted subnet, `PORT` to an unused port, and `APP_ORIGIN` to the exact HTTPS
    URL origin (including the port). Choose a new `LAN_USER` and a unique
-   `LAN_PASSWORD` of at least 20 characters. Do not put these in the repo.
+   `LAN_PASSWORD` of at least 20 characters. Keep the single quotes around
+   the value in `.env.lan` so Compose does not expand dollar signs. For
+   simple setup, choose a password without a single quote in it. Do not put
+   it in the repo or share it in chat.
 3. Place `fullchain.pem` and `privkey.pem` in `tls/`. Make the files readable
    by the container's non-root `node` user without making the key publicly
    readable. This is a read-only mount. If Node 24 is available on that host,

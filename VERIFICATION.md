@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.66 LAN password template
+
+- Real Docker Compose rendered both sample profiles without a daemon. It
+  preserved the dollar sign and hash from the quoted fixture passphrase.
+  The Compose CLI escapes dollars when rendering its config output.
+  No real settings or credentials were used.
+- Build, 51 Node tests, 4 wake tests, 4 overlap tests and both staged
+  authenticated HTTPS first turns passed. No runtime or UI change.
+
 ## 0.4.65 practical next-step lab
 
 - Both local models and both variants completed 28 dialogue cases total.

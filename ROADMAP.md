@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.66
+
+- The LAN setup template and Compose test cover literal password characters
+  without reading or printing real credentials.
+
 ## Shipped: 0.4.65
 
 - Recorded a bounded first-step wording comparison for both local models.
