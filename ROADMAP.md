@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.1
+
+- Avoid using stale setup after a failed explicit recheck. Require a
+  successful recheck without erasing the current draft or transcript.
+
 ## Shipped: 0.5.0
 
 - Let a user recheck the model, fingerprint and speech files without waiting

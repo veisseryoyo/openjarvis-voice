@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.5.1 failed setup recheck
+
+- Both staged authenticated Chromium sizes simulated a failed check after
+  a real local turn. Stale voice and send controls stayed off and drafts
+  and chat stayed visible. A real recheck restored them.
+- Build, 59 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS voice checks with official 0.6B passed.
+
 ## 0.5.0 on-demand local setup check
 
 - Both staged authenticated HTTPS browser sizes passed real voice, then

@@ -204,6 +204,22 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-check-healthy-${desktop?'desktop':'mobile'}.png`),fullPage:true});
   await page.locator('.readouts summary').click();
   console.log('A healthy idle app rechecked local setup directly, refreshed proof and preserved chat and draft.');
+  await page.locator('.readouts summary').click();
+  await page.route('**/config.json',route=>route.fulfill({status:503,json:{error:'Test only: unable to confirm setup.'}}),{times:1});
+  await page.getByRole('button',{name:'Check local setup',exact:true}).click();
+  await page.getByText('RECHECK SETUP',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Send',exact:true}).isEnabled(),false);
+  assert.equal(await page.getByRole('button',{name:'Start recording',exact:true}).isEnabled(),false);
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  assert.equal(await page.locator('[data-chat]').count(),beforeRecheck);
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-recheck-failed-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.getByRole('button',{name:'Check local setup',exact:true}).click();
+  await page.getByText('STANDING BY',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Send',exact:true}).isEnabled(),true);
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  await page.locator('.readouts summary').click();
+  console.log('Failed manual setup check held stale controls and kept the draft; a real recheck restored chat.');
+
 
   await page.route('**/api/converse',route=>route.fulfill({status:502,json:{component:'model',error:'Test only: model reply failed.'}}),{times:1});
   await composer.fill('Test model recovery');await page.getByRole('button',{name:'Send',exact:true}).click();

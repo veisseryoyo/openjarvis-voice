@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.0.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.1.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -264,7 +264,9 @@ configured model tag separately. **Installed model fingerprint** shows the
 first 12 characters of the manifest hash Ollama reports, when available. A
 matching tag alone does not distinguish an imported model from a fresh pull.
 Use **Check local setup** under expanded status when the app is idle, even
-if nothing failed. After checking, try a new turn before relying on the
+if nothing failed. If the check does not finish, chat and Workspace pause
+until a check succeeds. The draft and visible messages stay. After checking,
+try a new turn before relying on the
 **Local model: replied this session** status.
 
 If the page shows **SETUP UNAVAILABLE**, make sure the home app is running

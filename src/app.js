@@ -13,7 +13,7 @@ import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message'), freshChat=$('#fresh-chat');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
-let setupVersionChanged=false,playbackAttempt=null;
+let setupVersionChanged=false,setupReadFailed=false,playbackAttempt=null;
 let activeReply,lastVoiceTiming={},lastTurnNotes=null,retryAudio,retryAudioTimer;
 const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
 reviewTranscriptMode.checked=false;
@@ -28,7 +28,7 @@ function showRecordingClock(session){
  update();recordingClock.hidden=false;recordingClockTimer=setInterval(update,250);
 }
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');clearInterval(recordingClockTimer);recordingClock.hidden=true;recordingClock.textContent='';}
-const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo&&!setupVersionChanged);
+const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo&&!setupVersionChanged&&!setupReadFailed);
 const canChat=()=>ready()&&cfg.localModelStatus==='configured';
 const hasWhisper=()=>cfg?.localTranscriptionAvailable??cfg?.localSpeechAvailable??false;
 const hasPiper=()=>cfg?.localSynthesisAvailable??cfg?.localSpeechAvailable??false;
@@ -47,13 +47,13 @@ const incompleteGoogleSetup=()=>cfg?.firebaseStatus==='incomplete'&&!cfg.demo;
 function refresh(){
  const modelReady=cfg?.localModelStatus==='configured';
  const speechReady=hasWhisper()||hasPiper();
- $('#state-title').textContent=stateNames[state]??(setupVersionChanged?'RELOAD REQUIRED':!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):speechIssue?'SPEECH ERROR':micIssue?micIssue:canRecord()?'STANDING BY':hasPiper()?'TYPE TO JARVIS':'TEXT ONLY');
- $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':(modelIssue||ready()&&!modelReady)?'Local model needs attention':speechIssue?(modelReady?'English text available · speech needs attention':'Local speech needs attention'):micIssue?'English text available · microphone needs attention':canRecord()?(hasPiper()?'English voice ready':'English mic ready · text replies'):canChat()?(hasPiper()?'Type a message · spoken replies':'Text ready · speech offline'):account?'Voice not configured':'Private setup required';
+ $('#state-title').textContent=stateNames[state]??(setupVersionChanged?'RELOAD REQUIRED':setupReadFailed?'RECHECK SETUP':!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):speechIssue?'SPEECH ERROR':micIssue?micIssue:canRecord()?'STANDING BY':hasPiper()?'TYPE TO JARVIS':'TEXT ONLY');
+ $('#mode').textContent=setupReadFailed?'Local setup could not be verified':cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':(modelIssue||ready()&&!modelReady)?'Local model needs attention':speechIssue?(modelReady?'English text available · speech needs attention':'Local speech needs attention'):micIssue?'English text available · microphone needs attention':canRecord()?(hasPiper()?'English voice ready':'English mic ready · text replies'):canChat()?(hasPiper()?'Type a message · spoken replies':'Text ready · speech offline'):account?'Voice not configured':'Private setup required';
  const fixture=cfg?.verificationFixture===true;
  const proven=!fixture&&modelReady&&modelWorked&&!modelIssue;
- $('#status-summary').textContent=proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
+ $('#status-summary').textContent=setupReadFailed?'Local setup needs a recheck':proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
  $('#status-dot').dataset.active=String(proven||(!speechIssue&&speechReady&&speechWorked));
- $('#settings-open').hidden=setupVersionChanged||!(fb||cfg?.demo||incompleteGoogleSetup());
+ $('#settings-open').hidden=setupVersionChanged||setupReadFailed||!(fb||cfg?.demo||incompleteGoogleSetup());
  const si=$('#speech-indicator'), mi=$('#model-indicator'), ti=$('#voice-timing');
  const version=$('#app-version');
  version.hidden=typeof cfg?.version!=='string'||!/^\d+\.\d+\.\d+$/.test(cfg.version);
@@ -83,7 +83,7 @@ function refresh(){
  $('#model-note').textContent=cfg?.demo?'Use the Workspace buttons for local test data.':cfg?.voiceAvailable?`Local chat only: ${cfg.voiceModel}. Cloud model: not connected. ${cfg.localSpeechAvailable?'Local speech files installed.':'Local speech files missing.'}${account?` Account UID: ${account.uid}`:''}`:'Local chat is off.';
  for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send,#memo-form button[type=submit]'))el.disabled=busy||recordingLocked;
  if(incompleteGoogleSetup())for(const el of document.querySelectorAll('[data-action],#memory-button,#manual-workspace'))el.disabled=true;
- if(setupVersionChanged)for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#memo-form button[type=submit]'))el.disabled=true;
+ if(setupVersionChanged||setupReadFailed)for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#memo-form button[type=submit]'))el.disabled=true;
  $('#send').disabled ||= !canChat();
  const hasChat=!!thread.querySelector('[data-chat]');
  $('#open-fresh-chat').hidden=!hasChat;
@@ -107,7 +107,7 @@ function refresh(){
  $('#play').hidden=!player||!playbackBlocked||!!playbackAttempt||state==='speaking';
  $('#retry-audio').hidden=busy||state!=='idle'||!retryAudio||retryAudio.until<=Date.now();
  $('#stop-play').hidden=!player||state!=='speaking';
- const needsVisibleSetup=setupVersionChanged||!cfg||modelIssue||speechIssue||!modelReady||!cfg.localSpeechAvailable;
+ const needsVisibleSetup=setupVersionChanged||setupReadFailed||!cfg||modelIssue||speechIssue||!modelReady||!cfg.localSpeechAvailable;
  $('#retry-voice').hidden=cfg?.demo||state!=='idle'||busy||!needsVisibleSetup;
  $('#retry-voice').textContent=setupVersionChanged?'Reload app':'Check local setup';
  $('#status-check-setup').hidden=!cfg||cfg.demo||needsVisibleSetup;
@@ -115,7 +115,7 @@ function refresh(){
  $('#hero').dataset.phase=state;
  if(state==='idle'&&$('#voice-state').textContent===describe.idle&&canChat()&&!canRecord())$('#voice-state').textContent=hasPiper()?'Type a message for a spoken reply. Install Whisper to use the microphone.':'Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&ready()&&!modelReady)$('#voice-state').textContent=cfg.localModelStatus==='model-missing'?`Ollama does not list ${cfg.voiceModel}. Pull that tag on your home server, then check local setup.`:'Local Ollama is not reachable. Check it on your home server, then check local setup.';
- if(state==='idle'&&!ready())$('#voice-state').textContent=setupVersionChanged?'The home app version changed. Copy any draft or transcript you want to keep before reloading.':cfg?.demo?'Voice is off in sample mode. No recording is sent.':cfg?'Local voice is not ready. Check the home server setup.':'Setup did not load. Check your home server, then try again.';
+ if(state==='idle'&&!ready())$('#voice-state').textContent=setupVersionChanged?'The home app version changed. Copy any draft or transcript you want to keep before reloading.':setupReadFailed?'The setup check did not finish. Check local setup again before using chat.':cfg?.demo?'Voice is off in sample mode. No recording is sent.':cfg?'Local voice is not ready. Check the home server setup.':'Setup did not load. Check your home server, then try again.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){if(e?.workspaceExpired)token=undefined;feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
 function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();document.body.classList.remove('chat-started');followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
@@ -579,9 +579,10 @@ const checkLocalSetup=()=>void run(async()=>{
  if(!cfg){await loadInitialConfiguration();return;}
  setState('setup');
  let health;
- try{health=await readConfiguration();}
- catch(e){setState('idle');throw e;}
  modelWorked=false;speechWorked=false;lastVoiceTiming={};lastTurnNotes=null;clearPlayback();
+ try{health=await readConfiguration();}
+ catch(e){setupReadFailed=true;setState('idle');throw e;}
+ setupReadFailed=false;
  if(cfg.version!==health.version){
   setupVersionChanged=true;for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close('cancel');setState('idle');
   return;

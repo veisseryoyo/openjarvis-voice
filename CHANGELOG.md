@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.1
+
+- Hold chat and Workspace when a requested setup recheck cannot verify the
+  local app. Keep drafts and messages and offer a safe retry.
+
 ## 0.5.0
 
 - Make a local setup recheck available on a healthy idle app. Refresh the
