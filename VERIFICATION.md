@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.5.14 synthetic English transcription comparison
+
+- Verified the two public model weights by SHA-256. In an isolated CPU
+  test at 0 dB generated noise the larger model made 11 edits per 69
+  reference words, versus 16 for the shipped smaller model. At 10 dB
+  each made five. The larger model gave no gain on clean audio and took
+  about twice as long. [Lab notes](lab/whisper/README.md) contain the setup.
+- Build, 65 Node tests and staged authenticated Chromium voice with the
+  unchanged tiny.en and official Ollama 0.6B passed. No live behavior changed.
+
 ## 0.5.13 official-model cancel recovery
 
 - With staged runtime files, an independent Chromium tab sent a synthetic

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.14
+
+- Compare two official English Whisper sizes using the shipped offline
+  transcription path. Keep the existing smaller default.
+
 ## 0.5.13
 
 - Add a real-model cancellation check: wait for official 0.6B to load,

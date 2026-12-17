@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.14
+
+- Measure English transcription in clean and generated noise. The larger
+  model recovered more words at high noise but took about twice as long.
+  Keep the existing setup until broader and target-hardware tests.
+
 ## Shipped: 0.5.13
 
 - Verify cancel recovery with the real model as well as the simulated
