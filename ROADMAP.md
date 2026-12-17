@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.71
+
+- Check real emulator ordering, limits and deletion using fixture accounts.
+  Live Firebase sign-in and production rules are still separate.
+
 ## Shipped: 0.4.70
 
 - Show the smaller model option before first boot. Verify the selected tag

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.71
+
+- Extend the disposable Firestore test to check the recent-notes query,
+  account isolation and the result after deleting the newest note.
+
 ## 0.4.70
 
 - Clarify how to choose and pull the same model before first boot, match a

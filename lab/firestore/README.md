@@ -26,7 +26,10 @@ command. Stop your disposable emulator when done.
 
 The test checks owner create/read/list/delete, rejects cross-account and
 anonymous access, and rejects overwrites, invalid sizes, unsupported fields,
-invalid timestamps and paths outside saved memory. The inspected release ran
+invalid timestamps and paths outside saved memory. It also runs the same
+server-side order and limit used in the browser: only four recent notes
+are returned, a second account is denied, and deleting the most recent
+note removes it from that list. The inspected release ran
 against Firestore Emulator 1.19.8 with no outside network during the test.
 Live account sign-in, persistence on actual devices and production rules
 remain separate checks.

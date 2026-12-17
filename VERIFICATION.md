@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.71 ordered saved notes
+
+- Firestore Emulator 1.19.8 passed both suites in an isolated namespace. The
+  server returned only four recent notes, denied another account and excluded
+  the latest note after its confirmed deletion. No live Google or Firebase.
+- Build, 51 Node tests, both four-test labs and both staged authenticated
+  HTTPS voice first turns passed. No application behavior changed.
+
 ## 0.4.70 first-boot model choice
 
 - Real Docker Compose rendered both model choices in both profiles from
