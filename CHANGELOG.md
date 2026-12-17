@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.35
+
+- Reject impossible calendar dates and unknown offsets during manual
+  review instead of accepting dates that JavaScript may normalize.
+
 ## 0.4.34
 
 - Speech readiness no longer reports empty, unreadable or directory

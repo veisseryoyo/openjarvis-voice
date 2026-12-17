@@ -56,3 +56,20 @@ test('Workspace text and model suggestions do not execute by themselves',async()
  await flow.prepare({...ctx,action:modelPlan});
  assert.equal(calls.filter(([,m])=>m==='PATCH'||m==='DELETE').length,0);
 });
+
+
+test('calendar approval rejects normalized dates and binds the exact offset',async()=>{
+ const {flow,calls}=setup();
+ const event={kind:'calendar_create',args:{title:'Calendar fixture',start:'2028-02-29T14:00:00+05:45',end:'2028-02-29T15:00:00+05:45'}};
+ for(const start of ['2028-02-30T14:00:00+05:45','2027-02-29T14:00:00+05:45','2028-02-28T24:00:00+05:45','2028-02-29T14:00:00-00:00']){
+  await assert.rejects(flow.prepare({...ctx,action:{...event,args:{...event.args,start}}}),/valid details/);
+ }
+ assert.equal(calls.length,0);
+ const review=await flow.prepare({...ctx,action:event});
+ const otherOffset={...event,args:{...event.args,start:'2028-02-29T14:00:00+05:30'}};
+ await assert.rejects(flow.decide({...ctx,id:review.id,decision:'approve',action:otherOffset}),/action changed/);
+ assert.equal(calls.length,0);
+ const {result:sent}=await flow.decide({...ctx,id:review.id,decision:'approve',action:event});
+ assert.equal(sent.start.dateTime,event.args.start);assert.equal(sent.end.dateTime,event.args.end);
+ assert.equal(calls.filter(([,method])=>method==='POST').length,1);
+});

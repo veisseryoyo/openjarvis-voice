@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.35
+
+- Calendar review rejects impossible wall-clock dates on the server and
+  continues to bind approval to the exact reviewed times and offsets.
+
 ## Shipped: 0.4.34
 
 - Failed speech-file mounts and empty downloads no longer look ready.

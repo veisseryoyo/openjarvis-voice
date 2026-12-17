@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.35 calendar date validation
+
+- A test with a simulated Google backend rejects impossible dates, a
+  normalized midnight and an unknown offset without a request. A valid
+  leap day with a 45-minute offset preserves the exact timestamps on the
+  approved call; changing the reviewed offset is rejected.
+- Both staged browser suites passed the sample Calendar cancel and approve
+  checks. Both HTTPS first turns, build, 41 Node tests, 3 wake tests and
+  4 overlap tests passed. No live Google events or permission changes.
+
 ## 0.4.34 speech-file readiness
 
 - Unit checks rejected a zero-byte file and a directory in the model slot.
