@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.93
+
+- Verify official Ollama tag contents and test the smaller model on real
+  local voice. The official 1.7B runner did not load on the test host.
+
 ## Shipped: 0.4.92
 
 - Add a user-triggered chat copy under expanded status. Do not copy

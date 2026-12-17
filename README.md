@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.92.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.93.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -173,8 +173,9 @@ chmod 600 .env
 Before starting, choose the model in `.env`. The sample uses
 `LOCAL_LLM_MODEL=qwen3:1.7b`. For a lower-RAM first test, set
 `LOCAL_LLM_MODEL=qwen3:0.6b` instead. The smaller model passed a real end-to-end
-voice turn on the test host; the 1.7B model did not complete that test on the
-same host. Neither has been measured on your Umbrel. If the app competes with
+voice turn on the test host using the official Ollama tag. With the
+official 1.7B tag, the model process was killed during loading on that same
+roughly 2 GB test host. Neither has been measured on your Umbrel. If the app competes with
 other services for RAM, stop it rather than stopping those services.
 
 If port `8196` is occupied, choose a free port other than `11435`, run

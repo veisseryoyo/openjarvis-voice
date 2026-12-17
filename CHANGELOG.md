@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.93
+
+- Verify the actual official 0.6B model artifact, not only an imported lab
+  quantization. Improve model-load diagnostics in the browser smoke test.
+
 ## 0.4.92
 
 - Add an explicit local clipboard copy for the visible chat, useful before

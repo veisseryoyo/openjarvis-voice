@@ -1,5 +1,20 @@
 # Local Voice Edition verification
 
+## 0.4.93 official model artifacts
+
+- Downloaded the official [`qwen3:0.6b` manifest](https://registry.ollama.ai/v2/library/qwen3/manifests/0.6b)
+  and [`qwen3:1.7b` manifest](https://registry.ollama.ai/v2/library/qwen3/manifests/1.7b).
+  Checked the byte count and SHA-256 of every referenced blob. The 0.6B
+  manifest digest was `7df6b6e09427a769808717c0a93cadc4ae99ed4eb8bf5ca557c90846becea435`;
+  the 1.7B digest was `8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7`. Tags can change.
+- Real staged authenticated Chromium voice at both sizes and Firefox HTTPS
+  voice passed with the official 0.6B artifact. It also passed both
+  Chromium sizes from the exact v0.4.88 archive. The official 1.7B
+  runner was killed during model loading on the roughly 2 GB test host.
+  No conclusion about 1.7B on a larger machine or Umbrel. Earlier lab
+  runs used imported local weights unless stated otherwise.
+- Build, 56 Node tests, 4 wake tests and 6 overlap tests passed.
+
 ## 0.4.92 scoped clipboard copy
 
 - Phone and desktop Chromium used the real browser test clipboard. A click
