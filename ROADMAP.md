@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.15
+
+- Generate the Family Hub/Yoyo catalog entry or a separate private store.
+  Next: confirm the owner’s audience choice and verify a full Umbrel build.
+  Keep the v0.5.10 standalone install available.
+
 ## Shipped: 0.5.14
 
 - Measure English transcription in clean and generated noise. The larger

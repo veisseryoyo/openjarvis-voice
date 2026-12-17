@@ -1,5 +1,21 @@
 # Local Voice Edition verification
 
+## 0.5.15 Family Hub store candidate
+
+- Rendered both catalog IDs with real Compose and the umbrelOS 2.0.1
+  gateway/common fragments. A disposable Docker API fixture showed the
+  only pull was for official Ollama; it did not build or start images.
+- Git CLI and the Umbrel-locked isomorphic-git 1.24.5 cloned the local
+  package over its loopback helper. Pushes, raw files and other Host
+  headers were rejected. Chromium booted the generated launcher and
+  checked its setup and valid/invalid link states without a mic or API.
+- Ran the packaged start command in an isolated namespace: missing config
+  started no voice server; a fixture config overrode the image’s localhost
+  defaults and required authenticated HTTPS.
+- Built the packaged v0.5.10 runtime and ran authenticated staged browser
+  voice on official 0.6B. Build and 65 Node tests passed. No live app
+  store, Docker installation or user hardware was changed.
+
 ## 0.5.14 synthetic English transcription comparison
 
 - Verified the two public model weights by SHA-256. In an isolated CPU

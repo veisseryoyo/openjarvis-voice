@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.15
+
+- Stage a Family Hub/Yoyo community catalog package using verified
+  v0.5.10 source and a separate private launcher. Add a loopback-only
+  alternative. No live catalog was changed.
+
 ## 0.5.14
 
 - Compare two official English Whisper sizes using the shipped offline
