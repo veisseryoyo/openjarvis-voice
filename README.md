@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.13.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.14.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -208,7 +208,9 @@ stop using earlier chat context, without removing the visible transcript.
 
 The offline [wake-word lab](lab/wake-word/README.md) confirmed that a
 recording of the exact phrase can still trigger the experimental detector.
-Wake-word listening remains off; the app still uses tap-to-talk.
+Wake-word listening remains off; the app still uses tap-to-talk. The separate
+[playback overlap probe](lab/barge-in/README.md) did not pass its edge cases;
+tapping the core is still the reliable way to interrupt the spoken reply.
 
 The [local dialogue lab](lab/dialogue/README.md) compares the two model sizes
 on the same English prompts, including unloaded and warm turn timings on

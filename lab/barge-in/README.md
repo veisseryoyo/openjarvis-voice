@@ -1,0 +1,38 @@
+# Offline speech-over-playback probe
+
+This is a small file-only test of whether the app could tell a new voice from
+its own playback. It does not listen to a microphone, interrupt a real reply,
+or turn on full duplex. It is excluded from the app and Docker build.
+
+Use two different local mono 16 kHz signed 16-bit PCM WAVs. A known playback
+reference and a separate speech fixture from the [wake lab](../wake-word/README.md)
+are enough. Do not use other people's recordings without permission. The
+command uses NumPy from the wake lab's virtual environment:
+
+```sh
+.wake-lab-venv/bin/python ../barge-in/probe.py \
+  --playback "$work/clips/negative-playback-quote.wav" \
+  --speaker "$work/clips/positive-quiet.wav"
+```
+
+Run this from `lab/wake-word` after generating the regular and playback
+fixtures. The probe uses the first 1.5 seconds of a simulated mixture to
+estimate one playback delay and gain. It subtracts that fixed reference and
+then looks for sustained residual energy. A synthetic new voice starts at
+2.0 seconds in the three overlap cases. An earlier flag cannot be a reaction
+to that voice. The conditions use generated noise and echo only, not real room
+recordings. Both inputs were locally synthesized in testing.
+
+In the primary run, it stayed quiet for stable playback, with and without
+synthetic background noise. It detected the louder voice on stable playback
+at 2.100 seconds, missed the quiet voice, and falsely triggered at 1.580
+seconds when a new echo path appeared. With a new voice plus that echo change,
+it still triggered before the simulated voice began. Repeating with another
+pair of local synthetic clips kept the same pass/fail pattern.
+
+**Do not replace the current tap interruption.** A fixed playback subtraction
+and energy threshold did not reliably separate a changing echo path from a
+speaker and did not hear the quiet fixture. The reported offsets are relative
+to these files, not a measurement of a browser or Umbrel response. Next: test
+more offline echo changes and quiet overlap fixtures, and compare supported
+device echo cancellation before considering any explicitly enabled live test.

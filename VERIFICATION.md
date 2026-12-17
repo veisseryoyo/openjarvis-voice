@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.14 file-only overlap probe
+
+- Tested two pairs of locally synthesized files against stable and changing
+  echo, background noise and different speech levels. The fixed echo probe
+  missed quiet speech and falsely triggered on a changed path. No real mic
+  or online service was involved. See [the probe](lab/barge-in/README.md).
+- Built, ran 33 Node tests, 3 wake-word tests, 2 overlap-probe tests and both
+  real local Chromium voice sizes. Production voice behavior was unchanged.
+
 ## 0.4.13 fresh chat and Forget
 
 - Before reset, Cancel preserved the transcript. Confirming reset removed the

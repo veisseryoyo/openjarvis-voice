@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.14
+
+- Added a file-only overlap probe for speech during playback. Stable echo
+  subtraction detected the louder fixture, but a changing echo caused a
+  false trigger and a quiet speaker was missed. No full duplex or mic change.
+
 ## 0.4.13
 
 - Added an explicit fresh-chat reset under local status. Confirming clears
