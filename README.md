@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.2.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.3.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -155,7 +155,10 @@ Then download speech files:
 The script downloads the English Whisper and Piper files and checks SHA-256.
 The app requires each mounted speech model to be a readable, nonempty file.
 If a download was interrupted or the mic stays unavailable, run the download
-script again to verify the checksums and replace incomplete files. To check
+script again to verify the checksums and replace incomplete files. It leaves
+the old file in place until the new file matches. If it reports that an
+existing path is not an ordinary model file, check the named path before
+trying again. Do not remove a directory or symlink just to clear the error. To check
 the installed files without downloading or writing anything, run
 `./speech/download-models.sh --verify-only`. A real
 voice reply is still needed to verify the speech engine. If a speech model is missing but Ollama is running, chat still works.

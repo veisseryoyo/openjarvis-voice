@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.5.3 speech installer recovery
+
+- Verified downloaded replacements from a mock transfer of the real model
+  bytes. A bad checksum kept the old file, and a directory and symlink were
+  left alone. Verify-only did not write or call curl.
+  A fresh HTTPS download of the Piper config also matched its checksum.
+- Build, 59 Node tests and both staged authenticated Chromium voice checks
+  on official 0.6B passed. No Docker engine or Umbrel was used.
+
 ## 0.5.2 host-network preflight
 
 - Ran the preflight in a disposable Linux network namespace. The socket

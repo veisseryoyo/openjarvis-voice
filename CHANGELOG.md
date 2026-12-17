@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.3
+
+- The speech installer protects directories and symlinks at model paths.
+  It leaves incomplete files in place unless a replacement passes checksum.
+
 ## 0.5.2
 
 - Preflight flags rootless Docker, Docker Desktop and unreadable daemon

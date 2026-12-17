@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.3
+
+- Make speech setup recover safely from an incomplete download or an
+  unexpected file type. Report the affected file before asking for a retry.
+
 ## Shipped: 0.5.2
 
 - Distinguish a local Docker reply from a supported host-network install.

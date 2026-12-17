@@ -20,6 +20,12 @@ verified() {
 }
 fetch() {
   dest="$models/$1"
+  if [ -L "$dest" ] || { [ -e "$dest" ] && [ ! -f "$dest" ]; }; then
+    printf '%s: expected an ordinary model file. Existing path left alone.\n' "$1" >&2
+    if [ "$verify_only" = 0 ]; then exit 1; fi
+    failed=1
+    return
+  fi
   if verified "$dest" "$2"; then printf '%s: checksum verified.\n' "$1"; return; fi
   if [ "$verify_only" = 1 ]; then
     printf '%s: missing, unreadable, or checksum mismatch.\n' "$1" >&2
@@ -27,11 +33,17 @@ fetch() {
     return
   fi
   tmp=$(mktemp "$models/.download.XXXXXXXX")
-  trap 'rm -f "$tmp"' EXIT HUP INT TERM
-  curl --fail --silent --show-error --location --max-time 180 "$3" -o "$tmp"
-  printf '%s  %s\n' "$2" "$tmp" | sha256sum -c -
-  mv -- "$tmp" "$dest"
-  chmod 644 "$dest"
+  trap 'rm -f -- "$tmp"' EXIT
+  trap 'exit 1' HUP INT TERM
+  printf '%s: downloading and checking checksum.\n' "$1"
+  curl -q --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 180 "$3" -o "$tmp"
+  if ! verified "$tmp" "$2"; then
+    printf '%s: downloaded checksum did not match. Existing file left alone.\n' "$1" >&2
+    exit 1
+  fi
+  chmod 644 "$tmp"
+  mv -fT -- "$tmp" "$dest"
+  printf '%s: installed and checksum verified.\n' "$1"
   trap - EXIT HUP INT TERM
 }
 fetch ggml-tiny.en.bin 921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.en.bin
