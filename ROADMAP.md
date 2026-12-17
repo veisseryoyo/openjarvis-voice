@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.76
+
+- Compare current corrections against old notes. Keep the stock prompt
+  after the candidate produced no consistent improvement.
+
 ## Shipped: 0.4.75
 
 - Do not begin recording or upload a draft while local setup already knows

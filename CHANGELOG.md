@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.76
+
+- Add an offline comparison of whether the local models distinguish a
+  current correction from earlier chat and saved preferences. No prompt change.
+
 ## 0.4.75
 
 - Keep recording and message sending off when local setup reports Ollama

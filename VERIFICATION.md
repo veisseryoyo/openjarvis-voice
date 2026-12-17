@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.76 current corrections lab
+
+- Both model sizes completed all 24 stock and candidate test turns in
+  total. Strict score: 0.6B 5/6 stock versus 3/6 candidate; 1.7B 6/6 both.
+  This small lab did not establish a production improvement.
+- Build, 53 Node tests, both four-test labs and both staged authenticated
+  HTTPS first turns with 0.6B passed.
+
 ## 0.4.75 unavailable local model
 
 - In authenticated HTTPS Chromium, controlled missing/offline model

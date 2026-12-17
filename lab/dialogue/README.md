@@ -211,3 +211,34 @@ what to study and the laundry reply still gave multiple tasks. On 1.7B the
 trial gave a useful study step, but turned the compact laundry reply into
 several instructions and gave less relevant desk advice. Neither was a
 consistent improvement. Live prompts remain unchanged.
+
+
+## Current request versus earlier context (0.4.76)
+
+Use the dedicated local model instance. The lab keeps it warm for output
+comparison, not latency. All notes, turns and requests are fictional.
+
+```sh
+node lab/dialogue/note-conflict.mjs qwen3:0.6b stock
+node lab/dialogue/note-conflict.mjs qwen3:0.6b current-first
+node lab/dialogue/note-conflict.mjs qwen3:1.7b stock
+node lab/dialogue/note-conflict.mjs qwen3:1.7b current-first
+```
+
+Three cases correct an older note or turn; three controls need a relevant
+note, no note, or earlier conversation. A strict check requires the useful
+word or phrase and excludes a distracting older detail where specified.
+That rubric can flag a correct answer that mentions the old choice, so
+inspect the actual answers as well as the score.
+
+| Model | Stock | Lab instruction |
+| --- | ---: | ---: |
+| Qwen3 0.6B | 5/6 | 3/6 |
+| Qwen3 1.7B | 6/6 | 6/6 |
+
+The 0.6B prompt trial did not fix the lunch case: both versions repeated the
+old and new preferences instead of answering directly. The trial did name the
+right notebook color while contrasting it with the old color; that is a
+strict-score miss, not an incorrect color. It also added unwanted detail to
+the fruit answer. Keep the production prompt unchanged. These are six
+constructed cases per run on one seed, not rates for ordinary conversations.
