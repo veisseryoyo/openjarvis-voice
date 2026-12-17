@@ -33,7 +33,10 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   };
  });
  const outside=[], errors=[], writes=[];page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'+origin))outside.push(r.url());if(r.url().endsWith('/api/review')||r.url().endsWith('/api/decide'))writes.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
+ await page.goto(origin,{waitUntil:'domcontentloaded'});await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();
+ const composer=page.getByRole('textbox',{name:'Type a message'});await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
+ await page.getByRole('button',{name:'Start recording',exact:true}).focus();await page.keyboard.press('Space');await page.getByText('LISTENING',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
  await page.waitForFunction(()=>window.testMicTracks.every(t=>t.readyState==='ended'));
  await page.evaluate(()=>{window.holdMicPermission=true});
  await page.getByRole('button',{name:'Start recording',exact:true}).click();await page.getByText('MIC PERMISSION',{exact:true}).waitFor();
@@ -242,11 +245,21 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  try{
  await new Promise((r,j)=>{demoProc.stdout.once('data',r);demoProc.once('exit',j);});
  const b=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},timezoneId:'America/New_York'});b.setDefaultTimeout(10000);const sampleOutside=[];b.on('request',r=>{if(!r.url().startsWith(demoURL+'/'))sampleOutside.push(r.url());});
- await b.goto(demoURL,{waitUntil:'domcontentloaded'});await b.getByText('Sample mode',{exact:true}).waitFor();await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
- await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();
- await b.getByText(/title: Sample science notes/).waitFor();await b.getByRole('button',{name:'Cancel',exact:true}).click();await b.getByText('Canceled. Nothing changed.').waitFor();
+ await b.goto(demoURL,{waitUntil:'domcontentloaded'});await b.getByText('Sample mode',{exact:true}).waitFor();await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('dialog',{name:'Connections',exact:true}).waitFor();await b.getByRole('button',{name:'Prepare a change'}).click();
+ await b.getByRole('dialog',{name:'Prepare a sample change'}).waitFor();await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();
+ await b.getByRole('dialog',{name:'Create a Google Doc'}).waitFor();await b.getByText(/title: Sample science notes/).waitFor();
+ assert.equal(await b.evaluate(()=>document.activeElement?.textContent?.trim()),'Cancel');
+ await b.getByRole('dialog',{name:'Create a Google Doc'}).getByLabel('Review details').focus();
+ assert.equal(await b.evaluate(()=>document.activeElement?.id),'review-details');
+ if(!desktop){
+  await b.setViewportSize({width:320,height:741});await b.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  assert.ok(await b.locator('#review').evaluate(d=>d.scrollWidth<=d.clientWidth&&[...d.querySelectorAll('button')].every(x=>{const r=x.getBoundingClientRect();return r.right<=innerWidth&&r.bottom<=innerHeight&&r.top>=0;})));
+  if(process.env.JARVIS_SCREENSHOTS)await b.screenshot({path:resolve(out,'jarvis-keyboard-review-mobile.png')});
+  await b.evaluate(()=>{document.documentElement.style.fontSize='';});await b.setViewportSize({width:390,height:844});
+ }
+ await b.keyboard.press('Escape');await b.getByText('Canceled. Nothing changed.',{exact:true}).waitFor();
  await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();await b.getByLabel('Title',{exact:true}).fill('Sample science notes');await b.getByLabel('Text',{exact:true}).fill('Local mock content only.');await b.getByRole('button',{name:'Review only'}).click();await b.getByRole('button',{name:'Approve',exact:true}).click();await b.getByText(/Created Sample science notes/).waitFor();
- console.log('Separate Google Docs mock: manual entry displays exact review, Cancel does nothing, Approve creates the simulated document.');
+ console.log('Separate Google Docs mock: named review focuses Cancel, details take keyboard focus, Escape does nothing, and Approve creates the simulated document.');
  const calendarForm=async()=>{
   await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
   await b.getByRole('heading',{name:'Prepare a sample change'}).waitFor();
@@ -283,7 +296,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await rendered.getByText(/Sample calendar handoff/).waitFor();assert.equal(await rendered.locator('div').count(),2);assert.deepEqual(sampleOutside,[]);
  console.log('Simulated Calendar blocks skipped and repeated times, reviews both exact offsets, cancels cleanly and adds exactly one approved event.');
  await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Saved memory',exact:true}).click();
- await b.getByRole('textbox',{name:'New memory'}).fill('Only a fixture note');await b.getByRole('button',{name:'Save memory',exact:true}).click();
+ await b.getByRole('dialog',{name:'Saved memory',exact:true}).waitFor();await b.getByRole('textbox',{name:'New memory'}).fill('Only a fixture note');await b.getByRole('button',{name:'Save memory',exact:true}).click();
  await b.getByText('Only a fixture note',{exact:true}).waitFor();
  b.once('dialog',d=>d.dismiss());await b.getByRole('button',{name:'Forget',exact:true}).click();
  await b.getByText('Only a fixture note',{exact:true}).waitFor();

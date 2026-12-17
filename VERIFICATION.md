@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.19 keyboard and dialog checks
+
+- Chromium checked that Space in the chat field types a space, while Space
+  on the focused mic starts capture. Checked named sample dialogs, focus
+  on Cancel before approval, focus on review text, and Escape without a
+  Workspace write. Inspected a phone-size review at 320px with 32px root type.
+- Built, ran 34 Node tests, 3 wake tests, 2 overlap tests, both synthetic
+  saved-note browser sizes and both full local voice browser sizes. This is
+  not a screen-reader audit or a physical-device or Google account test.
+
 ## 0.4.18 saved notes browser verification
 
 - A separate test bundle used the actual app UI with a synthetic Firebase

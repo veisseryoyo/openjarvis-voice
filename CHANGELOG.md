@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.19
+
+- Gave Connections, manual changes, saved memory and approval dialogs
+  accessible names. Workspace review details can take keyboard focus, and
+  large-text review controls wrap instead of crowding out the buttons.
+
 ## 0.4.18
 
 - Signed-in users can see the number of saved notes included in the last

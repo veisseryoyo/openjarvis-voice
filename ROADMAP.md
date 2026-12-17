@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.19
+
+- Added keyboard checks around microphone focus and manual reviews, plus
+  dialog names and a narrow large-text review check. Native screen readers
+  and physical devices still need their own testing.
+
 ## Shipped: 0.4.18
 
 - Added a signed-in-only note-count readout and a synthetic browser test for
