@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.36 Workspace expiry recovery
+
+- The synthetic Google HTTP test returns no-write status on an explicit 401
+  during review or commit, consumes approval once, and keeps lost response
+  distinct. Phone-size and desktop account fixtures verify Workspace status
+  clears, notes remain signed in, and no write decision is sent during an
+  expired review. No live accounts or requests to Google.
+- Build, 41 Node tests, 3 wake tests and 4 overlap tests passed. Both staged
+  browser suites and both authenticated HTTPS first-turn checks passed.
+
 ## 0.4.35 calendar date validation
 
 - A test with a simulated Google backend rejects impossible dates, a

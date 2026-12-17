@@ -21,10 +21,23 @@ const root=resolve(__dirname,'..');
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
   const desktop=process.env.JARVIS_VIEWPORT==='desktop';
   const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});page.setDefaultTimeout(10000);
-  const requests=[],outside=[];
+  const requests=[],outside=[],workspaceCalls=[];
   await page.route('**/*',async route=>{
    const r=route.request(),u=new URL(r.url());
+   if(u.origin==='https://www.googleapis.com'&&u.pathname==='/calendar/v3/calendars/primary/events'){
+    const cors={'access-control-allow-origin':origin,'access-control-allow-headers':'authorization','access-control-allow-methods':'GET, OPTIONS'};
+    if(r.method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return;}
+    assert.equal(r.method(),'GET');workspaceCalls.push('read');
+    assert.equal(await r.headerValue('authorization'),'Bearer fixture-workspace-token');
+    await route.fulfill({json:{},status:401,headers:cors});return;
+   }
    if(u.origin!==origin){outside.push(u.origin);await route.abort();return;}
+   if(u.pathname==='/api/review'&&r.method()==='POST'){
+    workspaceCalls.push('prepare');assert.equal(r.headers()['x-workspace-token'],'fixture-workspace-token');
+    await route.fulfill({status:401,json:{error:'Google Workspace access expired. Connect Workspace again.',notApplied:true,workspaceExpired:true}});return;
+   }
+   if(u.pathname==='/api/decide'){workspaceCalls.push('unexpected decision');await route.abort();return;}
+
    if(u.pathname==='/app.js'){await route.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text});return;}
    if(u.pathname==='/config.json'){await route.fulfill({json:{voiceAvailable:true,localSpeechAvailable:false,localModelStatus:'configured',voiceModel:'qwen3:0.6b',verificationFixture:true,firebase:{projectId:'demo-openjarvis-notes-browser'}}});return;}
    if(u.pathname==='/api/converse'){
@@ -60,6 +73,22 @@ const root=resolve(__dirname,'..');
   await page.getByRole('button',{name:'Start fresh',exact:true}).click();
   await page.getByText("Fresh chat started. Saved notes stay available.",{exact:true}).waitFor();
   const fresh=await turn('Fresh chat remains signed in');assert.deepEqual(fresh.history,[]);assert.deepEqual(fresh.memory,afterForget.memory);
+  await open();await page.getByRole('button',{name:'Connect Google Workspace',exact:true}).click();
+  await page.getByText('fixture@example.invalid · Workspace connected',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Upcoming events',exact:true}).click();
+  await page.getByRole('button',{name:'Show results',exact:true}).click();
+  await page.locator('#status').filter({hasText:/^Google Workspace access expired\. Connect Workspace again\.$/}).waitFor().catch(async error=>{console.error('Workspace fixture state:',workspaceCalls,await page.locator('#status').textContent());throw error;});
+  await open();await page.getByText('fixture@example.invalid · Workspace not connected',{exact:true}).waitFor();
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(process.env.JARVIS_SCREENSHOTS,`jarvis-workspace-expired-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.getByRole('button',{name:'Connect Google Workspace',exact:true}).click();
+  await page.getByText('fixture@example.invalid · Workspace connected',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Prepare a change',exact:true}).click();
+  await page.getByLabel('Title',{exact:true}).fill('Fixture title');
+  await page.getByRole('button',{name:'Review only',exact:true}).click();
+  await page.locator('#status').filter({hasText:/^Google Workspace access expired\. Connect Workspace again\.$/}).waitFor().catch(async error=>{console.error('Workspace fixture state:',workspaceCalls,await page.locator('#status').textContent());throw error;});
+  assert.deepEqual(workspaceCalls,['read','prepare']);
+  assert.deepEqual((await turn('Notes after Workspace access expired')).memory,afterForget.memory);
+  console.log('Simulated Workspace expiry cleared only the Workspace connection, preserved notes and never submitted a decision.');
   await open();await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Sign in with Google',exact:true}).waitFor();await close();
   assert.equal(await page.locator('#memory-readout').getAttribute('hidden'),'');
   const signedOut=await turn('Signed out again');assert.deepEqual(signedOut.memory,[]);assert.deepEqual(signedOut.history,[]);

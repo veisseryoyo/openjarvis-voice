@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.35.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.36.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -274,6 +274,11 @@ Testing reports are in [VERIFICATION.md](VERIFICATION.md). The 1.7B model can
 hold a short English conversation, but it makes mistakes and may describe an
 action it cannot take. The app allows **no** model-generated Workspace writes.
 Never treat a chat sentence as a receipt.
+
+If Google rejects an expired Workspace credential, connect Workspace again
+from **Connections**. This does not sign you out of saved memory. Jarvis does
+not retry the rejected change. If the result was unclear instead, check the
+target in Google before preparing another change.
 
 ## Updating or rolling back a Git checkout
 

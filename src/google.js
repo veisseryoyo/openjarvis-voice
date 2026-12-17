@@ -4,12 +4,14 @@ const calendar = 'https://www.googleapis.com/calendar/v3/calendars/primary/event
 const drive = 'https://www.googleapis.com/drive/v3/files';
 const docs = 'https://docs.googleapis.com/v1/documents';
 const fields = 'id,name,mimeType,trashed,webViewLink,version,capabilities(canTrash)';
+export const workspaceExpired=()=>Object.assign(Error('Google Workspace access expired. Connect Workspace again.'),{status:401,workspaceExpired:true,notApplied:true});
 
 export function workspace(token, fetcher=fetch) {
  async function req(url, method='GET', value, type='application/json') {
   if (!token) throw Error('Connect Google Workspace first.');
   const r=await fetcher(url,{method,headers:{Authorization:`Bearer ${token}`,...(value!==undefined?{'Content-Type':type}:{})},body:value===undefined?undefined:type==='application/json'?JSON.stringify(value):value,redirect:'error',signal:AbortSignal.timeout(25000)});
-  if (!r.ok) throw Error(r.status===401?'Google access expired. Reconnect Workspace.':r.status===403?'Google denied access. Check consent, enabled APIs, and file access.':`Google request failed (${r.status}).`);
+  if(r.status===401)throw workspaceExpired();
+  if (!r.ok) throw Error(r.status===403?'Google denied access. Check consent, enabled APIs, and file access.':`Google request failed (${r.status}).`);
   return r.status===204?{}:r.json();
  }
  async function target(action) {

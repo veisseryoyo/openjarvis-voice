@@ -80,7 +80,7 @@ function refresh(){
  if(state==='idle'&&$('#voice-state').textContent===describe.idle&&ready()&&!canRecord())$('#voice-state').textContent='Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
-async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
+async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){if(e?.workspaceExpired)token=undefined;feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
 function clearPrivate(){clearHeldRecording();token=undefined;account=undefined;history=[];lastVoiceTiming={};lastTurnNotes=null;clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();document.body.classList.remove('chat-started');followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 $('#open-fresh-chat').onclick=()=>{freshChat.returnValue='cancel';freshChat.showModal();};
 freshChat.addEventListener('close',()=>{
@@ -125,7 +125,10 @@ function result(a,r){
 async function writeRequest(route,payload){
  const r=await fetch(route,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Firebase-Token':await fb.idToken(),'X-Workspace-Token':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(payload.decision==='cancel'?8000:55000)});
  const output=await r.json();
- if(!r.ok)throw Object.assign(Error(output.error||'Could not complete the Workspace request.'),{notApplied:output.notApplied===true});
+ if(!r.ok){
+  if(r.status===401&&output.workspaceExpired===true)token=undefined;
+  throw Object.assign(Error(output.error||'Could not complete the Workspace request.'),{notApplied:output.notApplied===true});
+ }
  return output;
 }
 async function act(input,{zone}={}){

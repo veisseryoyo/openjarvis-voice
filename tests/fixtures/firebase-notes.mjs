@@ -5,7 +5,8 @@ export function connectFirebase(config){
  let notes=Array.from({length:6},(_,i)=>({id:`note${i}`,text:`Fixture ${i}: ${'x'.repeat(190)}`}));
  globalThis.jarvisTestNotesTrace=[];
  return {
-  async signIn(withWorkspace){if(withWorkspace)throw Error('This test has no Workspace connection.');account={uid:'fixture-owner',email:'fixture@example.invalid'};return account;},
+  async signIn(withWorkspace){account={uid:'fixture-owner',email:'fixture@example.invalid'};return {...account,...(withWorkspace?{token:'fixture-workspace-token'}:{})};},
+  async idToken(){return 'fixture-firebase-token';},
   async signOut(){account=null;},
   async list(uid=account?.uid,limit=30){
    if(!account||uid!==account.uid)throw Error('Fixture account changed.');

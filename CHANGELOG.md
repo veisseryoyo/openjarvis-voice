@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.36
+
+- Clear an expired Workspace connection after Google explicitly rejects it.
+  Saved memory stays signed in. A rejected or unconfirmed write is not retried.
+
 ## 0.4.35
 
 - Reject impossible calendar dates and unknown offsets during manual

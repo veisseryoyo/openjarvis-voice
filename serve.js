@@ -4,7 +4,7 @@ import {isIPv4,BlockList} from 'node:net';
 import {readFile} from 'node:fs/promises';
 import {createVerify, createHash, timingSafeEqual} from 'node:crypto';
 import {isValidTimeZone} from './src/upstream/timezone.js';
-import {workspace} from './src/google.js';
+import {workspace,workspaceExpired} from './src/google.js';
 import {writeApprovalFlow} from './src/approval.js';
 import {makeLocalBrain,readPcm} from './src/local-brain.js';
 import {localSpeech} from './src/local-speech.js';
@@ -65,6 +65,7 @@ async function authorize(h) {
 }
 const approvals=writeApprovalFlow({makeWorkspace:workspace,googleSubject:async token=>{
  const r=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:`Bearer ${token}`},redirect:'error',signal:AbortSignal.timeout(8000)});
+ if(r.status===401)throw workspaceExpired();
  if(!r.ok)return null;
  return (await r.json()).sub;
 }});
@@ -145,7 +146,7 @@ async function handler(req,res){
    let input;try {input=await body(req);if(!input||typeof input!=='object'||Array.isArray(input))throw Error();}catch{return send(400,{error:'Invalid request.',notApplied:true});}
    const payload={action:input.action,id:input.id,decision:input.decision,token,...user};
    try {return send(200,await (req.url==='/api/review'?approvals.prepare(payload):approvals.decide(payload)));}
-   catch(err){return send(err.status||400,{error:err.message||'The Workspace request did not finish.',notApplied:err.notApplied===true});}
+   catch(err){return send(err.status||400,{error:err.message||'The Workspace request did not finish.',notApplied:err.notApplied===true,...(err.workspaceExpired?{workspaceExpired:true}:{})});}
   }
   if(req.method==='POST'&&req.url==='/api/plan')return send(503,{error:'Use the local chat endpoint.'});
   if(req.method==='GET'&&paths.has(req.url)){

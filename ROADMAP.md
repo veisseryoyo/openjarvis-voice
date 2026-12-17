@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.36
+
+- Distinguish an expired Workspace credential from a lost write receipt.
+  Reconnection remains manual; no live Google account was used in testing.
+
 ## Shipped: 0.4.35
 
 - Calendar review rejects impossible wall-clock dates on the server and

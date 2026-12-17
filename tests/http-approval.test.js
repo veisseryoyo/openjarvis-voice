@@ -15,7 +15,7 @@ function jwt(overrides={}){
 async function devServer(){
  const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
  const url=`http://localhost:${port}`;
- const fixture=`global.fetch=async (input,opts)=>{const u=new URL(input);if(u.hostname==='www.googleapis.com'&&u.pathname.includes('/x509/'))return Response.json(${JSON.stringify({[kid]:pub})});if(u.hostname==='openidconnect.googleapis.com')return Response.json({sub:opts.headers.Authorization==='Bearer valid-google-token'?'matched-google-sub':'other'});if(u.hostname==='www.googleapis.com'&&u.pathname==='/drive/v3/files'&&opts.method==='POST'){const data=JSON.parse(opts.body);if(data.name==='Lost confirmation fixture')throw Error('Simulated response lost');return Response.json({id:'fake-google-drive-id',...data});}throw Error('Unexpected mock URL')};`;
+ const fixture=`global.fetch=async (input,opts)=>{const u=new URL(input);if(u.hostname==='www.googleapis.com'&&u.pathname.includes('/x509/'))return Response.json(${JSON.stringify({[kid]:pub})});if(u.hostname==='openidconnect.googleapis.com'){if(opts.headers.Authorization==='Bearer expired-google-token')return Response.json({}, {status:401});return Response.json({sub:opts.headers.Authorization==='Bearer valid-google-token'?'matched-google-sub':'other'});}if(u.hostname==='www.googleapis.com'&&u.pathname==='/drive/v3/files'&&opts.method==='POST'){const data=JSON.parse(opts.body);if(data.name==='Lost confirmation fixture')throw Error('Simulated response lost');if(data.name==='Expire on commit fixture')return Response.json({}, {status:401});return Response.json({id:'fake-google-drive-id',...data});}throw Error('Unexpected mock URL')};`;
  const proc=spawn(process.execPath,['--import',`data:text/javascript,${encodeURIComponent(fixture)}`,'serve.js'],{env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:url,FIREBASE_PROJECT_ID:project,ALLOWED_FIREBASE_UID:'allowed-id'},stdio:['ignore','pipe','inherit']});
  await new Promise((resolve,reject)=>{proc.stdout.once('data',resolve);proc.once('exit',reject);});
  return {url,stop:()=>proc.kill()};
@@ -29,6 +29,7 @@ test('HTTP gateway validates signed claims, makes one review and rejects unautho
   assert.equal((await post('/api/review',{action},{'X-Firebase-Token':jwt({sub:'other-id'})})).status,403);
   assert.equal((await post('/api/review',{action},{'X-Firebase-Token':jwt({exp:now()-1})})).status,403);
   assert.equal((await post('/api/review',{action},{'X-Workspace-Token':'wrong-google-token'})).status,403);
+  const expired=await post('/api/review',{action},{'X-Workspace-Token':'expired-google-token'});assert.equal(expired.status,401);assert.deepEqual(await expired.json(),{error:'Google Workspace access expired. Connect Workspace again.',notApplied:true,workspaceExpired:true});
   assert.equal((await post('/api/decide',{id:'a'.repeat(32),decision:'approve',action})).status,403);
   const prep=await (await post('/api/review',{action})).json();assert.match(prep.id,/^[\w-]{32}$/);
   const commit={id:prep.id,decision:'approve',action};
@@ -37,6 +38,11 @@ test('HTTP gateway validates signed claims, makes one review and rejects unautho
   assert.equal(changed.status,409);assert.equal((await changed.json()).notApplied,true);
   const ok=await post('/api/decide',commit);assert.equal(ok.status,200);assert.equal((await ok.json()).result.id,'fake-google-drive-id');
   const replay=await post('/api/decide',commit);assert.equal(replay.status,403);assert.equal((await replay.json()).notApplied,false);
+  const expireAction={kind:'drive_folder',args:{title:'Expire on commit fixture'}};
+  const expirePrep=await (await post('/api/review',{action:expireAction})).json();
+  const expireCommit={id:expirePrep.id,decision:'approve',action:expireAction};
+  const denied=await post('/api/decide',expireCommit);assert.equal(denied.status,401);assert.equal((await denied.json()).notApplied,true);
+  assert.equal((await post('/api/decide',expireCommit)).status,403);
   const unknownAction={kind:'drive_folder',args:{title:'Lost confirmation fixture'}};
   const unknownPrepared=await (await post('/api/review',{action:unknownAction})).json();
   const lost={id:unknownPrepared.id,decision:'approve',action:unknownAction};
