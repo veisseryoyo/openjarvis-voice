@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.73
+
+- Improve model failure recovery: guide the user to the chosen model or
+  local logs, and do not diagnose a memory failure without evidence.
+
 ## Shipped: 0.4.72
 
 - Check the pinned speech packages and their binary dependencies for

@@ -31,6 +31,9 @@ test('fabricated active and passive receipts are suppressed and honest guidance 
 });
 test('local status distinguishes offline, missing model and installed but unverified',async()=>{
  for(const [state,fetcher] of [['offline',()=>{throw Error();}],['model-missing',async()=>Response.json({models:[]})],['configured',async()=>Response.json({models:[{name:'qwen3:1.7b'}]})]])assert.equal(await makeLocalBrain({speech,fetcher}).status(),state);
+ for(const malformed of [{},{models:null},{models:[{}]},{models:[null]}]){
+  assert.equal(await makeLocalBrain({speech,fetcher:async()=>Response.json(malformed)}).status(),'offline');
+ }
  assert.throws(()=>makeLocalBrain({speech,model:'user/provider'}),/approved small local/);
 });
 
@@ -60,4 +63,13 @@ test('exact Workspace how-to questions return in-app steps without model or acti
   const reply=await brain.converse({message});assert.match(reply.reply,/chat only/);assert.equal(reply.action,null);assert.equal(reply.modelReplied,false);
  }
  assert.deepEqual(used,[]);
+});
+
+
+test('Ollama reply errors point to the selected tag or local diagnostics without exposing raw bodies',async()=>{
+ const options={model:'qwen3:0.6b',speech};
+ for(const [status,expected] of [[404,/find qwen3:0.6b.*Check local setup/],[500,/logs and available RAM/],[503,/logs and available RAM/],[400,/rejected.*\(400\)/]]){
+  const brain=makeLocalBrain({...options,fetcher:async()=>new Response('fixture engine body must remain out of UI',{status})});
+  await assert.rejects(brain.converse({message:'Hello Jarvis'}),err=>err.component==='model'&&expected.test(err.message)&&!err.message.includes('fixture engine body'));
+ }
 });

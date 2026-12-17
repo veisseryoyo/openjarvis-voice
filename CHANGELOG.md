@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.73
+
+- Separate malformed Ollama discovery from a missing model and show
+  recovery steps with the exact tag or local logs and RAM checks.
+
 ## 0.4.72
 
 - Add a developer check for binary speech dependencies on Debian Bookworm

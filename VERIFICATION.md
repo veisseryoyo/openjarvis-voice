@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.73 local model error recovery
+
+- Controlled tests verified malformed discovery is not called a missing
+  model, a missing model names its exact configured tag, and server errors
+  direct the user to local diagnostics without printing raw response bodies.
+- Build, 52 Node tests, both four-test labs and two staged authenticated
+  HTTPS first turns with real 0.6B local voice passed.
+
 ## 0.4.72 binary speech dependencies
 
 - `bash tests/speech-wheel-matrix.sh` used pip to resolve and download
