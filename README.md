@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.11.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.12.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -258,6 +258,11 @@ Calendar dates use the device time zone shown in the form. Review shows
 both exact UTC offsets. A time skipped or repeated by a clock change must
 be changed before review; no guess is sent to Google. Events still use the
 primary calendar with no guests.
+
+If an approved Workspace change loses its confirmation, check the target in
+Google before trying again. Jarvis does not retry a write. If a new Doc was
+created but the text confirmation was lost, Jarvis shows the document name
+and ID so you can check the existing document before appending again.
 
 Workspace reads and results aren't sent to the model. Independent manual
 Workspace controls can list events/files, read app-accessible Docs, and create a primary Calendar event, text file, folder or Doc through

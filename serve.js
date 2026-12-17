@@ -120,15 +120,15 @@ async function handler(req,res){
    }catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err)});}finally{active=false;}
   }
   if(req.method==='POST'&&['/api/review','/api/decide'].includes(req.url)){
-   if(demo)return send(503,{error:'Live Workspace writes are disabled in sample mode.'});
+   if(demo)return send(503,{error:'Live Workspace writes are disabled in sample mode.',notApplied:true});
    const user=req.headers.origin===origin.origin&&req.headers['content-type']==='application/json'&&await authorize(`Bearer ${req.headers['x-firebase-token']||''}`);
-   if(!user)return send(403,{error:'Sign in with the allowed Google account.'});
+   if(!user)return send(403,{error:'Sign in with the allowed Google account.',notApplied:true});
    const token=req.headers['x-workspace-token'];
-   if(typeof token!=='string'||token.length>4096||!/^[-_.~+/=\w]{8,4096}$/.test(token))return send(403,{error:'Connect Workspace first.'});
-   let input;try {input=await body(req);if(!input||typeof input!=='object'||Array.isArray(input))throw Error();}catch{return send(400,{error:'Invalid request.'});}
+   if(typeof token!=='string'||token.length>4096||!/^[-_.~+/=\w]{8,4096}$/.test(token))return send(403,{error:'Connect Workspace first.',notApplied:true});
+   let input;try {input=await body(req);if(!input||typeof input!=='object'||Array.isArray(input))throw Error();}catch{return send(400,{error:'Invalid request.',notApplied:true});}
    const payload={action:input.action,id:input.id,decision:input.decision,token,...user};
    try {return send(200,await (req.url==='/api/review'?approvals.prepare(payload):approvals.decide(payload)));}
-   catch(err){return send(err.status||400,{error:err.message||'The Workspace request did not finish.'});}
+   catch(err){return send(err.status||400,{error:err.message||'The Workspace request did not finish.',notApplied:err.notApplied===true});}
   }
   if(req.method==='POST'&&req.url==='/api/plan')return send(503,{error:'Use the local chat endpoint.'});
   if(req.method==='GET'&&paths.has(req.url)){

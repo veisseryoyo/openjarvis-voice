@@ -14,7 +14,7 @@ test('model proposals and forged confirmations cannot write; approval is bound t
  const {flow,calls}=setup();
  const reviewed=await flow.prepare({...ctx,action:create});assert.equal(calls.length,0);
  for(const fail of [{id:'a'.repeat(32)},{uid:'different'},{subject:'different'},{token:'different'}]){
-  await assert.rejects(flow.decide({...ctx,id:reviewed.id,decision:'approve',action:create,...fail}),/invalid or has expired/);
+  await assert.rejects(flow.decide({...ctx,id:reviewed.id,decision:'approve',action:create,...fail}),/invalid, expired, or already used/);
  }
  await assert.rejects(flow.decide({...ctx,id:reviewed.id,decision:'approve',action:{...create,args:{...create.args,title:'different.txt'}}}),/action changed/);
  assert.equal(calls.length,0);
@@ -22,7 +22,7 @@ test('model proposals and forged confirmations cannot write; approval is bound t
  const race=await Promise.allSettled([flow.decide(payload),flow.decide(payload)]);
  assert.equal(race.filter(r=>r.status==='fulfilled').length,1);
  assert.equal(calls.filter(([,m])=>m==='POST').length,1);
- await assert.rejects(flow.decide(payload),/invalid or has expired/);
+ await assert.rejects(flow.decide(payload),/invalid, expired, or already used/);
 });
 test('cancel, expiry, unauthenticated requests and mismatched Google account cannot commit',async()=>{
  let now=0;const {flow,calls}=setup({clock:()=>now,ttlMs:100});
@@ -30,9 +30,9 @@ test('cancel, expiry, unauthenticated requests and mismatched Google account can
  await assert.rejects(flow.prepare({...ctx,token:'wrong',action:create}),/does not match/);
  let p=await flow.prepare({...ctx,action:create});
  assert.deepEqual(await flow.decide({...ctx,id:p.id,decision:'cancel',action:create}),{canceled:true});
- await assert.rejects(flow.decide({...ctx,id:p.id,decision:'approve',action:create}),/invalid or has expired/);
+ await assert.rejects(flow.decide({...ctx,id:p.id,decision:'approve',action:create}),/invalid, expired, or already used/);
  p=await flow.prepare({...ctx,action:create});now=100;
- await assert.rejects(flow.decide({...ctx,id:p.id,decision:'approve',action:create}),/invalid or has expired/);
+ await assert.rejects(flow.decide({...ctx,id:p.id,decision:'approve',action:create}),/invalid, expired, or already used/);
  assert.equal(calls.length,0);
 });
 test('server checks Drive target metadata after review and does not write if it changed',async()=>{

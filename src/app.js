@@ -1,5 +1,6 @@
 import {connectFirebase} from './firebase.js';
 import {workspace} from './google.js';
+import {submitReviewedWrite,partialWorkspaceReceipt} from './workspace-receipt.js';
 import {actionName,isWrite,validateAction} from './actions.js';
 import {sampleWorkspace} from './demo.js';
 import {startRecording} from './upstream/recording.js';
@@ -84,7 +85,7 @@ function askReview(a,target,zone){
 }
 function result(a,r){
  const rows=r.files??r.items;
- if(!rows){bubble('Workspace',r.warning||({drive_trash:`Moved to trash: ${r.name||a.args.id}`,docs_read:`${r.title}\n\n${r.text}`,docs_append:'Text appended.'}[a.kind]||`Created ${r.name||r.title||r.summary||a.args.title||'item'}${r.id?`\nID: ${r.id}`:''}.`));return;}
+ if(!rows){bubble('Workspace',partialWorkspaceReceipt(r)||({drive_trash:`Moved to trash: ${r.name||a.args.id}`,docs_read:`${r.title}\n\n${r.text}`,docs_append:'Text appended.'}[a.kind]||`Created ${r.name||r.title||r.summary||a.args.title||'item'}${r.id?`\nID: ${r.id}`:''}.`));return;}
  const node=bubble('Workspace',r.nextPageToken?`Showing the first ${rows.length} results.`:rows.length?`${rows.length} result${rows.length===1?'':'s'}.`:'No results.');
  const list=elt('div',undefined,'results');node.append(list);
  for(const item of rows){
@@ -97,8 +98,10 @@ function result(a,r){
  }
 }
 async function writeRequest(route,payload){
- const r=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json','X-Firebase-Token':await fb.idToken(),'X-Workspace-Token':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(55000)});
- const output=await r.json();if(!r.ok)throw Error(output.error||'Could not complete the Workspace request.');return output;
+ const r=await fetch(route,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Firebase-Token':await fb.idToken(),'X-Workspace-Token':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(payload.decision==='cancel'?8000:55000)});
+ const output=await r.json();
+ if(!r.ok)throw Object.assign(Error(output.error||'Could not complete the Workspace request.'),{notApplied:output.notApplied===true});
+ return output;
 }
 async function act(input,{zone}={}){
  const a=validateAction(input);
@@ -107,8 +110,9 @@ async function act(input,{zone}={}){
   const prepared=await writeRequest('/api/review',{action:a});
   const reviewed=validateAction(prepared.action);
   const confirmed=await askReview(reviewed,prepared.target,zone);
-  const outcome=await writeRequest('/api/decide',{id:prepared.id,decision:confirmed?'approve':'cancel',action:reviewed});
-  if(outcome.canceled){feedback('Canceled. Nothing changed.');return;}
+  const outcome=await submitReviewedWrite(payload=>writeRequest('/api/decide',payload),{id:prepared.id,action:reviewed,confirmed});
+  if(outcome.state==='canceled'){feedback('Canceled. No change was approved.');return;}
+  if(outcome.state==='unknown'){feedback(outcome.message);return;}
   result(reviewed,outcome.result);return;
  }
  const access=workspace(cfg.demo?'fake-token':token,cfg.demo?demoReq:fetch);

@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.12 Workspace receipts
+
+- Unit checks cover confirmed rejection, cancellation, lost confirmation
+  and a partial Docs receipt. The real local HTTP gateway with simulated
+  Google responses verified known no-write versus uncertain outcomes and
+  refused approval replay. No live Google account or document was touched.
+- Built, ran 33 Node tests and 3 wake-lab tests, and ran the two real local
+  Chromium voice sizes with simulated manual Calendar and Docs writes.
+
 ## 0.4.11 saved memory rules
 
 - Expanded the test against Firestore Emulator 1.19.8 in an isolated network.

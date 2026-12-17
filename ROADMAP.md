@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.12
+
+- Manual Workspace reports lost confirmations separately and does not retry
+  an approved write. Added a Docs recovery path that points to the already
+  created document. Still needs live verification under an approved test account.
+
 ## Shipped: 0.4.11
 
 - Reran and expanded the [local Firestore rules test](lab/firestore/README.md).

@@ -40,7 +40,7 @@ test('Docs create, append, read and Move to trash for app-scoped documents',asyn
 test('Docs surfaces created document ID when initial text write fails',async()=>{
  const w=workspace('mock',async (u)=>u.endsWith(':batchUpdate')?Response.json({}, {status:500}):Response.json({documentId:'created',title:'New'}));
  const r=await w.approve(a('docs_create',{title:'New',text:'first'}),OK);
- assert.equal(r.id,'created');assert.match(r.warning,/Document created/);
+ assert.equal(r.id,'created');assert.match(r.warning,/Document created.*Check|Document created.*check/);assert.match(r.warning,/Could not confirm/);
 });
 test('Calendar uses primary, no attendees or updates, and requires valid time range',async()=>{
  const w=workspace('mock',async(u,o)=>{assert.ok(u.includes('/primary/events?sendUpdates=none'));assert.equal(o.redirect,'error');const value=JSON.parse(o.body);assert.equal(value.attendees,undefined);return Response.json(value);});

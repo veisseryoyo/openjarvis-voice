@@ -5,7 +5,7 @@ const objectEqual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const canonical=a=>({kind:a.kind,args:Object.fromEntries(Object.entries(a.args).sort(([x],[y])=>x.localeCompare(y)))});
 export function writeApprovalFlow({makeWorkspace, googleSubject, clock=Date.now, ttlMs=90000}) {
  const pending=new Map();
- const error=(status,message)=>Object.assign(Error(message),{status});
+ const error=(status,message,notApplied=true)=>Object.assign(Error(message),{status,notApplied});
  function clearExpired(){for(const [key,row] of pending)if(row.expires<=clock())pending.delete(key);}
  async function prepare({uid,subject,token,action}) {
   clearExpired();
@@ -25,7 +25,7 @@ export function writeApprovalFlow({makeWorkspace, googleSubject, clock=Date.now,
   clearExpired();
   if(typeof id!=='string'||!/^[\w-]{32}$/.test(id)||!['approve','cancel'].includes(decision))throw error(400,'Invalid approval response.');
   const row=pending.get(id);
-  if(!row||!uid||!subject||!token||row.uid!==uid||row.subject!==subject||row.tokenHash!==hash(token))throw error(403,'This approval is invalid or has expired. Review the action again.');
+  if(!row||!uid||!subject||!token||row.uid!==uid||row.subject!==subject||row.tokenHash!==hash(token))throw error(403,'This approval is invalid, expired, or already used. Check the target before preparing it again.',false);
   const expected=canonical(validateAction(action));
   if(!objectEqual(expected,row.action))throw error(409,'The action changed after review. Nothing was written.');
   // Consume before awaiting; duplicate clicks or retries cannot commit twice.

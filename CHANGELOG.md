@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.12
+
+- Manual Workspace writes distinguish a known rejection from an unknown
+  result. If confirmation is lost, the app points to the Google target
+  instead of advising a retry. A partially confirmed Doc keeps its ID.
+
 ## 0.4.11
 
 - Expanded the saved-memory emulator test to cover account isolation, list,

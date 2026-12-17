@@ -59,7 +59,7 @@ export function workspace(token, fetcher=fetch) {
    case 'docs_append': return req(`${docs}/${fileId}:batchUpdate`,'POST',{writeControl:{requiredRevisionId:before.version},requests:[{insertText:{endOfSegmentLocation:{},text}}]});
    case 'docs_create': {
     const doc=await req(docs,'POST',{title});
-    if(text) try { await req(`${docs}/${encodeURIComponent(doc.documentId)}:batchUpdate`,'POST',{requests:[{insertText:{endOfSegmentLocation:{},text}}]}); } catch {return {id:doc.documentId,title:doc.title,warning:'Document created, but the text could not be added. Use Append to retry.'};}
+    if(text) try { await req(`${docs}/${encodeURIComponent(doc.documentId)}:batchUpdate`,'POST',{requests:[{insertText:{endOfSegmentLocation:{},text}}]}); } catch {return {id:doc.documentId,title:doc.title,warning:'Document created. Could not confirm whether its text was added. Open it and check before appending again.'};}
     return {id:doc.documentId,title:doc.title};
    }
   }
