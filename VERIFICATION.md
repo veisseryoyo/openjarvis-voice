@@ -1,5 +1,19 @@
 # Local Voice Edition verification
 
+## 0.5.13 official-model cancel recovery
+
+- With staged runtime files, an independent Chromium tab sent a synthetic
+  text turn. The fixture saw the official 0.6B model resident, canceled in
+  the browser, verified no visible reply and restored the draft. The
+  resident list returned to empty and the next real turn passed. This is
+  not a measurement of how quickly Ollama stopped computation.
+- Developer test: run `tests/official-cancel-local.cjs` with Node in an
+  isolated Linux network namespace. Set `JARVIS_ISOLATED_CANCEL_FIXTURE=1`,
+  `JARVIS_APP_ROOT`, `JARVIS_TEST_OLLAMA` and `JARVIS_TEST_OLLAMA_MODELS`;
+  Playwright and Chromium are required. No signed-in account is used.
+- Build, 65 Node tests and staged authenticated Chromium voice passed.
+  No runtime behavior changed.
+
 ## 0.5.12 repeatable release ZIP comparison
 
 - From the repository checkout, run `python3 tests/check-source-zip.py

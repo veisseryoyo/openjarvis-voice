@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.13
+
+- Verify cancel recovery with the real model as well as the simulated
+  upstream socket. Keep actual hardware latency and load evidence separate.
+
 ## Shipped: 0.5.12
 
 - Make the exact release archive check repeatable. Keep ZIP comparison

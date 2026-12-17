@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.13
+
+- Add a real-model cancellation check: wait for official 0.6B to load,
+  cancel from the browser, and verify the next turn still works.
+
 ## 0.5.12
 
 - Add an offline release ZIP verifier that checks file contents and
