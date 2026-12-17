@@ -2,8 +2,8 @@
 # Generate a release candidate locally. Does not publish a store or start services.
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
-pin=e2146e0f8ac1626270a8b37b3f80b095b39fb715
-version=0.5.16
+pin=f0fe9aafda0a10d16c04e94f4ad458b370e836cb
+version=0.5.17
 runtime="hooks/runtime-$version"
 if [[ $# != 2 || ( $1 != yoyo && $1 != jarvis-local ) ]]; then
  printf 'Usage: %s {yoyo|jarvis-local} NEW_OUTPUT_DIRECTORY\n' "$0" >&2

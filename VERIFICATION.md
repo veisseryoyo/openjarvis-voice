@@ -2,8 +2,17 @@
 
 ## 0.5.17 Joe at natural pace
 
-- Verified Joe model files against the pinned hashes. See the release checks
-  below for the authenticated and household access boundaries.
+- Verified Joe model files against the pinned hashes. A locked Node 24 build
+  and all 68 Node tests passed. Ran the exact packaged app in an isolated
+  Chromium HTTPS fixture: local Whisper capture and transcription, official
+  Qwen3 0.6B reply, and Joe Piper audio played with the normal `1.00` pace.
+  Household mode worked without Jarvis login and continued to reject
+  forwarded requests, wrong Origins and Workspace writes. Separate
+  packaged startup verified the default login remained required.
+- The exact Umbrel 2.0.1 whitelist copy selected the new runtime from both
+  0.5.10 and 0.5.16 fixtures, preserving config, models, TLS and launcher
+  data. Both catalog IDs rendered in Compose. No remote user hardware or
+  real Docker updater was exercised.
 
 ## 0.5.16 local voice settings and household access
 

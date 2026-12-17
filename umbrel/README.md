@@ -1,12 +1,12 @@
 # Umbrel community package candidate
 
 This prepares a catalog entry, local builds for the launcher and runtime,
-and a dedicated Ollama service from the checked **v0.5.16** source commit.
+and a dedicated Ollama service from the checked **v0.5.17** source commit.
 The existing Yoyo catalog is the public distribution route. Version 0.5.10 reached a voice turn on an Umbrel; a real update to
-0.5.16 is not yet verified.
+0.5.17 is not yet verified.
 The [pinned standalone install](https://github.com/veisseryoyo/openjarvis-voice/blob/92f80ea112a17cdac5e23cac2bc6ccf1abb41cdc/README.md) remains available.
 
-From a Git checkout containing the v0.5.16 source commit, generate the candidate:
+From a Git checkout containing the v0.5.17 source commit, generate the candidate:
 
 ```sh
 # Option A: prepare the one folder for the existing Yoyo catalog.

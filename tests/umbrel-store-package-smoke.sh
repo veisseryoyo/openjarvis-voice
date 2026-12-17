@@ -35,13 +35,13 @@ root = pathlib.Path(root)
 manifest = yaml.safe_load((root/'umbrel-app.yml').read_text())
 assert manifest['manifestVersion'] == '2.0.0'
 assert manifest['id']==app and manifest['requiresHttps'] is True and manifest['port']==8197
-assert manifest['icon'].endswith('/e2146e0f8ac1626270a8b37b3f80b095b39fb715/public/icon-192.png')
-assert manifest['version']==json.loads((root/'hooks/runtime-0.5.16/package.json').read_text())['version']=='0.5.16'
-assert (root/'SOURCE_COMMIT').read_text().strip()=='e2146e0f8ac1626270a8b37b3f80b095b39fb715'
+assert manifest['icon'].endswith('/f0fe9aafda0a10d16c04e94f4ad458b370e836cb/public/icon-192.png')
+assert manifest['version']==json.loads((root/'hooks/runtime-0.5.17/package.json').read_text())['version']=='0.5.17'
+assert (root/'SOURCE_COMMIT').read_text().strip()=='f0fe9aafda0a10d16c04e94f4ad458b370e836cb'
 assert not list((root/'data').glob('*/[!.]*'))
 assert not (root/'data/launcher/lan-url.txt').exists()
-assert (root/'hooks/runtime-0.5.16/speech/download-models.sh').stat().st_mode & 0o111
-assert not (root/'hooks/runtime-0.5.16/public/app.js').exists()
+assert (root/'hooks/runtime-0.5.17/speech/download-models.sh').stat().st_mode & 0o111
+assert not (root/'hooks/runtime-0.5.17/public/app.js').exists()
 gateway=json.loads(pathlib.Path(gateway_path).read_text())['services']['app_proxy']['environment']
 assert gateway['APP_HOST']==app+'_launcher_1' and str(gateway['APP_PORT'])=='8080'
 assert str(gateway.get('PROXY_AUTH_ADD','true')).lower()=='true'
@@ -51,7 +51,7 @@ assert 'app_proxy' not in runtime
 for name in ['launcher','jarvis','ollama']:
     service=runtime[name]
     assert not service.get('ports') and not service.get('privileged') and 'ALL' in service['cap_drop']
-for name, context in [('launcher','launcher'),('jarvis','hooks/runtime-0.5.16')]:
+for name, context in [('launcher','launcher'),('jarvis','hooks/runtime-0.5.17')]:
     svc=runtime[name]
     assert 'image' not in svc
     assert svc['build']['context']==str(root/context)

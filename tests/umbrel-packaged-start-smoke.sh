@@ -23,7 +23,7 @@ assert command[:2] == ['sh', '-c']
 assert command[2].count('/config/jarvis.env') == 2
 print(command[2].replace('/config/jarvis.env', shlex.quote(sys.argv[2])))
 PY
-cd -- "$JARVIS_STORE_APP/hooks/runtime-0.5.16"
+cd -- "$JARVIS_STORE_APP/hooks/runtime-0.5.17"
 export JARVIS_LAN=1 HOST=127.0.0.1 PORT=8196
 bash "$command_file" | grep -Fx 'Finish private Jarvis setup before starting the voice server.'
 cat > "$work/jarvis.env" <<CONFIG
@@ -44,5 +44,5 @@ done
 grep -Fq 'OpenJarvis API Edition: https://192.168.123.50:8240' "$work/server.log" || { cat "$work/server.log"; exit 1; }
 base=https://192.168.123.50:8240
 [[ $(curl --noproxy '*' --cacert "$work/cert.pem" -sS -o "$work/unauth" -w '%{http_code}' "$base/healthz") == 401 ]]
-curl --noproxy '*' --cacert "$work/cert.pem" -fsS -u 'fixture:fixture-only-private-password' "$base/config.json" | jq -e '.version=="0.5.16" and .voiceModel=="qwen3:0.6b"'
+curl --noproxy '*' --cacert "$work/cert.pem" -fsS -u 'fixture:fixture-only-private-password' "$base/config.json" | jq -e '.version=="0.5.17" and .voiceModel=="qwen3:0.6b"'
 printf 'Packaged startup refused a missing config, honored its LAN host and port over image defaults, and required login. No Docker engine used.\n'
