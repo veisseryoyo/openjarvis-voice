@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.52 running app version
+
+- A staged runtime boot returned the version from the shipped package file
+  while the file itself remained unavailable by HTTP. Both browser sizes
+  read that same version in the expanded status, including the authenticated
+  HTTPS first-turn checks. Inspected the status layout.
+- Build, 46 Node tests, 4 wake tests, 4 overlap tests and both full staged
+  browser voice suites passed. No user device or install was changed.
+
 ## 0.4.51 optional Google setup isolation
 
 - Live loopback process fixtures started with incomplete or invalid Google

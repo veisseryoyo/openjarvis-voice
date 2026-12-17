@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.52
+
+- Show the running home app version in the expanded status, so an install
+  or rollback can be checked without comparing layouts.
+
 ## 0.4.51
 
 - Incomplete or invalid optional Google settings no longer keep the local

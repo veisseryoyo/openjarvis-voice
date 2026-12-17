@@ -43,6 +43,9 @@ function refresh(){
  $('#status-dot').dataset.active=String(proven||(!speechIssue&&speechReady&&speechWorked));
  $('#settings-open').hidden=!(fb||cfg?.demo||incompleteGoogleSetup());
  const si=$('#speech-indicator'), mi=$('#model-indicator'), ti=$('#voice-timing');
+ const version=$('#app-version');
+ version.hidden=typeof cfg?.version!=='string'||!/^\d+\.\d+\.\d+$/.test(cfg.version);
+ version.textContent=version.hidden?'':`Home app version: ${cfg.version}`;
  const timingCopy=describeVoiceTiming(lastVoiceTiming);
  ti.hidden=!timingCopy||fixture;ti.textContent=timingCopy?`Last turn on server: ${timingCopy}`:'';
  const ni=$('#memory-readout');

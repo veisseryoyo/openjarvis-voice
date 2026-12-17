@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.52
+
+- The runtime version is visible in the app. The first install still needs
+  a real reply and target-device checks.
+
 ## Shipped: 0.4.51
 
 - Local chat remains independent of optional Google setup errors. Review

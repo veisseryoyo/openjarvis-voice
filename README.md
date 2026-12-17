@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.51.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.52.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -215,6 +215,10 @@ certificate trust, Wi-Fi reachability, actual server or Docker installation.
 Do not change browser safety settings to make the real site load.
 
 ## 4. Verify a real reply before relying on it
+
+Expand the status below the composer to see **Home app version**. Compare it
+with the version in the README for your chosen commit after installing or
+rolling back. This identifies the running app, not the Ollama model version.
 
 If the page shows **SETUP UNAVAILABLE**, make sure the home app is running
 and select **Check local setup**. The browser stops waiting after about nine

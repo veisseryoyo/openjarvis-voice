@@ -25,7 +25,8 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  try{
  const auth=lanTest?{headers:{Authorization:`Basic ${Buffer.from(`${credentials.username}:${credentials.password}`).toString('base64')}`}}:{};
  if(lanTest)assert.equal((await fetch(origin+'/healthz')).status,401);
- const realCfg=await (await fetch(origin+'/config.json',auth)).json();assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
+ const expectedVersion=require(resolve(appRoot,'package.json')).version;
+ const realCfg=await (await fetch(origin+'/config.json',auth)).json();assert.equal(realCfg.version,expectedVersion);assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${input}`,...(lanTest?['--no-proxy-server',`--ignore-certificate-errors-spki-list=${process.env.JARVIS_TEST_TLS_SPKI}`]:[])]});
  const desktop=process.env.JARVIS_VIEWPORT==='desktop';
  const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1,...(lanTest?{httpCredentials:{...credentials,origin}}:{})});page.setDefaultTimeout(60000);await page.context().grantPermissions(['microphone'],{origin});
@@ -41,7 +42,10 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   };
  });
  const outside=[], errors=[], writes=[];page.on('request',r=>{if(!r.url().startsWith(origin+'/')&&!r.url().startsWith('blob:'+origin))outside.push(r.url());if(r.url().endsWith('/api/review')||r.url().endsWith('/api/decide'))writes.push(r.url());});page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin,{waitUntil:'domcontentloaded'});if(lanTest)assert.equal(await page.evaluate(()=>window.isSecureContext),true);await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();
+ await page.goto(origin,{waitUntil:'domcontentloaded'});if(lanTest)assert.equal(await page.evaluate(()=>window.isSecureContext),true);await page.getByText('Local setup',{exact:true}).waitFor();await checkLayout();assert.equal(await page.getByRole('button',{name:'Connections'}).count(),0);assert.equal(await page.getByRole('checkbox').count(),0);await page.locator('.readouts summary').click();await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();
+ await page.getByText(`Home app version: ${expectedVersion}`,{exact:true}).waitFor();
+ if(process.env.JARVIS_SCREENSHOTS&&!lanTest)await page.screenshot({path:resolve(out,`jarvis-app-version-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await page.locator('.readouts summary').click();await page.getByText('STANDING BY',{exact:true}).waitFor();
  const composer=page.getByRole('textbox',{name:'Type a message'});await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Start recording',exact:true}).focus();await page.keyboard.press('Space');await page.getByText('LISTENING',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
