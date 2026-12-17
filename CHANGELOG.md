@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.37
+
+- Preserve typed text after a failed or canceled turn, without appending a
+  duplicate to the transcript or automatically resending it.
+
 ## 0.4.36
 
 - Clear an expired Workspace connection after Google explicitly rejects it.

@@ -184,10 +184,15 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  assert.equal(await failure.getByText('MODEL ERROR',{exact:true}).count(),0);
  due=[{status:502,component:'model',error:'Test only: Ollama did not finish.'}];
  await testType('Hello from a model failure test');await failure.getByText('MODEL ERROR',{exact:true}).waitFor();
+ await failure.waitForFunction(()=>document.querySelector('#message').value==='Hello from a model failure test');
+ assert.equal(await failure.locator('#thread').getByText('Hello from a model failure test',{exact:true}).count(),0);
+ if(process.env.JARVIS_SCREENSHOTS)await failure.screenshot({path:resolve(out,`jarvis-draft-restored-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  const recoveredReply=failure.waitForResponse(r=>r.url().endsWith('/api/converse')&&r.ok());
  await testType('Hello Jarvis');const recovered=await (await recoveredReply).json();assert.equal(recovered.modelReplied,true);
  await failure.getByText(recovered.reply,{exact:true}).waitFor();await failure.getByText('SPEECH ERROR',{exact:true}).waitFor();
  await failure.getByText(/Audio failed. The reply is available below/).waitFor();
+ assert.equal(await failure.locator('#message').inputValue(),'');
+ assert.equal(await failure.locator('#thread').getByText('Hello Jarvis',{exact:true}).count(),1);
  await failure.locator('.readouts summary').click();await failure.getByText('Local model: replied this session',{exact:true}).waitFor();
  await failure.getByText('English text available · speech needs attention',{exact:true}).waitFor();
  if(process.env.JARVIS_SCREENSHOTS)await failure.screenshot({path:resolve(out,`jarvis-errors-${desktop?'desktop':'mobile'}.png`),fullPage:true});
@@ -246,6 +251,8 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await cancelPage.getByText('Still waiting for a local reply. You can cancel.',{exact:true}).waitFor();
  if(process.env.JARVIS_SCREENSHOTS)await cancelPage.screenshot({path:resolve(out,`jarvis-slow-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  await cancelPage.keyboard.press('Escape');await cancelPage.getByText('Stopped waiting. No new reply will appear.',{exact:true}).waitFor();simulatedLate.resolve();
+ await cancelPage.waitForFunction(()=>document.querySelector('#message').value==='Test waiting cancellation');
+ assert.equal(await cancelPage.locator('#thread').getByText('Test waiting cancellation',{exact:true}).count(),0);
  assert.equal(await cancelControl.count(),0);
  const audioGate=Promise.withResolvers(), sawAudio=Promise.withResolvers();
  await cancelPage.route('**/api/speak',async route=>{sawAudio.resolve();await audioGate.promise;await route.abort().catch(()=>{});},{times:1});

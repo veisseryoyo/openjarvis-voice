@@ -264,7 +264,6 @@ async function converse({clip,message},reply){
  if(fb&&account)setState('working','Loading saved notes…');
  const memory=await waitForReplyStep(turnMemory(fb,account),signal);
  signal.throwIfAborted();
- if(message)bubble('You',message);
  waitCue(reply,'sent',clip?'Transcribing and preparing a local reply…':'Preparing a local reply…','Still waiting for a local reply. You can cancel.');
  let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()},signal);}catch(e){signal.throwIfAborted();if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
  const p=await r.json();
@@ -272,8 +271,8 @@ async function converse({clip,message},reply){
  lastVoiceTiming=voiceTimingValues(r.headers.get('Server-Timing'));
  if(p.modelReplied===true){modelIssue=false;modelWorked=true;if(account)lastTurnNotes=memory.length;}
  if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
- if(clip&&p.transcript)bubble('You',p.transcript);
- bubble('Jarvis',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
+ if(message||p.transcript)bubble('You',message||p.transcript);
+ bubble('Jarvis',p.reply);reply.received=true;rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
  if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
  waitCue(reply,'spoken','Preparing the spoken reply…','Still waiting for audio. The text reply is below.');
  try{
@@ -404,10 +403,10 @@ $('#retry-voice').onclick=()=>void run(async()=>{
  setState('idle',note);
 });
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
- const message=msg.value.trim();if(!message||!ready()||heldRecording||recorder||state==='permission')return;
+ const draft=msg.value,message=draft.trim();if(!message||!ready()||heldRecording||recorder||state==='permission')return;
  if(player)clearPlayback();
  msg.value='';await runReply(async reply=>{
-  setState('working');try{await converse({message},reply);}catch(err){if(err.savedMemoryUnavailable&&!msg.value)msg.value=message;throw err;}
+  setState('working');try{await converse({message},reply);}finally{if(!reply.received&&!msg.value)msg.value=draft;}
  });
 });};
 document.addEventListener('visibilitychange',()=>{

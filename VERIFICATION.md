@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.37 typed draft recovery
+
+- Staged browser checks cover restoring the draft on a model error and
+  while canceling a waiting reply. A real subsequent model reply is shown
+  only once and the draft stays empty if Piper then fails. Drafts entered
+  after the original Send are not overwritten.
+- Build, 41 Node tests, 3 wake tests, 4 overlap tests, both staged browser
+  suites, both signed-in fixture suites and both authenticated HTTPS
+  first-turn checks passed. No live Google account or physical device.
+
 ## 0.4.36 Workspace expiry recovery
 
 - The synthetic Google HTTP test returns no-write status on an explicit 401

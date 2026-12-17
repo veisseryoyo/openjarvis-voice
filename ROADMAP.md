@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.37
+
+- Keep typed text available to edit or retry after a failed or canceled turn.
+  Successful text replies still stay in the transcript when playback fails.
+
 ## Shipped: 0.4.36
 
 - Distinguish an expired Workspace credential from a lost write receipt.
