@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.6
+
+- Reject an overlong current message instead of silently passing only its
+  beginning. Keep typed drafts and edited transcripts intact.
+
 ## 0.5.5
 
 - Measured short exact replies on the official 0.6B model. A trial hint

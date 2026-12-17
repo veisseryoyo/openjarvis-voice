@@ -100,7 +100,17 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  assert.match(violation?.blocked??'',/^https:\/\/www\.googleapis\.com/);
  assert.equal(violation.directive,'connect-src');assert.deepEqual(outside,[]);
 
- const composer=page.getByRole('textbox',{name:'Type a message'});await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
+ const composer=page.getByRole('textbox',{name:'Type a message'});
+ const oversize='x'.repeat(6100)+' keep this end';
+page.on('request',checkRequest);
+ await composer.fill(oversize);
+ await page.getByRole('button',{name:'Send',exact:true}).click();
+ await page.getByText('Shorten this message to 1,500 characters or fewer before sending. Nothing was sent to the model.',{exact:true}).waitFor();
+ assert.equal(await composer.inputValue(),oversize);
+ assert.deepEqual(chatAttempts,[]);page.off('request',checkRequest);
+ if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-draft-not-truncated-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ console.log('Overlong typed draft stayed intact with no request before editing.');
+await composer.fill('Keyboard');await composer.press('End');await composer.press('Space');assert.equal(await composer.inputValue(),'Keyboard ');await composer.fill('');assert.equal(await page.getByText('LISTENING',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Start recording',exact:true}).focus();await page.keyboard.press('Space');await page.getByText('LISTENING',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Discard recording'}).click();await page.getByText('Recording discarded. Nothing was sent.').waitFor();
  await page.waitForFunction(()=>window.testMicTracks.every(t=>t.readyState==='ended'));
@@ -208,6 +218,12 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
   assert.equal(await page.locator('#transcript-draft').inputValue(),'Fixture words for the overlong recording.');
   if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-overflow-transcript-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.locator('#transcript-draft').fill(oversize);
+  page.on('request',checkRequest);
+  await recover.getByRole('button',{name:'Send transcript',exact:true}).click();
+  await recover.getByText('Shorten this message to 1,500 characters or fewer before sending. Nothing was sent to the model.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#transcript-draft').inputValue(),oversize);
+  assert.deepEqual(chatAttempts,[]);page.off('request',checkRequest);
   await page.locator('#transcript-draft').fill('Give me one small desk cleanup step.');
   const manual=page.waitForResponse(r=>r.url().endsWith('/api/converse'));
   await recover.getByRole('button',{name:'Send transcript',exact:true}).click();

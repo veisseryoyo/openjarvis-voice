@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.5.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.6.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -316,6 +316,11 @@ replies aloud. If it appears after you tap, there may be no microphone
 connected or another app may be using it. The app does not retry automatically.
 If the browser interrupts an active mic stream, Jarvis discards that
 recording. Tap the mic again when you are ready to start over.
+
+Keep each new message or edited transcript to 1,500 characters or fewer.
+Longer drafts stay intact for editing and do not go to the model. Emoji
+may count as two characters. Earlier chat and notes also use part of the
+model window, so some shorter messages can still need editing.
 
 A short or unusable recording does not mark the model as failed. For a
 speech error, try typing and check the voice setup. If audio generation fails,

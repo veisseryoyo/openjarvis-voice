@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.5.6 current-message length
+
+- Unit and HTTP checks verified exact text at the boundary, no silent
+  prefix reply, and recovery of the transcript on a spoken overlength turn.
+- Both staged authenticated Chromium sizes preserved long pasted drafts
+  and edited transcripts with no model request, and then completed real
+  short text and voice turns on official 0.6B. Build and 62 Node tests passed.
+
 ## 0.5.5 exact-reply benchmark
 
 - Used a dedicated real Ollama instance with the official 0.6B model. Both

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.6
+
+- Make the existing current-message limit explicit and editable. Keep the
+  separate local context-window warning for turns that use too many tokens.
+
 ## Shipped: 0.5.5
 
 - Add an exact-reply benchmark using the official model. Do not trade the

@@ -1,3 +1,4 @@
+import {MAX_CURRENT_TEXT,CURRENT_TEXT_TOO_LONG} from './turn-limits.js';
 import {connectFirebase} from './firebase.js';
 import {workspace} from './google.js';
 import {submitReviewedWrite,partialWorkspaceReceipt} from './workspace-receipt.js';
@@ -400,8 +401,10 @@ function reviewRecognizedText(text,notice=''){
   const help=$('#transcript-review-help');help.textContent=notice;
   transcriptDraft.value=text;transcriptReview.returnValue='cancel';
   const onSubmit=e=>{
-   if(e.submitter?.value==='send'&&!transcriptDraft.value.trim()){
-    e.preventDefault();help.textContent='Enter some text to send, or choose Cancel.';transcriptDraft.focus();
+   if(e.submitter?.value!=='send')return;
+   const value=transcriptDraft.value.trim();
+   if(!value||value.length>MAX_CURRENT_TEXT){
+    e.preventDefault();help.textContent=value?CURRENT_TEXT_TOO_LONG:'Enter some text to send, or choose Cancel.';transcriptDraft.focus();
    }
   };
   const form=transcriptReview.querySelector('form');form.addEventListener('submit',onSubmit);
@@ -429,7 +432,7 @@ async function reviewTranscriptDraft(transcript,reply,{contextOverflow=false}={}
  }
  speechWorked=true;speechIssue=false;
  setState('idle','Review the transcript before sending it to the model.');
- let candidate=transcript,notice=contextOverflow?'The conversation was too long for the local model. Shorten this transcript, then choose Send transcript.':'',attempted=contextOverflow;
+ let candidate=transcript,notice=transcript.trim().length>MAX_CURRENT_TEXT?CURRENT_TEXT_TOO_LONG:contextOverflow?'The conversation was too long for the local model. Shorten this transcript, then choose Send transcript.':'',attempted=contextOverflow;
  for(;;){
   const text=await reviewRecognizedText(candidate,notice);signal.throwIfAborted();
   if(!text){setState('idle',attempted?'Transcript discarded. It was not sent again.':'Transcript discarded. Nothing was sent to the model.');return;}
@@ -599,6 +602,7 @@ $('#retry-voice').onclick=checkLocalSetup;
 $('#status-check-setup').onclick=checkLocalSetup;
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  const draft=msg.value,message=draft.trim();if(!message||!canChat()||heldRecording||recorder||state==='permission')return;
+ if(message.length>MAX_CURRENT_TEXT){feedback(CURRENT_TEXT_TOO_LONG);msg.focus();return;}
  if(player||retryAudio)clearPlayback();
  msg.value='';await runReply(async reply=>{
   setState('working');try{await converse({message},reply);}finally{if(!reply.received&&!msg.value)msg.value=draft;}

@@ -146,7 +146,7 @@ async function handler(req,res){
     finally{active=false;}
    }
    const {clip=null,message='',memory=[],history=[],timeZone='UTC',spokenReply=true}=input;
-   if(typeof spokenReply!=='boolean'||(!clip&&(typeof message!=='string'||message.length>6000||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});
+   if(typeof spokenReply!=='boolean'||(!clip&&(typeof message!=='string'||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});
    if(active)return send(429,{error:'The previous local turn is still finishing. Try again shortly.'});
    if(Date.now()-lastStart<1200)return send(429,{error:'Wait a moment before starting another local turn.'});
    active=true;lastStart=Date.now();

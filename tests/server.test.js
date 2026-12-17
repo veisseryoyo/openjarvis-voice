@@ -186,3 +186,15 @@ test('fresh local setup defaults to the tested smaller model without overriding 
   finally{stop();}
  }
 });
+
+
+test('the live HTTP endpoint reports an overlong typed message without a reply or transcript',async()=>{
+ const {stop,url}=await start({});
+ try{
+  const response=await fetch(`${url}/api/converse`,{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({message:'x'.repeat(1501)})});
+  assert.equal(response.status,413);
+  const body=await response.json();
+  assert.equal(body.component,'conversation');assert.match(body.error,/1,500 characters/);
+  assert.equal(body.reply,undefined);assert.equal(body.transcript,undefined);
+ }finally{stop();}
+});

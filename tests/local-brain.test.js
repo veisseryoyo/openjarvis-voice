@@ -116,3 +116,20 @@ test('a request for an invented action receipt has a fixed chat-only response',a
   const reply=await brain.converse({message});assert.match(reply.reply,/chat only/);assert.equal(reply.action,null);assert.equal(reply.modelReplied,false);
  }
 });
+
+
+test('current typed and transcribed text is either accepted whole or rejected before Ollama',async()=>{
+ const longest='x'.repeat(1491)+' lastword';
+ const overflow=longest+'!';
+ let calls=0;
+ const brain=makeLocalBrain({speech:{transcribe:async()=>overflow},fetcher:async(url,options)=>{
+  calls++;
+  assert.ok(JSON.parse(options.body).messages.at(-1).content.endsWith(longest));
+  return Response.json({message:{content:'{"reply":"Done testing."}'}});
+ }});
+ assert.equal((await brain.converse({message:longest})).modelReplied,true);
+ await assert.rejects(brain.converse({message:overflow}),error=>error.status===413&&error.component==='conversation'&&error.transcript===undefined);
+ const clip={mimeType:'audio/pcm',audio:Buffer.alloc(20000).toString('base64')};
+ await assert.rejects(brain.converse({clip}),error=>error.status===413&&error.component==='conversation'&&error.transcript===overflow);
+ assert.equal(calls,1);
+});
