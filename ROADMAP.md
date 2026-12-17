@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.11
+
+- Reuse the real startup checks in a no-server command for troubleshooting.
+  Keep target runtime, phone trust and actual voice verification separate.
+
 ## Shipped: 0.5.10
 
 - Offer a time-limited retry of a busy recording. Keep it in the tab only,

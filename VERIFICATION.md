@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.5.11 configuration check mode
+
+- The check-only command passed against an occupied port without listening.
+  Invalid origins failed without reproducing the input or a secret.
+- A staged LAN check validated a fixture TLS key, hostname and version
+  before the normal authenticated browser smoke. Build and 65 Node tests
+  passed. No Docker engine or Umbrel was used.
+
 ## 0.5.10 busy recording recovery
 
 - The actual HTTP handler marks only the appropriate before-processing

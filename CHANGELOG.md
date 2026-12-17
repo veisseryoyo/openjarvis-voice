@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.11
+
+- Add a check-only startup command. It reports safe configuration and
+  speech-file status without listening for connections or contacting Ollama.
+
 ## 0.5.10
 
 - Keep a recording briefly when the home app confirms it was not processed

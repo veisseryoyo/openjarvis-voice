@@ -14,8 +14,12 @@ import {checkLanCertificate} from './src/lan-certificate.js';
 import {randomBytes} from 'node:crypto';
 import release from './package.json' with {type:'json'};
 const e=process.env;
+const args=process.argv.slice(2), checkConfig=args.length===1&&args[0]==='--check-config';
+if(args.length&&!checkConfig)throw Error('Usage: node serve.js [--check-config]');
 const project=e.FIREBASE_PROJECT_ID?.trim()||'';
-const origin=new URL(e.APP_ORIGIN||'http://localhost:8196');
+let origin;
+try{origin=new URL(e.APP_ORIGIN||'http://localhost:8196');}
+catch{throw Error('Set APP_ORIGIN to a valid HTTPS origin or HTTP localhost.');}
 const requestedDomain=e.FIREBASE_AUTH_DOMAIN?.trim()||`${project}.firebaseapp.com`;
 const firebaseAppId=e.FIREBASE_APP_ID?.trim(),firebaseApiKey=e.FIREBASE_WEB_API_KEY?.trim();
 const firebaseConfigured=/^[a-z0-9][a-z0-9-]{2,60}$/.test(project)&&/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/i.test(requestedDomain)&&!!firebaseAppId&&!!firebaseApiKey;
@@ -189,5 +193,13 @@ async function handler(req,res){
  }catch{return send(500,{error:'Server could not complete this request.'});}
 }
 const limits={requestTimeout:30000,headersTimeout:10000};
-const server=lan?createHttpsServer({...limits,...tls},handler):createServer(limits,handler);
-server.listen(port,host,()=>console.log(`OpenJarvis API Edition: ${origin.origin}${demo?' (sample workspace)':''}`));
+if(checkConfig){
+ console.log(`OpenJarvis ${release.version}: ${lan?'authenticated LAN HTTPS':'desktop loopback HTTP'} settings valid${demo?' (sample mode)':''}.`);
+ if(lan)console.log('LAN certificate and key match the configured origin.');
+ console.log(`Selected Ollama model: ${voiceModel}. Ollama was not contacted.`);
+ console.log(`Speech files: Whisper ${speech.canTranscribe()?'readable':'not ready'}; Piper ${speech.canSpeak()?'readable':'not ready'}.`);
+ console.log('No server started. This does not test port availability, phone trust, network access or a real reply.');
+}else{
+ const server=lan?createHttpsServer({...limits,...tls},handler):createServer(limits,handler);
+ server.listen(port,host,()=>console.log(`OpenJarvis API Edition: ${origin.origin}${demo?' (sample workspace)':''}`));
+}

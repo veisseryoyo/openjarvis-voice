@@ -85,6 +85,27 @@ test('invalid listen ports or loopback schemes fail before server startup',()=>{
 });
 
 
+test('check-config validates without binding even when the port is already occupied',async()=>{
+ const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));
+ try{
+  const port=socket.address().port, env={PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:`http://localhost:${port}`,LOCAL_SPEECH_MODELS:'/missing-fixture-model-folder',LAN_PASSWORD:'write-only-test-fixture-credential'};
+  const result=spawnSync(process.execPath,['serve.js','--check-config'],{env,encoding:'utf8',timeout:3500});
+  assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/desktop loopback HTTP settings valid/);
+  assert.match(result.stdout,/Ollama was not contacted/);
+  assert.match(result.stdout,/Whisper not ready; Piper not ready/);
+  assert.match(result.stdout,/No server started/);
+  assert.doesNotMatch(result.stdout+result.stderr,/write-only-test-fixture-credential/);
+  for(const origin of ['not-a-valid-url-with-test-only-secret','http://token:test-only-secret@localhost:'+port]){
+   const broken=spawnSync(process.execPath,['serve.js','--check-config'],{env:{...env,APP_ORIGIN:origin},encoding:'utf8',timeout:3500});
+   assert.equal(broken.status,1,broken.stderr);
+   assert.match(broken.stderr,/Set APP_ORIGIN/);
+   assert.doesNotMatch(broken.stdout+broken.stderr,/test-only-secret/);
+  }
+ }finally{await new Promise(resolve=>socket.close(resolve));}
+});
+
+
 test('synthesis holds the local processing slot and busy responses do not consume waiting audio',async()=>{
  const modelDir=await mkdtemp(join(tmpdir(),'jarvis-speech-slot-'));
  const engine=join(modelDir,'speech-fixture');

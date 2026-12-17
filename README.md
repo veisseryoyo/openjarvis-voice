@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.10.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.11.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -203,6 +203,14 @@ docker compose -f compose.yaml up -d --build
 docker compose -f compose.yaml exec ollama ollama pull qwen3:0.6b
 curl -fsS http://localhost:8196/healthz
 ```
+
+For troubleshooting with an already built app image,
+`docker compose -f compose.yaml run --rm --no-deps --pull never jarvis node serve.js --check-config`
+checks the startup settings and reports speech file readability without
+starting the Jarvis server or contacting Ollama. For the LAN profile,
+substitute `compose.lan.yaml`; it also checks the TLS certificate and key.
+This uses a temporary container, does not change settings, and cannot verify
+port availability or phone trust. A settings check is not a successful reply.
 
 The health check only confirms that the app server answers. Use section 4
 below to verify a real reply.
