@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {createServer} from 'node:net';
-import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {setTimeout as wait} from 'node:timers/promises';
 async function start(env){
  const socket=createServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
  const url=`http://localhost:${port}`;
@@ -78,4 +79,41 @@ test('invalid listen ports or loopback schemes fail before server startup',()=>{
   const run=spawnSync(process.execPath,['serve.js'],{env:{PATH:process.env.PATH,...env},encoding:'utf8',timeout:3000});
   assert.equal(run.status,1,run.stderr);assert.match(run.stderr,reason);assert.doesNotMatch(run.stdout,/OpenJarvis API Edition/);
  }
+});
+
+
+test('synthesis holds the local processing slot and busy responses do not consume waiting audio',async()=>{
+ const modelDir=await mkdtemp(join(tmpdir(),'jarvis-speech-slot-'));
+ const engine=join(modelDir,'speech-fixture');
+ for(const file of ['ggml-tiny.en.bin','en_US-ljspeech-medium.onnx','en_US-ljspeech-medium.onnx.json'])await writeFile(join(modelDir,file),'file fixture');
+ await writeFile(engine,
+  `#!/bin/sh
+[ "$2" = speak ] || exit 2
+read -r ignored || true
+: > "$LOCAL_SPEECH_MODELS/started"
+while [ ! -f "$LOCAL_SPEECH_MODELS/release" ]; do sleep .02; done
+printf '%s' 'RIFF0000WAVE00000000000000000000000000000000000000000000'
+`,{mode:0o700});
+ const {stop,url}=await start({LOCAL_SPEECH_MODELS:modelDir,LOCAL_SPEECH_PYTHON:engine});
+ const post=(path,body,signal)=>fetch(`${url}/api/${path}`,{method:'POST',signal,headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const text={message:'Remind me tomorrow'};
+ try{
+  const first=await (await post('converse',text)).json();assert.ok(first.speechId);
+  await wait(1225);
+  const second=await (await post('converse',text)).json();assert.ok(second.speechId);
+  const controller=new AbortController();
+  const pending=post('speak',{id:first.speechId},controller.signal);pending.catch(()=>{});
+  try{
+   let started=false;
+   for(let i=0;i<75&&!started;i++){started=await stat(join(modelDir,'started')).then(()=>true,()=>false);if(!started)await wait(15);}
+   assert.ok(started);
+   assert.equal((await post('speak',{id:second.speechId})).status,429);
+   assert.equal((await post('converse',text)).status,429);
+   assert.equal((await post('transcribe',{clip:{audio:Buffer.alloc(10000).toString('base64'),mimeType:'audio/pcm'}})).status,429);
+   await writeFile(join(modelDir,'release'),'');
+   assert.equal((await pending).status,200);
+   const audio=await post('speak',{id:second.speechId});assert.equal(audio.status,200);
+   assert.equal(Buffer.from(await audio.arrayBuffer()).toString('ascii',0,4),'RIFF');
+  }finally{controller.abort();await pending.catch(()=>{});}
+ }finally{stop();await rm(modelDir,{recursive:true,force:true});}
 });

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.46
+
+- Prevent overlapping local transcription, model replies and synthesis from
+  separate tabs from running several engines at once. A busy response leaves
+  the text reply available.
+
 ## 0.4.45
 
 - Added an offline, read-only checksum check for existing Whisper and Piper

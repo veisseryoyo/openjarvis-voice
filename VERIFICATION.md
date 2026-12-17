@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.46 one local processing slot
+
+- Real HTTP server with a held speech fixture rejected simultaneous
+  synthesis, conversation and transcription. The busy response did not
+  consume an existing audio receipt; it succeeded after release.
+- Build, 45 Node tests, 4 wake tests, 4 overlap tests, both staged full voice
+  suites and both authenticated HTTPS first-turn checks passed. This does
+  not measure RAM on Umbrel or verify actual Docker image startup.
+
 ## 0.4.45 offline speech model checksum check
 
 - In a network-isolated run with the real Whisper and Piper assets, all

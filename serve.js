@@ -110,9 +110,11 @@ async function handler(req,res){
    if(req.url==='/api/speak'){
     const slot=speechSlots.get(input.id);
     if(!slot||slot.uid!==uid)return send(403,{error:'That spoken reply expired. Its text is still in the transcript.'});
-    speechSlots.delete(input.id);
+    if(active)return send(429,{error:'The local voice engine is busy. The reply text is in the transcript.'});
+    active=true;speechSlots.delete(input.id);
     try{const started=performance.now();const wav=await voiceApi.speak({text:slot.text,uid,signal});if(signal.aborted)return;
      res.setHeader('Server-Timing',voiceTimingHeader({synthesis:performance.now()-started}));res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.',...voiceComponent(err)});}
+    finally{active=false;}
    }
    if(req.url==='/api/transcribe'){
     if(Object.keys(input).length!==1||!Object.hasOwn(input,'clip'))return send(400,{error:'Only a recording can be transcribed here.',component:'recording'});

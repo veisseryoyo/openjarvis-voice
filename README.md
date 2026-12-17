@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.45.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.46.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -88,7 +88,9 @@ ss -ltn | grep -E ':(8196|11435)[[:space:]]' || true
 - Check `available` in `free -h` while your usual apps are running. With
   **8 GB total and about 4 GB available**, start with Qwen3 **1.7B**: 2,048
   context tokens, one request, two CPU threads, and unload after each turn.
-  The Ollama service has a 3 GiB cap. It may still be slow; keep an eye on
+  The Ollama service has a 3 GiB cap. The app handles one local
+processing request at a time, including speech synthesis. If another tab
+is using the engine, wait for it to finish and try again. It may still be slow; keep an eye on
   server memory and the responsiveness of your other apps during the first
   few turns. Do not stop the other apps to make the test pass.
 - If RAM is too low, Ollama runs out of memory, or existing apps get sluggish,

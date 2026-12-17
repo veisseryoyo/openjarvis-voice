@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.46
+
+- Serialize local reply and speech processing while leaving microphone
+  recording and browser playback unchanged.
+
 ## Shipped: 0.4.45
 
 - Installed speech model checksums can be verified without starting an
