@@ -1,5 +1,19 @@
 # Local Voice Edition verification
 
+## 0.4.21 Docker smoke command and Python 3.11 check
+
+- Resolved binary speech wheels for CPython 3.11 on x86-64 and ARM64.
+  Installed the x86-64 wheels into CPython 3.11.18 and ran both full local
+  voice browsers from the staged Dockerfile runtime. ARM64 was resolution
+  only, not execution.
+- Tried building the actual OCI image with isolated BuildKit; the environment
+  could not map a required group ID while extracting the official base image.
+  No Docker image was produced. The optional local Docker smoke was checked
+  with a fake CLI for opt-in, local endpoint, isolation and cleanup; the real
+  Docker command remains unrun. No actual Umbrel or Google changes.
+- Built, ran 36 Node tests, 3 wake tests, 2 overlap tests, both synthetic
+  notes browser sizes and both Compose configuration checks.
+
 ## 0.4.20 staged Docker runtime
 
 - Reproduced the prior failure by starting a real Node process from the

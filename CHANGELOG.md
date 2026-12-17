@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.21
+
+- Added an opt-in local Docker image smoke command for a disposable sample
+  container and checked the staged voice runtime on CPython 3.11. The
+  optional Docker command was not run against a working daemon here.
+
 ## 0.4.20
 
 - Fixed Docker packaging: the runtime now includes the full built source

@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.21
+
+- Added a local developer image smoke command and confirmed the staged
+  x86-64 voice path on CPython 3.11. Real Docker-engine boot and actual
+  Umbrel hardware still require verification.
+
 ## Shipped: 0.4.20
 
 - Fixed a container startup blocker and added a regression check that boots

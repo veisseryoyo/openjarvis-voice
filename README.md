@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.20.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.21.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -261,6 +261,13 @@ Confirm it works before relying on it. Return to `main` before trying a later
 update. Do not remove volumes or replace working credentials to roll back.
 This section assumes a Git checkout; don't unpack an update over your
 configured source directory when using ZIP downloads.
+
+A developer with a working local Docker daemon can run the disposable
+image smoke check with `JARVIS_LOCAL_DOCKER_SMOKE=1 bash tests/docker-image-smoke.sh`.
+It builds a uniquely named test image, starts sample mode with no container
+network, checks loopback health and speech-library imports, then removes its
+own test resources. It does not install the app or test real voice on your
+server. The staged voice test and Docker-engine test are separate.
 
 ## Optional: Firebase memory and Google Workspace
 
