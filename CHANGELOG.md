@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.5
+
+- Measured short exact replies on the official 0.6B model. A trial hint
+  improved formatting on two cases but introduced wrong facts. No live
+  prompt or model setting changed.
+
 ## 0.5.4
 
 - Check browser recording support before showing the microphone as ready.

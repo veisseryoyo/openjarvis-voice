@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.4.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.5.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -95,7 +95,8 @@ ss -ltn | grep -E ':(8196|11435)[[:space:]]' || true
 
 - Check `available` in `free -h` while your usual apps are running. A new
   install starts with Qwen3 **0.6B**, the smaller model tested with the
-  official Ollama artifact. It can misread instructions. With **8 GB total
+  official Ollama artifact. It can misread instructions or give the wrong
+  format even when a fact is right. Double-check answers that matter. With **8 GB total
   and about 4 GB available**, you can try **1.7B** after the first working
   0.6B turn. That is a starting point, not a hardware guarantee. Both use
   2,048 context tokens, one request, two CPU threads and unload after each

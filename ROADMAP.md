@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.5
+
+- Add an exact-reply benchmark using the official model. Do not trade the
+  right fact for strict formatting. Keep the candidate in the lab.
+
 ## Shipped: 0.5.4
 
 - Distinguish installed Whisper files from browser recording support before

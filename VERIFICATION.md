@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.5.5 exact-reply benchmark
+
+- Used a dedicated real Ollama instance with the official 0.6B model. Both
+  variants completed eight built-in prompts at each of three seeds. The
+  candidate passed six exact checks across all seeds versus zero for stock,
+  but introduced wrong facts; manual review rejected it.
+- Build, 60 Node tests and both staged authenticated Chromium voice checks
+  passed. No live prompt, hardware or Google account change.
+
 ## 0.5.4 browser capture support
 
 - Fixture Chromium with the recording API missing kept the mic off from

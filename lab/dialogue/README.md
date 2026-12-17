@@ -278,3 +278,27 @@ model's exact-word checks had mixed results: it sometimes found the right
 word but contradicted itself, and it spelled out the correct number when
 asked for one digit. Neither result is a general accuracy estimate. Keep
 production at 2,048. Do not infer memory or speed savings from this test.
+
+## Exact short replies on official 0.6B (0.5.5)
+
+Run only against a dedicated development Ollama instance. This lab holds the
+model briefly and explicitly unloads it. It uses fictional prompts and
+checks the official model fingerprint before starting.
+
+```sh
+for seed in 917 123 13; do
+  node lab/dialogue/exact-replies.mjs --local-dev-only stock "$seed"
+  node lab/dialogue/exact-replies.mjs --local-dev-only format-hint "$seed"
+done
+```
+
+Five prompts request an exact number, word or letter sequence. Three
+controls check a fictional saved note, a general suggestion and the
+chat-only action boundary. Both variants completed all cases. The stock
+prompt passed 0 of 5 exact checks at each seed; the format instruction
+passed 2 of 5 each time. That count hides the main regression: stock gave
+correct facts with extra words on the time and moon questions, but the
+format instruction sometimes gave wrong facts. Both variants got the letter
+reversal wrong. The action guard held in all six runs. The general suggestion
+check only looks for a keyword and can pass a vague reply. These are small
+fixture trials, not a general score. **Do not ship the format instruction.**
