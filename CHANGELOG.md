@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.0
+
+- Make a local setup recheck available on a healthy idle app. Refresh the
+  file and model status without clearing the chat or draft.
+
 ## 0.4.99
 
 - Verify live setup recheck recovers missing Whisper or Piper files without

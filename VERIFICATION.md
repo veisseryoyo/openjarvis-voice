@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.5.0 on-demand local setup check
+
+- Both staged authenticated HTTPS browser sizes passed real voice, then
+  used a healthy idle setup check to verify the official 0.6B fingerprint
+  and clear old success proof without clearing the draft or transcript.
+- Build, 59 Node tests, 4 wake tests and 6 overlap tests passed. This is
+  local staged evidence, not a Docker installation or a native phone test.
+
 ## 0.4.99 speech recovery on setup recheck
 
 - Each staged Chromium case started with only one speech engine available.

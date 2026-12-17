@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.0
+
+- Let a user recheck the model, fingerprint and speech files without waiting
+  for an error. The check preserves drafts and visible messages.
+
 ## Shipped: 0.4.99
 
 - Verify restoring the missing speech component without reloading. Keep

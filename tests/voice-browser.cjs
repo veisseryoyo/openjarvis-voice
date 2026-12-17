@@ -193,6 +193,18 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   await stop.waitFor();await stop.click();
   assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
   console.log('An overlong audio turn opened a transcript draft; only the explicitly edited text was sent again.');
+  const beforeRecheck=await page.locator('[data-chat]').count();
+  await page.locator('.readouts summary').click();
+  const configRead=page.waitForResponse(r=>r.url().endsWith('/config.json'));
+  await page.getByRole('button',{name:'Check local setup',exact:true}).click();
+  assert.equal((await (await configRead).json()).localModelDigest,realCfg.localModelDigest);
+  await page.getByText('Local model: installed, not yet verified',{exact:true}).waitFor();
+  assert.equal(await composer.inputValue(),'Keep this separate typed draft.');
+  assert.equal(await page.locator('[data-chat]').count(),beforeRecheck);
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,`jarvis-check-healthy-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+  await page.locator('.readouts summary').click();
+  console.log('A healthy idle app rechecked local setup directly, refreshed proof and preserved chat and draft.');
+
   await page.route('**/api/converse',route=>route.fulfill({status:502,json:{component:'model',error:'Test only: model reply failed.'}}),{times:1});
   await composer.fill('Test model recovery');await page.getByRole('button',{name:'Send',exact:true}).click();
   await page.getByText('MODEL ERROR',{exact:true}).waitFor();

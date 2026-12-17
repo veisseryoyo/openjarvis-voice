@@ -107,8 +107,11 @@ function refresh(){
  $('#play').hidden=!player||!playbackBlocked||!!playbackAttempt||state==='speaking';
  $('#retry-audio').hidden=busy||state!=='idle'||!retryAudio||retryAudio.until<=Date.now();
  $('#stop-play').hidden=!player||state!=='speaking';
- $('#retry-voice').hidden=cfg?.demo||state!=='idle'||busy||(!setupVersionChanged&&cfg&&!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
+ const needsVisibleSetup=setupVersionChanged||!cfg||modelIssue||speechIssue||!modelReady||!cfg.localSpeechAvailable;
+ $('#retry-voice').hidden=cfg?.demo||state!=='idle'||busy||!needsVisibleSetup;
  $('#retry-voice').textContent=setupVersionChanged?'Reload app':'Check local setup';
+ $('#status-check-setup').hidden=!cfg||cfg.demo||needsVisibleSetup;
+ $('#status-check-setup').disabled=busy||state!=='idle';
  $('#hero').dataset.phase=state;
  if(state==='idle'&&$('#voice-state').textContent===describe.idle&&canChat()&&!canRecord())$('#voice-state').textContent=hasPiper()?'Type a message for a spoken reply. Install Whisper to use the microphone.':'Text is ready. Install the home speech files to use the mic.';
  if(state==='idle'&&ready()&&!modelReady)$('#voice-state').textContent=cfg.localModelStatus==='model-missing'?`Ollama does not list ${cfg.voiceModel}. Pull that tag on your home server, then check local setup.`:'Local Ollama is not reachable. Check it on your home server, then check local setup.';
@@ -571,10 +574,13 @@ async function loadInitialConfiguration(){
   }else if(cfg.firebase)feedback('Open the app from its configured HTTPS address for Google sign-in.');
  }finally{setState('idle');}
 }
-$('#retry-voice').onclick=()=>void run(async()=>{
+const checkLocalSetup=()=>void run(async()=>{
  if(setupVersionChanged){location.reload();return;}
  if(!cfg){await loadInitialConfiguration();return;}
- const health=await readConfiguration();
+ setState('setup');
+ let health;
+ try{health=await readConfiguration();}
+ catch(e){setState('idle');throw e;}
  modelWorked=false;speechWorked=false;lastVoiceTiming={};lastTurnNotes=null;clearPlayback();
  if(cfg.version!==health.version){
   setupVersionChanged=true;for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close('cancel');setState('idle');
@@ -586,6 +592,8 @@ $('#retry-voice').onclick=()=>void run(async()=>{
  const note=modelUp?(cfg.localSpeechAvailable?'Local voice files and model found. Try the microphone to verify a reply.':hasWhisper()?'Microphone is ready for text replies. Install Piper for audio.':hasPiper()?'Type a message for a spoken reply. Install Whisper to use the microphone.':'Text is ready. Install the local speech files for the microphone.'):'Local model is not ready. Check Ollama on the home server.';
  setState('idle',note);
 });
+$('#retry-voice').onclick=checkLocalSetup;
+$('#status-check-setup').onclick=checkLocalSetup;
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  const draft=msg.value,message=draft.trim();if(!message||!canChat()||heldRecording||recorder||state==='permission')return;
  if(player||retryAudio)clearPlayback();
