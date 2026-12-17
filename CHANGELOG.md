@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.75
+
+- Keep recording and message sending off when local setup reports Ollama
+  offline or the model missing. Recheck without losing a typed draft.
+
 ## 0.4.74
 
 - Ordinary local and sample pages no longer allow browser requests to

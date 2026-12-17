@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.75 unavailable local model
+
+- In authenticated HTTPS Chromium, controlled missing/offline model
+  responses disabled mic capture and sending. An actual setup recheck
+  unlocked the original typed draft, did not replay it, and real voice
+  succeeded. Executed at phone and desktop sizes.
+- Build, 53 Node tests and both four-test labs passed.
+
 ## 0.4.74 local-only browser policy
 
 - Chromium blocked a test Google fetch before any outside network request

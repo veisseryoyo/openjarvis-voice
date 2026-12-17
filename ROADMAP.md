@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.75
+
+- Do not begin recording or upload a draft while local setup already knows
+  the selected model is missing or offline. Verify real voice after recheck.
+
 ## Shipped: 0.4.74
 
 - Keep local-only browser requests on the app origin unless Google is
