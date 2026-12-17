@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.9
+
+- Add a two-browser contention check against one real local model. No
+  model settings or busy behavior changed.
+
 ## 0.5.8
 
 - Recover the recognized words after a direct voice turn times out in the

@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.5.9 two local clients
+
+- Desktop and phone-size Chromium contexts shared the same real staged
+  app and official Qwen3 0.6B engine. A local fixture proxy delayed the
+  first response to exercise the busy window. The second request got 429
+  after the throttle window, made no model call, and kept the draft. The
+  next model call required a manual retry. Both admitted turns used real
+  Ollama. This is not concurrent inference or a load test.
+- Build, 64 Node tests and a staged authenticated Chromium voice turn passed.
+  No Docker engine, Umbrel or Google service was used.
+
 ## 0.5.8 model-timeout voice recovery
 
 - Unit checks covered an actual abort signal on the model deadline with

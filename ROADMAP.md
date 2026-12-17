@@ -1,5 +1,12 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.9
+
+- Check two simultaneous browser clients of one local engine. Preserve
+  typed requests the server did not start and require a manual retry.
+- Next: see whether a recording rejected before the engine starts can be
+  kept for a short, explicit retry without promising that no request was sent.
+
 ## Shipped: 0.5.8
 
 - Recover a deliberate text retry after transcription finished and the local
