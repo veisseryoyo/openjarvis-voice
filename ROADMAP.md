@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.94
+
+- Start fresh setups with the official lower-RAM model already tested.
+  Keep 1.7B as an explicit option for a suitable host.
+
 ## Shipped: 0.4.93
 
 - Verify official Ollama tag contents and test the smaller model on real

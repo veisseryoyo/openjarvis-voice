@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.94 smaller first-boot default
+
+- Both sample profiles render the new 0.6B default and the explicit 1.7B
+  option. The server defaults to 0.6B when no override is supplied and
+  respects an explicit model. Existing configured env files were not edited.
+- Build, 57 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS browser tests passed with the official 0.6B artifact
+  and no model override. No Docker engine or physical device test.
+
 ## 0.4.93 official model artifacts
 
 - Downloaded the official [`qwen3:0.6b` manifest](https://registry.ollama.ai/v2/library/qwen3/manifests/0.6b)

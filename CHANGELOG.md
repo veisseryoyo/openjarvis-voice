@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.94
+
+- Make official Qwen3 0.6B the new-install default. Keep explicit 1.7B
+  settings and instructions for choosing the larger model deliberately.
+
 ## 0.4.93
 
 - Verify the actual official 0.6B model artifact, not only an imported lab

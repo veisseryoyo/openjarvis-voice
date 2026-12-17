@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.93.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.94.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -93,19 +93,18 @@ docker compose version
 ss -ltn | grep -E ':(8196|11435)[[:space:]]' || true
 ```
 
-- Check `available` in `free -h` while your usual apps are running. With
-  **8 GB total and about 4 GB available**, start with Qwen3 **1.7B**: 2,048
-  context tokens, one request, two CPU threads, and unload after each turn.
-  The Ollama service has a 3 GiB cap. The app handles one local
-processing request at a time, including speech synthesis. If another tab
-is using the engine, wait for it to finish and try again. If audio was blocked
-by a busy engine after the text arrived, **Try audio again** requests only
-that audio while the original request is still valid. It may still be slow; keep an eye on
-  server memory and the responsiveness of your other apps during the first
-  few turns. Do not stop the other apps to make the test pass.
-- If RAM is too low, Ollama runs out of memory, or existing apps get sluggish,
-  stop Jarvis. `qwen3:0.6b` is a smaller conversational fallback, not a
-  comparable replacement for a hosted model. It may misread instructions.
+- Check `available` in `free -h` while your usual apps are running. A new
+  install starts with Qwen3 **0.6B**, the smaller model tested with the
+  official Ollama artifact. It can misread instructions. With **8 GB total
+  and about 4 GB available**, you can try **1.7B** after the first working
+  0.6B turn. That is a starting point, not a hardware guarantee. Both use
+  2,048 context tokens, one request, two CPU threads and unload after each
+  turn. The Ollama service has a 3 GiB cap. If other apps get sluggish,
+  stop Jarvis rather than stopping them to make room.
+- The app handles one local processing request at a time, including speech
+  synthesis. If another tab is using the engine, wait for it to finish.
+  If audio was blocked by a busy engine after the text arrived, **Try audio
+  again** requests only that audio while the original request is still valid.
 - The app's default port is `8196`; its dedicated local Ollama port is `11435`.
   If either is already used, do not replace the existing service. `8196` is
   configurable in the env file; `11435` is fixed in this version. If `11435`
@@ -170,25 +169,23 @@ test -e .env || cp .env.example .env
 chmod 600 .env
 ```
 
-Before starting, choose the model in `.env`. The sample uses
-`LOCAL_LLM_MODEL=qwen3:1.7b`. For a lower-RAM first test, set
-`LOCAL_LLM_MODEL=qwen3:0.6b` instead. The smaller model passed a real end-to-end
-voice turn on the test host using the official Ollama tag. With the
-official 1.7B tag, the model process was killed during loading on that same
-roughly 2 GB test host. Neither has been measured on your Umbrel. If the app competes with
-other services for RAM, stop it rather than stopping those services.
+The sample uses `LOCAL_LLM_MODEL=qwen3:0.6b`. Keep any explicit model in
+an existing `.env` unless you choose to change it. The official 0.6B tag
+passed a real voice turn on a roughly 2 GB test host. The official 1.7B
+runner was killed during loading there. Neither has been measured on your
+Umbrel.
 
 If port `8196` is occupied, choose a free port other than `11435`, run
 `bash scripts/preflight.sh` with that port, and set both `PORT` and `APP_ORIGIN`
 to match before starting. Jarvis refuses to start if the ports disagree, if
 it uses Ollama's port, or if the loopback profile uses HTTPS.
 
-In this example, replace `qwen3:1.7b` with `qwen3:0.6b` if you chose that in
+In this example, replace `qwen3:0.6b` with `qwen3:1.7b` if you already chose it in
 `.env`. Replace `8196` in the health URL if you changed the app port.
 
 ```sh
 docker compose -f compose.yaml up -d --build
-docker compose -f compose.yaml exec ollama ollama pull qwen3:1.7b
+docker compose -f compose.yaml exec ollama ollama pull qwen3:0.6b
 curl -fsS http://localhost:8196/healthz
 ```
 
@@ -238,13 +235,13 @@ the internet. The browser requires a [secure microphone origin](https://develope
 4. Stop the loopback profile before starting the LAN profile; they are one
    app. Set `LOCAL_LLM_MODEL` in `.env.lan` to the model you chose. Start the
    LAN profile and use that exact tag in the pull command. Replace the example
-   `qwen3:1.7b` with `qwen3:0.6b` if you chose the smaller model. A model pulled
+   `qwen3:0.6b` with `qwen3:1.7b` only if you chose the larger model. A model pulled
    under the loopback profile stays available in the shared Ollama volume:
 
 ```sh
 docker compose -f compose.yaml down
 docker compose -f compose.lan.yaml up -d --build
-docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
+docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:0.6b
 ```
 
 5. Open the configured HTTPS URL in Chrome on your phone, log in with the LAN

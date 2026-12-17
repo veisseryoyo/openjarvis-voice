@@ -19,7 +19,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  const credentials={username:'fixture-lan-user',password:'test-only-password-not-a-real-secret'};
  const lanEnv=lanTest?{JARVIS_LAN:'1',HOST:'192.168.123.50',LAN_CIDR:'192.168.123.0/24',LAN_USER:credentials.username,LAN_PASSWORD:credentials.password,TLS_CERT_PATH:process.env.JARVIS_TEST_TLS_CERT,TLS_KEY_PATH:process.env.JARVIS_TEST_TLS_KEY}:{};
  if(lanTest&&(!lanEnv.TLS_CERT_PATH||!lanEnv.TLS_KEY_PATH||!process.env.JARVIS_TEST_TLS_SPKI))throw Error('Only the isolated TLS test wrapper may start this fixture.');
- const proc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin,LOCAL_SPEECH_PYTHON:py,LOCAL_SPEECH_MODELS:modelDir,LOCAL_LLM_MODEL:process.env.LOCAL_LLM_MODEL||'qwen3:1.7b',...lanEnv},stdio:['ignore','pipe','inherit']});
+ const proc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(port),APP_ORIGIN:origin,LOCAL_SPEECH_PYTHON:py,LOCAL_SPEECH_MODELS:modelDir,...(process.env.LOCAL_LLM_MODEL?{LOCAL_LLM_MODEL:process.env.LOCAL_LLM_MODEL}:{}),...lanEnv},stdio:['ignore','pipe','inherit']});
  await new Promise((r,j)=>{proc.stdout.once('data',r);proc.once('exit',j);});
  let browser;
  try{

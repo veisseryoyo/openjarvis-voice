@@ -19,9 +19,9 @@ if [[ -n ${JARVIS_COMPOSE_BIN:-} ]]; then
  [[ $JARVIS_COMPOSE_BIN = /* && -x $JARVIS_COMPOSE_BIN ]] || { printf 'Pass the full path to an installed Docker Compose CLI.\n' >&2; exit 2; }
  cli=("$JARVIS_COMPOSE_BIN")
 else cli=(docker compose); fi
-for model in qwen3:1.7b qwen3:0.6b; do
- if [[ $model == qwen3:0.6b ]]; then
-  sed -i 's/^LOCAL_LLM_MODEL=qwen3:1\.7b$/LOCAL_LLM_MODEL=qwen3:0.6b/' .env .env.lan
+for model in qwen3:0.6b qwen3:1.7b; do
+ if [[ $model == qwen3:1.7b ]]; then
+  sed -i 's/^LOCAL_LLM_MODEL=qwen3:0\.6b$/LOCAL_LLM_MODEL=qwen3:1.7b/' .env .env.lan
  fi
  for profile in compose.yaml compose.lan.yaml; do
   env -i PATH="$PATH" HOME="$HOME" "${cli[@]}" -f "$profile" config --format json > "$work/rendered.json"

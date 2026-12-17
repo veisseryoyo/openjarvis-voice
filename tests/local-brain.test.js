@@ -5,7 +5,7 @@ const speech={transcribe:async()=> 'My English chat test',speak:async t=>Buffer.
 test('only the local fixed endpoint is contacted and returned actions are discarded',async()=>{
  const brain=makeLocalBrain({speech,fetcher:async(u,o)=>{
   assert.equal(new URL(u).origin,'http://127.0.0.1:11435');assert.equal(o.redirect,'error');
-  const input=JSON.parse(o.body);assert.equal(input.model,'qwen3:1.7b');assert.equal(input.options.num_ctx,2048);assert.equal(input.think,false);assert.equal(input.tools,undefined);assert.match(input.messages[0].content,/Address casual replies to sir/);assert.match(input.messages[0].content,/This is chat only/);
+  const input=JSON.parse(o.body);assert.equal(input.model,'qwen3:0.6b');assert.equal(input.options.num_ctx,2048);assert.equal(input.think,false);assert.equal(input.tools,undefined);assert.match(input.messages[0].content,/Address casual replies to sir/);assert.match(input.messages[0].content,/This is chat only/);
   assert.ok(input.messages[1].content.includes('My English chat test'));assert.ok(!input.messages[1].content.includes('audio/pcm'));
   return Response.json({message:{content:JSON.stringify({reply:'Hello from the tested model.',action:{kind:'drive_trash',args:{id:'abc'}}})}});
  }});
@@ -30,7 +30,7 @@ test('fabricated active and passive receipts are suppressed and honest guidance 
  }
 });
 test('local status distinguishes offline, missing model and installed but unverified',async()=>{
- for(const [state,fetcher] of [['offline',()=>{throw Error();}],['model-missing',async()=>Response.json({models:[]})],['configured',async()=>Response.json({models:[{name:'qwen3:1.7b'}]})]])assert.equal(await makeLocalBrain({speech,fetcher}).status(),state);
+ for(const [state,fetcher] of [['offline',()=>{throw Error();}],['model-missing',async()=>Response.json({models:[]})],['configured',async()=>Response.json({models:[{name:'qwen3:0.6b'}]})]])assert.equal(await makeLocalBrain({speech,fetcher}).status(),state);
  for(const malformed of [{},{models:null},{models:[{}]},{models:[null]}]){
   assert.equal(await makeLocalBrain({speech,fetcher:async()=>Response.json(malformed)}).status(),'offline');
  }

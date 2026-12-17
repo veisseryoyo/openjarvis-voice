@@ -6,7 +6,7 @@ import {createVerify, createHash, timingSafeEqual} from 'node:crypto';
 import {isValidTimeZone} from './src/upstream/timezone.js';
 import {workspace,workspaceExpired} from './src/google.js';
 import {writeApprovalFlow} from './src/approval.js';
-import {makeLocalBrain,readPcm} from './src/local-brain.js';
+import {DEFAULT_LOCAL_MODEL,makeLocalBrain,readPcm} from './src/local-brain.js';
 import {localSpeech} from './src/local-speech.js';
 import {clientDisconnect} from './src/client-disconnect.js';
 import {voiceTimingHeader} from './src/voice-timing.js';
@@ -53,7 +53,7 @@ if(!lan&&!['localhost','127.0.0.1'].includes(origin.hostname))throw Error('Netwo
 if(!lan&&origin.protocol!=='http:')throw Error('The loopback profile uses HTTP. Use the LAN profile for HTTPS.');
 if(!lan&&host!=='127.0.0.1')throw Error('The loopback profile must bind only to 127.0.0.1.');
 const provider='ollama';
-const voiceModel=e.LOCAL_LLM_MODEL||'qwen3:1.7b';
+const voiceModel=e.LOCAL_LLM_MODEL||DEFAULT_LOCAL_MODEL;
 const speech=localSpeech({python:e.LOCAL_SPEECH_PYTHON,modelDir:e.LOCAL_SPEECH_MODELS});
 const voiceApi=makeLocalBrain({model:voiceModel,speech});
 const config={version:release.version,localMode:true,voiceAvailable:!demo,voiceModel,speechModel:'Piper (local)',firebase:firebaseConfigured&&!demo?{projectId:project,apiKey:firebaseApiKey,appId:firebaseAppId,authDomain}:null,firebaseStatus:!firebaseSettingsPresent?'not-configured':firebaseConfigured?'configured':'incomplete',provider,model:voiceModel,demo};

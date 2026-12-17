@@ -174,3 +174,12 @@ test('an explicit text reply requests no synthesis receipt even when speech file
   const original=await post(undefined);assert.equal(original.status,200);assert.ok((await original.json()).speechId);
  }finally{stop();await rm(modelDir,{recursive:true,force:true});}
 });
+
+
+test('fresh local setup defaults to the tested smaller model without overriding an explicit choice',async()=>{
+ for(const [env,model] of [[{},'qwen3:0.6b'],[{LOCAL_LLM_MODEL:'qwen3:1.7b'},'qwen3:1.7b']]){
+  const {stop,url}=await start(env);
+  try{const cfg=await (await fetch(`${url}/config.json`)).json();assert.equal(cfg.voiceModel,model);}
+  finally{stop();}
+ }
+});
