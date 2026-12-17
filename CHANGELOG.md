@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.2
+
+- Preflight flags rootless Docker, Docker Desktop and unreadable daemon
+  networking metadata instead of counting a Unix socket as sufficient.
+
 ## 0.5.1
 
 - Hold chat and Workspace when a requested setup recheck cannot verify the

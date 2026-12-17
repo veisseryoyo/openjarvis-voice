@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.2
+
+- Distinguish a local Docker reply from a supported host-network install.
+  Keep actual Docker and Umbrel tests open.
+
 ## Shipped: 0.5.1
 
 - Avoid using stale setup after a failed explicit recheck. Require a

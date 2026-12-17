@@ -26,9 +26,10 @@ elif [[ $# == 5 && $1 == --host && $2 == "$JARVIS_FIXTURE_DOCKER_HOST" && $3 == 
  printf 'version called\n' >> "$JARVIS_FIXTURE_DOCKER_CALLS"
  if [[ ${JARVIS_FIXTURE_DENY:-0} = 1 ]]; then exit 19; fi
  printf 'linux\n'
-elif [[ $# == 5 && $1 == --host && $2 == "$JARVIS_FIXTURE_DOCKER_HOST" && $3 == info && $4 == --format && $5 == '{{.DockerRootDir}}' ]]; then
+elif [[ $# == 5 && $1 == --host && $2 == "$JARVIS_FIXTURE_DOCKER_HOST" && $3 == info && $4 == --format && $5 == '{{println .DockerRootDir}}{{println .OperatingSystem}}{{json .SecurityOptions}}' ]]; then
  printf 'info called\n' >> "$JARVIS_FIXTURE_DOCKER_CALLS"
- printf '%s\n' "$JARVIS_FIXTURE_DOCKER_ROOT"
+ if [[ ${JARVIS_FIXTURE_NO_INFO:-0} = 1 ]]; then exit 20; fi
+ printf '%s\n' "$JARVIS_FIXTURE_DOCKER_ROOT" "${JARVIS_FIXTURE_DOCKER_OS:-Test Linux}" "${JARVIS_FIXTURE_DOCKER_SECURITY:-null}"
 else exit 98; fi
 MOCK
 chmod +x "$work/bin/docker"
@@ -75,6 +76,17 @@ grep -Fq 'No daemon was queried' "$work/last"
 DOCKER_CONTEXT=known-local DOCKER_HOST=tcp://fake.example.invalid:2375 run 0 8196
 JARVIS_FIXTURE_DENY=1 run 1 8196
 grep -Fq 'daemon did not answer' "$work/last"
+JARVIS_FIXTURE_DOCKER_SECURITY='["name=seccomp,profile=builtin","name=rootless","name=cgroupns"]' run 1 8196
+grep -Fq 'rootless Docker detected' "$work/last"
+! grep -Fq 'Read-only preflight finished' "$work/last"
+JARVIS_FIXTURE_DOCKER_SECURITY='["name=other,profile=rootless"]' run 0 8196
+JARVIS_FIXTURE_DOCKER_OS='Docker Desktop' run 1 8196
+grep -Fq 'Docker Desktop detected' "$work/last"
+JARVIS_FIXTURE_NO_INFO=1 run 1 8196
+grep -Fq 'could not verify local Docker networking prerequisites' "$work/last"
+JARVIS_FIXTURE_DOCKER_SECURITY='not a security list' run 1 8196
+grep -Fq 'could not verify local Docker networking prerequisites' "$work/last"
+
 JARVIS_FIXTURE_DOCKER_ROOT="$work/no-such-root" run 1 8196
 grep -Fq 'could not measure free space on the Docker data filesystem' "$work/last"
 JARVIS_FIXTURE_DOCKER_ROOT=relative run 1 8196
@@ -106,4 +118,4 @@ MOCK
 chmod +x "$work/bin/ss"
 run 1 8196
 grep -Fq 'could not verify TCP 8196' "$work/last"
-printf 'PASS: known and unknown machine architectures, valid and invalid port input, local-only Docker reachability and storage, context precedence, real listener, alternate port, and unverifiable socket state.\n'
+printf 'PASS: known and unknown machine architectures, valid and invalid port input, local-only Docker reachability and storage, context precedence, Docker networking caveats, real listener, alternate port, and unverifiable socket state.\n'

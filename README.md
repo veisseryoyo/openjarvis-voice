@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.1.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.2.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -134,7 +134,12 @@ on every machine. It then reads current RAM, checkout disk space, Docker Compose
 and TCP listeners on ports 8196 and 11435. It checks that the local Linux
 Docker daemon answers a read-only version query. If your Docker context points
 to a remote daemon, it reports a blocker without contacting that daemon. It
-does not start Docker, inspect your accounts or make changes. If using a
+does not start Docker, inspect your accounts or make changes. If it detects
+rootless Docker or Docker Desktop, do not read a successful version query as
+proof of host networking. Rootless host networking has
+[engine-specific limits](https://docs.docker.com/engine/security/rootless/troubleshoot/).
+Run the install checks on the intended Linux host without changing Docker
+security settings. If using a
 different app port, pass it as the only argument. It measures free space on the Docker data filesystem separately from the
 checkout. Resolve blocked or unverified checks, and review any low-space
 warning before downloading. If you use a separate image builder, check its

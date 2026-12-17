@@ -40,7 +40,26 @@ if compose_version=$(docker compose version --short 2>&1) && [[ -n $compose_vers
   failed=1
  else
   printf 'Docker: local Linux daemon answered a read-only version check.\n'
-  if docker_root=$(timeout 8 env -u DOCKER_HOST -u DOCKER_CONTEXT docker --host "$endpoint" info --format '{{.DockerRootDir}}' 2>&1) && [[ $docker_root == /* && $docker_root != *$'\n'* ]] && usage=$(timeout 8 df -Pk -- "$docker_root" 2>&1); then
+  docker_root=''
+  if docker_info=$(timeout 8 env -u DOCKER_HOST -u DOCKER_CONTEXT docker --host "$endpoint" info --format '{{println .DockerRootDir}}{{println .OperatingSystem}}{{json .SecurityOptions}}' 2>&1); then
+   mapfile -t fields <<< "$docker_info"
+   if [[ ${#fields[@]} == 3 && -n ${fields[1]} && (${fields[2]} == \[*\] || ${fields[2]} == null) ]]; then
+    docker_root=${fields[0]}
+    if [[ ${fields[2]} =~ \"name=rootless(\"|,) ]]; then
+     printf 'Check needed: rootless Docker detected. This install uses host networking, which needs separate verification on this daemon. Do not change Docker security settings for this check.\n'
+     failed=1
+    fi
+    if [[ ${fields[1]} == 'Docker Desktop' ]]; then
+     printf 'Check needed: Docker Desktop detected. This install needs the Umbrel Linux host; a Docker Desktop socket does not establish that network path.\n'
+     failed=1
+    fi
+   fi
+  fi
+  if [[ -z $docker_root ]]; then
+   printf 'Check needed: could not verify local Docker networking prerequisites.\n'
+   failed=1
+  fi
+  if [[ $docker_root == /* ]] && usage=$(timeout 8 df -Pk -- "$docker_root" 2>&1); then
    docker_disk=$(awk 'NR==2 {print $4}' <<< "$usage")
   else
    docker_disk=''

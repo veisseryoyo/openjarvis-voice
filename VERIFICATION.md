@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.5.2 host-network preflight
+
+- Ran the preflight in a disposable Linux network namespace. The socket
+  and TCP listener were real; Docker metadata was a fixture. Covered a
+  normal Linux daemon, rootless, Desktop and missing or malformed metadata.
+- Build, 59 Node tests, both profiles in real Compose with both tags and both
+  staged authenticated Chromium voice checks with official 0.6B passed.
+  This does not prove that a Docker engine or Umbrel booted the image.
+
 ## 0.5.1 failed setup recheck
 
 - Both staged authenticated Chromium sizes simulated a failed check after
