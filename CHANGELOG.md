@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.41
+
+- First-install preflight checks free space on the local Docker data
+  filesystem as well as on the source checkout.
+
 ## 0.4.40
 
 - Tested a short offline wording change that explains who told the joke.

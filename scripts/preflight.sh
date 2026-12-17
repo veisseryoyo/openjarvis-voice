@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Intended for a first install on the Linux host. Read-only checks, including a local Docker version query.
+# Intended for a first install on the Linux host. Read-only checks, including local Docker version and storage queries.
 set -u
 export LC_ALL=C
 if (( $# > 1 )) || [[ ${1:-} == '--help' ]]; then
@@ -35,6 +35,20 @@ if compose_version=$(docker compose version --short 2>&1) && [[ -n $compose_vers
   failed=1
  else
   printf 'Docker: local Linux daemon answered a read-only version check.\n'
+  if docker_root=$(timeout 8 env -u DOCKER_HOST -u DOCKER_CONTEXT docker --host "$endpoint" info --format '{{.DockerRootDir}}' 2>&1) && [[ $docker_root == /* && $docker_root != *$'\n'* ]] && usage=$(timeout 8 df -Pk -- "$docker_root" 2>&1); then
+   docker_disk=$(awk 'NR==2 {print $4}' <<< "$usage")
+  else
+   docker_disk=''
+  fi
+  if [[ $docker_disk =~ ^[0-9]+$ ]]; then
+   awk -v kib="$docker_disk" 'BEGIN {printf "Disk: %.1f GiB available on the Docker data filesystem.\n", kib/1048576}'
+   if (( docker_disk < 6*1024*1024 )); then
+    printf 'Caution: below 6 GiB free on the Docker data filesystem. Check space before building or downloading.\n'
+   fi
+  else
+   printf 'Check needed: could not measure free space on the Docker data filesystem. Verify it on this host with existing authorized access.\n'
+   failed=1
+  fi
  fi
 else
  printf 'Check needed: Docker Compose is unavailable from this shell.\n'
@@ -71,7 +85,6 @@ if [[ $disk =~ ^[0-9]+$ ]]; then
  if (( disk < 6*1024*1024 )); then
   printf 'Caution: below 6 GiB free on the checkout filesystem. Make room before downloading models.\n'
  fi
- printf 'Check Docker data storage separately if it is on a different filesystem.\n'
 else
  printf 'Check needed: could not measure free space on the checkout filesystem.\n'
  failed=1

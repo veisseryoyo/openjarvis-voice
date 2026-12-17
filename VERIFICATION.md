@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.41 Docker storage preflight
+
+- Isolated fixture used a real local Unix socket and filesystem with a
+  mocked Docker CLI. Tested a valid data path containing spaces, a missing
+  path, a relative path, low free space and no query on a remote context.
+  No actual daemon or container was used.
+- Build, 42 Node tests, 4 wake tests and 4 overlap tests passed. No app
+  runtime changes.
+
 ## 0.4.40 lab-only joke attribution
 
 - Ran 48 real local turns: stock and one candidate on both models with the

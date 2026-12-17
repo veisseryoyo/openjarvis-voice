@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.41
+
+- Preflight checks both checkout and Docker storage. It does not check
+  a separate image builder, predict final usage, or install anything.
+
 ## Shipped: 0.4.40
 
 - Compared a banter-only instruction that attributes the joke to the user.

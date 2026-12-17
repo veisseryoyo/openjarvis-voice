@@ -26,11 +26,16 @@ elif [[ $# == 5 && $1 == --host && $2 == "$JARVIS_FIXTURE_DOCKER_HOST" && $3 == 
  printf 'version called\n' >> "$JARVIS_FIXTURE_DOCKER_CALLS"
  if [[ ${JARVIS_FIXTURE_DENY:-0} = 1 ]]; then exit 19; fi
  printf 'linux\n'
+elif [[ $# == 5 && $1 == --host && $2 == "$JARVIS_FIXTURE_DOCKER_HOST" && $3 == info && $4 == --format && $5 == '{{.DockerRootDir}}' ]]; then
+ printf 'info called\n' >> "$JARVIS_FIXTURE_DOCKER_CALLS"
+ printf '%s\n' "$JARVIS_FIXTURE_DOCKER_ROOT"
 else exit 98; fi
 MOCK
 chmod +x "$work/bin/docker"
 export PATH="$work/bin:$PATH"
 unset DOCKER_HOST DOCKER_CONTEXT
+mkdir "$work/fixture docker data"
+export JARVIS_FIXTURE_DOCKER_ROOT="$work/fixture docker data"
 export JARVIS_FIXTURE_DOCKER_HOST="unix://$work/docker.sock" JARVIS_FIXTURE_DOCKER_CALLS="$work/calls"
 node --input-type=commonjs -e 'require("net").createServer().listen(process.argv[1])' "$work/docker.sock" &
 daemon=$!
@@ -42,17 +47,34 @@ run 2 11435
 run 0 8196
 grep -Fq 'TCP 11435: no listener observed' "$work/last"
 grep -Fq 'local Linux daemon answered' "$work/last"
-[[ $(wc -l < "$JARVIS_FIXTURE_DOCKER_CALLS") == 1 ]]
+grep -Fq 'available on the Docker data filesystem' "$work/last"
+! grep -Fq 'fixture docker data' "$work/last"
+[[ $(wc -l < "$JARVIS_FIXTURE_DOCKER_CALLS") == 2 ]]
 DOCKER_HOST=tcp://fake.example.invalid:2375 run 1 8196
 grep -Fq 'No daemon was queried' "$work/last"
 DOCKER_HOST="unix://$work/missing.sock" run 1 8196
 grep -Fq 'socket is unavailable' "$work/last"
 DOCKER_CONTEXT=known-remote DOCKER_HOST="$JARVIS_FIXTURE_DOCKER_HOST" run 1 8196
 grep -Fq 'No daemon was queried' "$work/last"
-[[ $(wc -l < "$JARVIS_FIXTURE_DOCKER_CALLS") == 1 ]]
+[[ $(wc -l < "$JARVIS_FIXTURE_DOCKER_CALLS") == 2 ]]
 DOCKER_CONTEXT=known-local DOCKER_HOST=tcp://fake.example.invalid:2375 run 0 8196
 JARVIS_FIXTURE_DENY=1 run 1 8196
 grep -Fq 'daemon did not answer' "$work/last"
+JARVIS_FIXTURE_DOCKER_ROOT="$work/no-such-root" run 1 8196
+grep -Fq 'could not measure free space on the Docker data filesystem' "$work/last"
+JARVIS_FIXTURE_DOCKER_ROOT=relative run 1 8196
+grep -Fq 'could not measure free space on the Docker data filesystem' "$work/last"
+export JARVIS_FIXTURE_REAL_DF=$(command -v df)
+cat > "$work/bin/df" <<'MOCK'
+#!/usr/bin/env bash
+if [[ ${3-} == "$JARVIS_FIXTURE_DOCKER_ROOT" ]]; then
+ printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\nfixture 6000000 5000000 1000000 84%% /\n'
+else exec "$JARVIS_FIXTURE_REAL_DF" "$@"; fi
+MOCK
+chmod +x "$work/bin/df"
+run 0 8196
+grep -Fq 'below 6 GiB free on the Docker data filesystem' "$work/last"
+rm -- "$work/bin/df"
 
 node --input-type=commonjs -e 'require("net").createServer().listen(11435,"127.0.0.1",()=>console.log("ready"))' > "$work/ready" 2>&1 &
 server=$!
@@ -69,4 +91,4 @@ MOCK
 chmod +x "$work/bin/ss"
 run 1 8196
 grep -Fq 'could not verify TCP 8196' "$work/last"
-printf 'PASS: valid and invalid port input, local-only Docker reachability, context precedence, real listener, alternate port, and unverifiable socket state.\n'
+printf 'PASS: valid and invalid port input, local-only Docker reachability and storage, context precedence, real listener, alternate port, and unverifiable socket state.\n'
