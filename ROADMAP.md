@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.50
+
+- Verify the source archive builds independently. The actual Docker engine
+  and the user’s installation remain separate checkpoints.
+
 ## Shipped: 0.4.49
 
 - A failed reviewed transcript no longer loses user edits or replaces the

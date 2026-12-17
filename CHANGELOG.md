@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.50
+
+- Added a clean ZIP build check using the committed source and package lock,
+  without relying on working-tree files or installed dependencies.
+
 ## 0.4.49
 
 - Keep edits to a reviewed voice transcript if no reply comes back. The

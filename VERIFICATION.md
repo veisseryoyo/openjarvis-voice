@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.50 clean source archive
+
+- Created and extracted a Git source ZIP, checked that private config, TLS,
+  model files and generated app output were absent, installed locked packages
+  with the developer cache, built and ran 45 Node tests from the extracted
+  source. Both staged real voice browser sizes and both authenticated HTTPS
+  first turns ran from that source. This is not an Umbrel or Docker install.
+- 4 wake and 4 overlap tests passed. The app runtime is unchanged.
+
 ## 0.4.49 reviewed transcript recovery
 
 - Both staged browsers used real local Whisper, injected a failure when
