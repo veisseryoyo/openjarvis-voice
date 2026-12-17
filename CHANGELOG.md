@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.45
+
+- Added an offline, read-only checksum check for existing Whisper and Piper
+  files. The ordinary download command still repairs missing or damaged files.
+
 ## 0.4.44
 
 - Calendar results show the device zone and each timed event’s actual

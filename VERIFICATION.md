@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.45 offline speech model checksum check
+
+- In a network-isolated run with the real Whisper and Piper assets, all
+  three checksums passed. Verified no curl call with valid files, and that
+  missing and wrong-content checks fail without creating or changing a file.
+- Build, 44 Node tests, 4 wake tests and 4 overlap tests passed. No app
+  runtime, microphone, account or hardware changes.
+
 ## 0.4.44 Calendar result start labels
 
 - Unit tests distinguish both occurrences of 1:30 AM in a repeated hour,

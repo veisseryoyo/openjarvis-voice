@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.44.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.45.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -134,7 +134,9 @@ Then download speech files:
 The script downloads the English Whisper and Piper files and checks SHA-256.
 The app requires each mounted speech model to be a readable, nonempty file.
 If a download was interrupted or the mic stays unavailable, run the download
-script again to verify the checksums and replace incomplete files. A real
+script again to verify the checksums and replace incomplete files. To check
+the installed files without downloading or writing anything, run
+`./speech/download-models.sh --verify-only`. A real
 voice reply is still needed to verify the speech engine.
 The download does not upload audio or change a server account. There are no model weights,
 passwords, certificate keys, or account data bundled with the repo.

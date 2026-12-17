@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.45
+
+- Installed speech model checksums can be verified without starting an
+  engine, opening a microphone or using the network.
+
 ## Shipped: 0.4.44
 
 - Make repeated local hours distinguishable in the Calendar list. Calendar
