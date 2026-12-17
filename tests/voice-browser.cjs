@@ -160,6 +160,49 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await permitMic('denied');await micPermission.getByRole('button',{name:'Start recording',exact:true}).click();
  await micPermission.getByText('MIC BLOCKED',{exact:true}).waitFor();assert.deepEqual(recordingPosts,[]);
  await micPermission.close();console.log('Chromium blocked real getUserMedia after denied/revoked site permission and recovered after granting it, without uploading an unsent capture.');
+ const cancelPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});cancelPage.setDefaultTimeout(15000);
+ await cancelPage.context().grantPermissions(['microphone'],{origin});
+ await cancelPage.addInitScript(()=>{
+  const original=AudioContext.prototype.decodeAudioData;
+  AudioContext.prototype.decodeAudioData=function(...args){
+   return new Promise((resolve,reject)=>{
+    window.releaseCanceledDecode=()=>{Promise.resolve(original.apply(this,args)).then(resolve,reject);};
+   });
+  };
+ });
+ await cancelPage.goto(origin);await cancelPage.getByText('STANDING BY',{exact:true}).waitFor();
+ const beforeSend=[];const countBeforeSend=r=>{if(r.url().endsWith('/api/converse'))beforeSend.push(r.url());};
+ cancelPage.on('request',countBeforeSend);
+ await cancelPage.getByRole('button',{name:'Start recording'}).click();await cancelPage.getByText('LISTENING',{exact:true}).waitFor();
+ await cancelPage.waitForTimeout(450);
+ await cancelPage.getByRole('button',{name:'Stop recording and send'}).click();
+ await cancelPage.waitForFunction(()=>typeof window.releaseCanceledDecode==='function');
+ await cancelPage.getByRole('button',{name:'Cancel reply',exact:true}).click();
+ await cancelPage.getByText('Canceled before sending the chat turn.',{exact:true}).waitFor();
+ await cancelPage.evaluate(()=>window.releaseCanceledDecode());
+ await cancelPage.waitForFunction(()=>!document.querySelector('#mic').disabled);
+ assert.deepEqual(beforeSend,[]);cancelPage.off('request',countBeforeSend);
+ const cancelControl=cancelPage.getByRole('button',{name:'Cancel reply',exact:true});assert.equal(await cancelControl.count(),0);
+ const simulatedLate=Promise.withResolvers(), sawRequest=Promise.withResolvers();
+ await cancelPage.route('**/api/converse',async route=>{
+  sawRequest.resolve();await simulatedLate.promise;
+  await route.fulfill({json:{reply:'This stale reply must never appear.',action:null,modelReplied:true}}).catch(()=>{});
+ },{times:1});
+ async function submitOnCancelPage(message){await cancelPage.getByRole('textbox',{name:'Type a message'}).fill(message);await cancelPage.getByRole('button',{name:'Send',exact:true}).click();}
+ await submitOnCancelPage('Test waiting cancellation');await sawRequest.promise;await cancelControl.waitFor();
+ if(process.env.JARVIS_SCREENSHOTS)await cancelPage.screenshot({path:resolve(out,`jarvis-cancel-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await cancelPage.keyboard.press('Escape');await cancelPage.getByText('Stopped waiting. No new reply will appear.',{exact:true}).waitFor();simulatedLate.resolve();
+ assert.equal(await cancelControl.count(),0);
+ const audioGate=Promise.withResolvers(), sawAudio=Promise.withResolvers();
+ await cancelPage.route('**/api/speak',async route=>{sawAudio.resolve();await audioGate.promise;await route.abort().catch(()=>{});},{times:1});
+ const nextReply=cancelPage.waitForResponse(r=>r.url().endsWith('/api/converse')&&r.ok());
+ await submitOnCancelPage('Hello Jarvis');const nextAnswer=await (await nextReply).json();await sawAudio.promise;
+ await cancelControl.click();audioGate.resolve();
+ await cancelPage.getByText('Audio canceled. The reply is in the transcript.',{exact:true}).waitFor();
+ await cancelPage.getByText(nextAnswer.reply,{exact:true}).waitFor();assert.equal(nextAnswer.modelReplied,true);
+ assert.equal(await cancelPage.getByText('This stale reply must never appear.',{exact:true}).count(),0);
+ assert.equal(await cancelPage.getByText('SPEAKING',{exact:true}).count(),0);assert.equal(await cancelControl.count(),0);
+ await cancelPage.close();console.log('Canceled before upload, while waiting, and during audio at controlled browser boundaries; no late reply or audio appeared, and a real local text answer stayed readable.');
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const demoPort=probe.address().port;await new Promise(r=>probe.close(r));const demoURL=`http://localhost:${demoPort}`;
  const demoProc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(demoPort),APP_ORIGIN:demoURL,JARVIS_DEMO:'1'},stdio:['ignore','pipe','inherit']});
  try{

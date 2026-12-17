@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.9
+
+- Added Cancel reply and Escape while a local turn is preparing or processing.
+  Late results do not display, and canceling spoken audio keeps text that
+  already arrived. This is separate from discarding an unsent recording.
+
 ## 0.4.8
 
 - Show a microphone permission or hardware problem as its own state, with

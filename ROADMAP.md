@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.9
+
+- A local reply can be canceled while preparing, waiting for text, or preparing
+  audio. The browser drops late replies. Live engine resource use after a
+  disconnect and recovery on the actual Umbrel are still on the test list.
+
 ## Shipped: 0.4.8
 
 - Microphone permission, missing hardware and unavailable capture have

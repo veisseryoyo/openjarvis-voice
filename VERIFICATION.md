@@ -1,5 +1,19 @@
 # Local Voice Edition verification
 
+## 0.4.9 canceling a submitted turn
+
+- Desktop and phone-size Chromium held an audio decode before upload, a
+  local response and the audio request in turn. Cancel stopped the upload
+  in the first case, ignored the late reply in the second, and left a real
+  model reply readable in the third. Inspected the Cancel reply control.
+- A loopback test used the real app and a simulated Ollama server. The app
+  closed the unfinished upstream request on disconnect and accepted a new
+  turn. A fixture speech child was killed and reaped after its signal. This
+  does not establish when a real Ollama engine stops working on hardware.
+- Built, ran 30 Node tests and 3 wake lab tests, and ran the real local voice
+  pipeline on desktop and phone-size Chromium. No live Workspace actions,
+  hardware changes or Umbrel install.
+
 ## 0.4.8 microphone recovery
 
 - Built and ran 28 Node tests, 3 wake-lab tests and both Chromium local

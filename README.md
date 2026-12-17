@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.8.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.9.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -21,8 +21,10 @@ can analyze it. Tap again to send, or choose **Discard recording**. Escape
 discards a recording or stops spoken playback. Tap the core while Jarvis
 is speaking to interrupt the reply and start your next recording. Switching
 away discards an unsent recording or stops active playback. A reply that
-becomes ready in the background waits for Play audio. The app does not listen
-for a wake phrase or while it speaks. The transcript
+becomes ready in the background waits for Play audio. **Cancel reply** or Escape stops waiting while a turn is processing. If the
+text is already visible, canceling the spoken reply keeps it. After sending,
+cancel does not unsend a recording or undo processing that already happened.
+The app does not listen for a wake phrase or while it speaks. The transcript
 and composer sit below the core. STANDING BY means the app can request the
 mic and the local model was found. It does not mean the mic is recording,
 permission was granted or a turn has run.

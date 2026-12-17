@@ -11,6 +11,7 @@ import {deviceTimeZone} from './upstream/timezone.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
+let activeReply;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
@@ -54,6 +55,7 @@ function refresh(){
  $('#mic').disabled=!canRecord()||busy||state==='permission';
  $('#mic').setAttribute('aria-label',state==='recording'?'Stop recording and send':state==='speaking'?'Interrupt and start recording':'Start recording');
  $('#cancel-voice').hidden=state!=='recording';
+ $('#cancel-reply').hidden=state!=='working'||!activeReply;
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
  $('#stop-play').hidden=!player||state!=='speaking';
  $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
@@ -161,7 +163,8 @@ $('#memory-button').onclick=()=>run(async()=>{if(!account&&!cfg?.demo)throw Erro
 $('#memo-form').onsubmit=e=>{e.preventDefault();run(async()=>{const field=$('#memo-text'), text=field.value.trim();if(!text)return;
  try{if(cfg.demo)samples.unshift({id:crypto.randomUUID(),text});else await fb.save(text);field.value='';drawNotes(await getNotes());$('#memo-status').textContent='Memory saved.';}catch(err){$('#memo-status').textContent=err.message||'Could not save memory.';}});};
 async function voiceRequest(path,payload,signal){
- const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal||AbortSignal.timeout(95000)});
+ const deadline=AbortSignal.timeout(95000);
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal?AbortSignal.any([signal,deadline]):deadline});
  if(!r.ok){const data=await r.json().catch(()=>null);throw Object.assign(Error(data?.error||'The voice connection failed.'),{component:data?.component});}
  return r;
 }
@@ -185,26 +188,55 @@ async function playReply(){
 $('#play').onclick=()=>{void playReply();};
 function stopPlayback(){clearPlayback();setState('idle');}
 $('#stop-play').onclick=stopPlayback;
-async function converse({clip,message}){
+async function waitForReplyStep(promise,signal){
+ let stop;
+ const canceled=new Promise((_,reject)=>{
+  stop=()=>reject(signal.reason);
+  if(signal.aborted)stop();else signal.addEventListener('abort',stop,{once:true});
+ });
+ try{return await Promise.race([promise,canceled]);}
+ finally{signal.removeEventListener('abort',stop);}
+}
+async function runReply(fn){
+ const reply={controller:new AbortController(),phase:'prepare'};
+ activeReply=reply;
+ try{await fn(reply);}
+ catch(error){if(!reply.controller.signal.aborted){setState('idle');throw error;}}
+ finally{if(activeReply===reply){activeReply=null;refresh();}}
+}
+function cancelReply(){
+ const reply=activeReply;
+ if(!reply||reply.controller.signal.aborted)return;
+ reply.controller.abort();clearPlayback();
+ setState('idle',reply.phase==='spoken'?'Audio canceled. The reply is in the transcript.':reply.phase==='sent'?'Stopped waiting. No new reply will appear.':'Canceled before sending the chat turn.');
+}
+$('#cancel-reply').onclick=cancelReply;
+async function converse({clip,message},reply){
+ const {signal}=reply.controller;
+ signal.throwIfAborted();
  if(!ready())throw Error('Open Connections to check the local voice service.');
  if(fb&&account)setState('working','Loading saved notes…');
- const memory=await turnMemory(fb,account);
+ const memory=await waitForReplyStep(turnMemory(fb,account),signal);
+ signal.throwIfAborted();
  if(message)bubble('You',message);
  setState('working',clip?'Transcribing and preparing a local reply…':'Preparing a local reply…');
- let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()});}catch(e){if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
+ reply.phase='sent';
+ let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()},signal);}catch(e){signal.throwIfAborted();if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
  const p=await r.json();
+ signal.throwIfAborted();
  if(p.modelReplied===true){modelIssue=false;modelWorked=true;}
  if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
  if(clip&&p.transcript)bubble('You',p.transcript);
  bubble('Jarvis',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
  if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
- setState('working','Preparing the spoken reply…');
+ reply.phase='spoken';setState('working','Preparing the spoken reply…');
  try{
-  const speech=await voiceRequest('/api/speak',{id:p.speechId});
-  const audio=makeSound(await speech.blob(),()=>{if(player===audio){clearPlayback();setState('idle');}});
+  const speech=await voiceRequest('/api/speak',{id:p.speechId},signal);
+  const bytes=await speech.blob();signal.throwIfAborted();
+  const audio=makeSound(bytes,()=>{if(player===audio){clearPlayback();setState('idle');}});
   player=audio;speechWorked=true;speechIssue=false;
   await playReply();
- }catch(e){if(e.component==='speech')speechIssue=true;setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
+ }catch(e){signal.throwIfAborted();if(e.component==='speech')speechIssue=true;setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
 }
 async function finishRecording(discard=false){
  const session=recorder;if(!session)return;recorder=null;stopMeter();
@@ -213,11 +245,11 @@ async function finishRecording(discard=false){
   catch{setState('idle','Microphone stopped. Nothing was sent.');}
   return;
  }
- setState('working','Preparing your recording…');
- await run(async()=>{
-  try{const blob=await session.stop();if(!blob)throw Error('No audio was recorded.');await converse({clip:await toProviderClip(blob)});}
-  catch(e){setState('idle');throw e;}
- });
+ await run(()=>runReply(async reply=>{
+  const {signal}=reply.controller;setState('working','Preparing your recording…');
+  const blob=await session.stop();signal.throwIfAborted();
+  if(!blob)throw Error('No audio was recorded.');await converse({clip:await waitForReplyStep(toProviderClip(blob),signal)},reply);
+ }));
 }
 function discardCapture(){
  if(state==='permission'){captureEpoch++;pendingCapture?.abort();pendingCapture=null;setState('idle','Microphone request canceled. Nothing was sent.');return;}
@@ -245,6 +277,7 @@ $('#mic').onclick=async()=>{
 window.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;
  if(state==='permission'||state==='recording'){e.preventDefault();discardCapture();}
+ else if(state==='working'&&activeReply){e.preventDefault();cancelReply();}
  else if(state==='speaking'){e.preventDefault();stopPlayback();}
 });
 $('#retry-voice').onclick=()=>void run(async()=>{
@@ -259,7 +292,9 @@ $('#retry-voice').onclick=()=>void run(async()=>{
 $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  const message=msg.value.trim();if(!message||!ready())return;
  if(player)clearPlayback();
- msg.value='';setState('working');try{await converse({message});}catch(err){if(err.savedMemoryUnavailable&&!msg.value)msg.value=message;setState('idle');throw err;}
+ msg.value='';await runReply(async reply=>{
+  setState('working');try{await converse({message},reply);}catch(err){if(err.savedMemoryUnavailable&&!msg.value)msg.value=message;throw err;}
+ });
 });};
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){discardCapture();if(state==='speaking')stopPlayback();}

@@ -8,6 +8,7 @@ import {workspace} from './src/google.js';
 import {writeApprovalFlow} from './src/approval.js';
 import {makeLocalBrain} from './src/local-brain.js';
 import {localSpeech} from './src/local-speech.js';
+import {clientDisconnect} from './src/client-disconnect.js';
 import {randomBytes} from 'node:crypto';
 const e=process.env;
 const project=e.FIREBASE_PROJECT_ID??'';
@@ -96,24 +97,27 @@ async function handler(req,res){
    if(req.headers.origin!==origin.origin||req.headers['content-type']!=='application/json')return send(403,{error:'Open the local app to request a reply.'});
    const uid='host-authorized-local-chat';
    let input;try{input=await body(req,req.url==='/api/speak'?4096:2_800_000);if(!input||typeof input!=='object'||Array.isArray(input))throw Error();}catch{return send(400,{error:'Invalid voice request or recording too large.'});}
+   const signal=clientDisconnect(res);if(signal.aborted)return;
    for(const [id,x] of speechSlots)if(x.until<=Date.now())speechSlots.delete(id);
    if(req.url==='/api/speak'){
     const slot=speechSlots.get(input.id);
     if(!slot||slot.uid!==uid)return send(403,{error:'That spoken reply expired. Its text is still in the transcript.'});
     speechSlots.delete(input.id);
-    try{const wav=await voiceApi.speak({text:slot.text,uid});res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.',...voiceComponent(err)});}
+    try{const wav=await voiceApi.speak({text:slot.text,uid,signal});if(signal.aborted)return;res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.',...voiceComponent(err)});}
    }
    const {clip=null,message='',memory=[],history=[],timeZone='UTC'}=input;
    if((!clip&&(typeof message!=='string'||message.length>6000||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});
-   if(active||Date.now()-lastStart<1200)return send(429,{error:'Wait for the current request to finish.'});
+   if(active)return send(429,{error:'The previous local turn is still finishing. Try again shortly.'});
+   if(Date.now()-lastStart<1200)return send(429,{error:'Wait a moment before starting another local turn.'});
    active=true;lastStart=Date.now();
    try{
-    const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid});
+    const plan=await voiceApi.converse({clip,message,memory,history,timeZone,uid,signal});
+    if(signal.aborted)return;
     const id=randomBytes(24).toString('base64url');
     if(!plan.noSpeech){if(speechSlots.size>=20)speechSlots.delete(speechSlots.keys().next().value);
     speechSlots.set(id,{text:plan.reply.slice(0,1600),uid,until:Date.now()+90000});}
     return send(200,{...plan,speechId:plan.noSpeech?null:id});
-   }catch(err){return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err)});}finally{active=false;}
+   }catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'The local speech engine or API model did not complete this turn.',...voiceComponent(err)});}finally{active=false;}
   }
   if(req.method==='POST'&&['/api/review','/api/decide'].includes(req.url)){
    if(demo)return send(503,{error:'Live Workspace writes are disabled in sample mode.'});
