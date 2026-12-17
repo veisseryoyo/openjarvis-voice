@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.7 wake playback verification
+
+- Generated and tested two independently synthesized batches with 3 target
+  and 9 control clips each, no network or live mic. Both batches still
+  accepted playback of the exact wake phrase even after a local Whisper
+  check. See [lab notes](lab/wake-word/README.md) for counts and limits.
+- Built, ran 27 Node tests and 3 wake-lab tests, and checked the real
+  local browser voice pipeline at desktop and phone sizes. Offline lab only;
+  no production mic, account or deployment change.
+
 ## 0.4.6 voice error recovery
 
 - Unit/API tests distinguish an invalid recording, failed model and failed

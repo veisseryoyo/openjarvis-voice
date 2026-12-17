@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 import wave
 from benchmark import classify, FRAME, pcm
+from verify_phrase import phrase_at_start
 
 
 class WakeBenchmarkTest(unittest.TestCase):
@@ -23,3 +24,9 @@ class WakeBenchmarkTest(unittest.TestCase):
                 writer.writeframes(bytes(FRAME * 4))
             with self.assertRaisesRegex(ValueError, 'mono'):
                 pcm(target)
+
+    def test_verifier_accepts_only_a_wake_phrase_at_the_start(self):
+        for text in ['Hey Jarvis', ' Hey, JARVIS. Read the time.', 'Hey Jarvis, are you there?']:
+            self.assertTrue(phrase_at_start(text))
+        for text in ['Hello Jarvis', 'Hey Harvester', 'Say hey Jarvis', 'Jarvis', 'Hey Jarvisian']:
+            self.assertFalse(phrase_at_start(text))

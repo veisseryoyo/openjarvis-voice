@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.7
+
+- Expanded the offline wake lab with simulated speaker playback and a
+  local exact-phrase verifier. The verifier rejected near misses but accepted
+  playback of the exact phrase. No wake word or background mic was enabled.
+
 ## 0.4.6
 
 - Distinguish recording, local speech and local model errors. A short
