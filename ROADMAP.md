@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.99
+
+- Verify restoring the missing speech component without reloading. Keep
+  visible chat separate from the new capability check.
+
 ## Shipped: 0.4.98
 
 - Treat Whisper and Piper as separate local capabilities so one missing

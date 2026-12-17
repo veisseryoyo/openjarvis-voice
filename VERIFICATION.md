@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.99 speech recovery on setup recheck
+
+- Each staged Chromium case started with only one speech engine available.
+  Adding the missing verified files and selecting Check local setup kept
+  earlier messages, refreshed the file status and then passed a real
+  mic-to-Piper 0.6B turn. No browser reload or user deployment.
+- Build, 59 Node tests, 4 wake tests, 6 overlap tests and both staged
+  authenticated HTTPS voice checks with official 0.6B passed.
+
 ## 0.4.98 partial speech setup
 
 - Staged Chromium with real Whisper but no Piper captured an English

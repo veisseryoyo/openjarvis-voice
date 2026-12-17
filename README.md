@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.98.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.99.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -306,6 +306,8 @@ A short or unusable recording does not mark the model as failed. For a
 speech error, try typing and check the voice setup. If audio generation fails,
 the model reply remains in the transcript. **Check local setup** tests file
 presence, refreshes the selected model tag, and clears earlier reply checks.
+When you add a missing speech model, use **Check local setup** to pick it up
+without refreshing the page or losing the visible chat.
 Try a new turn to verify the full path. If a reply fails because the tag is
 missing, pull the exact tag named in the error using the active Compose
 profile. An Ollama server error does not by itself mean the machine ran out

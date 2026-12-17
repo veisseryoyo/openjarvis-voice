@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.99
+
+- Verify live setup recheck recovers missing Whisper or Piper files without
+  reloading the tab and clears old reply proof until the next real turn.
+
 ## 0.4.98
 
 - Keep microphone input working if Whisper is installed but Piper is
