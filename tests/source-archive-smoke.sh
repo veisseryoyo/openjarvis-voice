@@ -10,6 +10,7 @@ revision=$(git rev-parse --verify --end-of-options "${1:-HEAD}^{commit}")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 git archive --format=zip --prefix=openjarvis-voice/ --output="$work/source.zip" "$revision"
+python3 tests/check-source-zip.py "$work/source.zip" "$revision"
 unzip -q "$work/source.zip" -d "$work"
 cd "$work/openjarvis-voice"
 for excluded in .git .env .env.lan node_modules tls models public/app.js; do

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.12
+
+- Make the exact release archive check repeatable. Keep ZIP comparison
+  separate from build, browser and target-hardware checks.
+
 ## Shipped: 0.5.11
 
 - Reuse the real startup checks in a no-server command for troubleshooting.

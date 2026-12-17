@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.5.12 repeatable release ZIP comparison
+
+- From the repository checkout, run `python3 tests/check-source-zip.py
+  /path/to/downloaded.zip COMMIT`. The command compares bytes and
+  executability without extracting or signing into a service.
+- Ran four offline verifier tests, the downloaded private 0.5.11 ZIP, a
+  local Git archive, build, 65 Node tests and staged authenticated Chromium
+  voice with official 0.6B. No application behavior changed.
+
 ## 0.5.11 configuration check mode
 
 - The check-only command passed against an occupied port without listening.

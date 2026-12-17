@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.12
+
+- Add an offline release ZIP verifier that checks file contents and
+  executable flags against a commit before extraction.
+
 ## 0.5.11
 
 - Add a check-only startup command. It reports safe configuration and
