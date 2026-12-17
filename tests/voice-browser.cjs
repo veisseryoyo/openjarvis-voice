@@ -114,6 +114,22 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   await page.screenshot({path:resolve(out,'jarvis-compact-mobile-short.png')});
   await page.setViewportSize({width:390,height:844});
   console.log('Compact deck keeps the reply, mic and composer on screen at common phone heights.');
+  await page.setViewportSize({width:320,height:667});
+  await page.evaluate(()=>{document.documentElement.style.fontSize='32px';});
+  const large=await page.evaluate(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect();
+   const textBox=s=>{const range=document.createRange();range.selectNodeContents(document.querySelector(s));return range.getBoundingClientRect();};
+   const thread=document.querySelector('#thread');
+   const h=box('.transcript-head h2'), badge=box('.transcript-head span'), mic=box('#mic'), input=box('#message'), send=box('#send');
+   return {noPageOverflow:document.documentElement.scrollWidth<=320,titleFits:textBox('.core-heading h1').right<=320,sendTextFits:textBox('#send').right<=send.right,transcriptFits:thread.scrollWidth<=thread.clientWidth,
+    headerFits:h.right<=badge.left,micFits:mic.width>=44&&mic.height>=44,inputWidth:input.width,sendFits:send.right<=innerWidth};
+  });
+  if(process.env.JARVIS_SCREENSHOTS)await page.screenshot({path:resolve(out,'jarvis-large-text-320.png'),fullPage:true});
+  assert.ok(large.noPageOverflow&&large.titleFits&&large.sendTextFits&&large.transcriptFits&&large.headerFits&&large.micFits&&large.inputWidth>=100&&large.sendFits,JSON.stringify(large));
+  await page.getByRole('textbox',{name:'Type a message'}).focus();
+  await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'send');
+  await page.evaluate(()=>{document.documentElement.style.fontSize='';window.scrollTo(0,0);});await page.setViewportSize({width:390,height:844});
+  console.log('Compact transcript reflows with 200% root text at 320px; microphone, composer and keyboard focus stay usable.');
  }
  await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await page.locator('.orbit-spin').evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.getByRole('textbox',{name:'Type a message'}).fill('Move my example file named notes.txt to trash.');await page.getByRole('button',{name:'Send',exact:true}).click();

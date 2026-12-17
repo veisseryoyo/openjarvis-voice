@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.31 compact deck large-text reflow
+
+- At 320x667 with 200% root text, the previous compact deck clipped the
+  title and the Send button label. Fixed the title width, composer flex
+  sizing and transcript columns. Inspected the final screenshot and asserted
+  no horizontal overflow, intact title and Send label, usable transcript,
+  a 44px mic target and Tab focus from composer to Send. Vertical scrolling
+  remains available for large text. This is browser emulation, not OS zoom.
+- The staged phone and desktop voice suites, both authenticated HTTPS
+  first-turn tests, build, 39 Node tests, 3 wake and 2 overlap tests passed.
+
 ## 0.4.30 tone comparison
 
 - Four exact lab runs (both candidate variants on both real local models)

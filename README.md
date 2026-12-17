@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.30.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.31.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -29,7 +29,7 @@ text is already visible, canceling the spoken reply keeps it. After sending,
 cancel does not unsend a recording or undo processing that already happened. On phone-width screens the
 title and reactor shrink once the conversation starts, so the latest reply,
 microphone and composer fit together; starting a fresh chat restores the full
-reactor.
+reactor. Larger text may need vertical scrolling.
 The app does not listen for a wake phrase or while it speaks. With a keyboard,
 focus the mic button and press Space to activate it. Typing spaces in the
 chat field will not start a recording. Escape closes an open Workspace

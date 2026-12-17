@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.31
+
+- Fixed compact phone reflow at 320 CSS px with 200% root text in Chromium.
+  Native Android and iOS text scaling and keyboard behavior remain pending.
+
 ## Shipped: 0.4.30
 
 - Tested two candidate prompt variants on both local models. Did not adopt
@@ -260,7 +265,7 @@ not dates or commitments.
 
 | Problem | Idea and what to verify | Status |
 | --- | --- | --- |
-| First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Compact deck shipped in 0.4.28; native handset and large-text checks pending |
+| First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Compact deck shipped in 0.4.28; browser large-text check passed in 0.4.31; native handset pending |
 | Mic permission denied or revoked | Explain browser/device checks after a real rejection; test denied, revoked, and granted states. | Browser transitions verified; native OS and physical phone pending |
 | Slow startup feels like a hang | Add honest waiting cues; distinguish transcription, local model warm-up and synthesis with real stage events if useful. | Wait cues and measured stage totals shipped; live stage events pending |
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Seeded baseline shipped; target-hardware results pending |

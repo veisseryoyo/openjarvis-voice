@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.31
+
+- Fixed clipped title and Send label on the compact phone deck when text is
+  enlarged. The transcript still scrolls and the microphone remains tappable.
+
 ## 0.4.30
 
 - Added two reproducible lab-only tone comparisons; both dropped the canned
