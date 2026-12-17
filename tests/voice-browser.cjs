@@ -18,9 +18,9 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  let browser;
  try{
  const realCfg=await (await fetch(origin+'/config.json')).json();assert.equal(realCfg.localModelStatus,'configured');assert.equal(realCfg.firebase,null);assert.ok(realCfg.localSpeechAvailable);
- browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${input}`]});
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${input}`]});
  const desktop=process.env.JARVIS_VIEWPORT==='desktop';
- const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1});page.setDefaultTimeout(60000);
+ const page=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844},isMobile:!desktop,hasTouch:!desktop,deviceScaleFactor:1});page.setDefaultTimeout(60000);await page.context().grantPermissions(['microphone'],{origin});
  async function checkLayout(){const result=await page.evaluate(()=>{const hero=document.querySelector('#hero').getBoundingClientRect(),chat=document.querySelector('.conversation').getBoundingClientRect(),mic=document.querySelector('#mic').getBoundingClientRect();return {stacked:chat.top>=hero.bottom,centered:Math.abs(mic.left+mic.width/2-window.innerWidth/2)<2,viewportFits:document.documentElement.scrollWidth<=window.innerWidth,micSize:mic.width};});assert.ok(result.stacked&&result.centered&&result.viewportFits);assert.ok(result.micSize>=44);}
  await page.addInitScript(()=>{
   window.testMicTracks=[];window.testVoiceElements=new Set();window.audioPlayingAtCapture=[];window.holdMicPermission=false;
@@ -108,7 +108,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await recovery.getByRole('button',{name:'Check local setup'}).click();await recovery.getByText('STANDING BY',{exact:true}).waitFor();
  assert.equal(await recovery.getByRole('button',{name:'Check local setup'}).count(),0);await recovery.close();
  console.log('Checked pending permission cancel, background capture discard, real signal trace, Escape to stop TTS, and offline-to-ready recovery.');
- const failure=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});failure.setDefaultTimeout(12000);
+ const failure=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});failure.setDefaultTimeout(12000);await failure.context().grantPermissions(['microphone'],{origin});
  let due=[];
  await failure.route('**/api/converse',route=>{
   if(!due.length)return route.continue();
@@ -142,6 +142,24 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await failure.getByText('English text available · speech needs attention',{exact:true}).waitFor();
  if(process.env.JARVIS_SCREENSHOTS)await failure.screenshot({path:resolve(out,`jarvis-errors-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  await failure.close();console.log('Checked separate recording, Whisper, model and Piper feedback; a Piper failure keeps the real model reply readable.');
+ const micPermission=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});micPermission.setDefaultTimeout(10000);
+ const devtools=await micPermission.context().newCDPSession(micPermission);
+ const {targetInfo}=await devtools.send('Target.getTargetInfo');
+ const permitMic=setting=>devtools.send('Browser.setPermission',{permission:{name:'microphone'},setting,origin,browserContextId:targetInfo.browserContextId});
+ const recordingPosts=[];micPermission.on('request',r=>{if(r.url().endsWith('/api/converse'))recordingPosts.push(r.url());});
+ await permitMic('denied');await micPermission.goto(origin);await micPermission.getByText('STANDING BY',{exact:true}).waitFor();
+ await micPermission.getByRole('button',{name:'Start recording',exact:true}).click();
+ await micPermission.getByText('MIC BLOCKED',{exact:true}).waitFor();
+ await micPermission.getByText(/Check this site’s microphone permission/).waitFor();
+ if(process.env.JARVIS_SCREENSHOTS)await micPermission.screenshot({path:resolve(out,`jarvis-mic-permission-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ assert.deepEqual(recordingPosts,[]);
+ await permitMic('granted');await micPermission.getByRole('button',{name:'Start recording',exact:true}).click();
+ await micPermission.getByText('LISTENING',{exact:true}).waitFor();
+ await micPermission.getByRole('button',{name:'Discard recording',exact:true}).click();await micPermission.getByText('STANDING BY',{exact:true}).waitFor();
+ assert.deepEqual(recordingPosts,[]);
+ await permitMic('denied');await micPermission.getByRole('button',{name:'Start recording',exact:true}).click();
+ await micPermission.getByText('MIC BLOCKED',{exact:true}).waitFor();assert.deepEqual(recordingPosts,[]);
+ await micPermission.close();console.log('Chromium blocked real getUserMedia after denied/revoked site permission and recovered after granting it, without uploading an unsent capture.');
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const demoPort=probe.address().port;await new Promise(r=>probe.close(r));const demoURL=`http://localhost:${demoPort}`;
  const demoProc=spawn(process.execPath,['serve.js'],{cwd:appRoot,env:{PATH:process.env.PATH,PORT:String(demoPort),APP_ORIGIN:demoURL,JARVIS_DEMO:'1'},stdio:['ignore','pipe','inherit']});
  try{

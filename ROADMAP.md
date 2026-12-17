@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.8
+
+- Microphone permission, missing hardware and unavailable capture have
+  separate recovery messages. Chromium denied/granted/revoked checks passed
+  with a test mic; verify the OS/browser prompts on a physical phone.
+
 ## Shipped: 0.4.7
 
 - Added playback fixtures and a second local verification pass in the
@@ -122,7 +128,7 @@ not dates or commitments.
 | Problem | Idea and what to verify | Status |
 | --- | --- | --- |
 | First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Idea |
-| Mic permission denied or revoked | Offer platform-specific recovery instructions after a real browser rejection; test denied, revoked, and granted states. | Idea |
+| Mic permission denied or revoked | Explain browser/device checks after a real rejection; test denied, revoked, and granted states. | Browser transitions verified; native OS and physical phone pending |
 | Slow startup feels like a hang | Distinguish transcription, local model warm-up and synthesis using real pipeline stages; verify no stage is shown early. | Idea |
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Seeded baseline shipped; target-hardware results pending |
 | The device cannot wake hands-free without changing its privacy model | Evaluate Home Assistant's [wake-word architecture](https://www.home-assistant.io/voice_control/about_wake_word/) and the [Linux voice satellite](https://github.com/OHF-Voice/linux-voice-assistant/). Only an opt-in prototype: visible mic indicator, physical mute, false-wake testing with household consent, no hot mic on the browser. | Offline lab showed that exact playback passes the phrase gate; production deferred |

@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.7.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.8.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -23,8 +23,9 @@ is speaking to interrupt the reply and start your next recording. Switching
 away discards an unsent recording or stops active playback. A reply that
 becomes ready in the background waits for Play audio. The app does not listen
 for a wake phrase or while it speaks. The transcript
-and composer sit below the core. STANDING BY means the mic and local model
-are available; it does not mean the mic is listening or that a turn has run.
+and composer sit below the core. STANDING BY means the app can request the
+mic and the local model was found. It does not mean the mic is recording,
+permission was granted or a turn has run.
 The small status line shows what ran; expand it for details. If local speech
 or the model is unavailable, use **Check local setup** after restarting or
 installing the missing component. Jarvis uses a light English
@@ -185,6 +186,11 @@ docker compose -f compose.lan.yaml exec ollama ollama pull qwen3:1.7b
    To try the smaller model, set `LOCAL_LLM_MODEL=qwen3:0.6b` in the selected
    env file, start it again, and run `ollama pull qwen3:0.6b` through that
    profile's `exec ollama` command. Reload the screen after the pull.
+
+If you see **MIC BLOCKED**, allow microphone access for the site in the
+browser and check your device’s privacy settings. Tap the core again to
+retry, or keep typing. **MIC UNAVAILABLE** may mean no microphone is
+connected or another app is using it. The app does not retry automatically.
 
 A short or unusable recording does not mark the model as failed. For a
 speech error, try typing and check the voice setup. If audio generation fails,

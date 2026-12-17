@@ -3,16 +3,29 @@
 // 17e9a265e9d64273fcb1f17873fc70e032347472. React refs/state replaced with
 // an explicit recorder session; added supported format choice, bounds and cancel.
 const formats=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus','audio/ogg'];
+const micError=(message,captureIssue='MIC UNAVAILABLE')=>Object.assign(Error(message),{captureIssue});
+export function microphoneFailure(error){
+ switch(error?.name){
+  case 'NotAllowedError':
+  case 'PermissionDeniedError':return micError('Microphone access was blocked. Check this site’s microphone permission and your device’s privacy settings, then try again.','MIC BLOCKED');
+  case 'NotFoundError':
+  case 'DevicesNotFoundError':return micError('No microphone was found. Connect or select a microphone, then try again.');
+  case 'NotReadableError':
+  case 'TrackStartError':return micError('The microphone could not start. Check whether another app is using it, then try again.');
+  case 'SecurityError':return micError('This browser blocked recording. Open the private HTTPS or desktop localhost address and check its permissions.','MIC BLOCKED');
+  default:return micError('Could not start the microphone. Check your microphone and try again.');
+ }
+}
 export async function startRecording({maxMs=20000,onAutoStop=()=>{},onFault=()=>{},signal}={}) {
- if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder!=='function')throw Error('Open your private HTTPS address in a browser with microphone support.');
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder!=='function')throw micError('Open your private HTTPS or desktop localhost address in a browser with microphone support.');
  const chosen=formats.find(type=>MediaRecorder.isTypeSupported(type));
- if(!chosen)throw Error('This browser does not offer a supported microphone format. Try Chrome or Safari.');
+ if(!chosen)throw micError('This browser does not offer a supported microphone format. Try Chrome or Safari.');
  let stream;
- try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});}catch{throw Error('Microphone access was not granted. Check site permissions, then try again.');}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});}catch(error){throw microphoneFailure(error);}
  let recorder;
  const release=()=>stream.getTracks().forEach(track=>track.stop());
  if(signal?.aborted){release();throw new DOMException('Microphone request canceled.','AbortError');}
- try{recorder=new MediaRecorder(stream,{mimeType:chosen,audioBitsPerSecond:48000});}catch(e){release();throw e;}
+ try{recorder=new MediaRecorder(stream,{mimeType:chosen,audioBitsPerSecond:48000});}catch(e){release();throw microphoneFailure(e);}
  let resolve, reject, drop=false, timer, bytes=0;
  const chunks=[], result=new Promise((ok,fail)=>{resolve=ok;reject=fail;});
  result.catch(()=>{});
@@ -26,6 +39,6 @@ export async function startRecording({maxMs=20000,onAutoStop=()=>{},onFault=()=>
  recorder.onerror=fault;
  for(const track of stream.getTracks())track.addEventListener('ended',fault,{once:true});
  recorder.onstop=()=>{clearTimeout(timer);release();resolve(drop||!chunks.length?null:new Blob(chunks,{type:(recorder.mimeType||chosen).split(';')[0]}));chunks.length=0;};
- try{recorder.start(250);timer=setTimeout(()=>{stop();onAutoStop();},maxMs);}catch(e){release();throw e;}
+ try{recorder.start(250);timer=setTimeout(()=>{stop();onAutoStop();},maxMs);}catch(e){release();throw microphoneFailure(e);}
  return {stop,stream};
 }

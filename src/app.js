@@ -11,14 +11,14 @@ import {deviceTimeZone} from './upstream/timezone.js';
 const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
-let meterStop=()=>{}, captureEpoch=0, pendingCapture;
+let meterStop=()=>{}, captureEpoch=0, pendingCapture, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
 const ready=()=>!!(cfg?.voiceAvailable&&!cfg.demo);
 const canRecord=()=>ready()&&cfg.localSpeechAvailable;
 const stateNames={permission:'MIC PERMISSION',recording:'LISTENING',working:'PROCESSING',speaking:'SPEAKING'};
 const describe={idle:'Tap the microphone, speak in English, then tap again to send.',recording:'Listening. Tap the microphone to send, or discard the recording.',working:'Thinking…',speaking:'Tap the core to interrupt and talk, or stop playback.',permission:'Waiting for microphone permission…'};
-function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||describe[next];refresh();}
+function setState(next,override){state=next;$('#reactor').dataset.state=next;$('#voice-state').textContent=override||(next==='idle'&&micIssueMessage)||describe[next];refresh();}
 const feedback=s=>$('#status').textContent=s;
 function elt(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 let followThread=true;
@@ -29,8 +29,8 @@ function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?
 function refresh(){
  const modelReady=cfg?.localModelStatus==='configured';
  const speechReady=cfg?.localSpeechAvailable===true;
- $('#state-title').textContent=stateNames[state]??(!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):speechIssue?'SPEECH ERROR':canRecord()?'STANDING BY':'TEXT ONLY');
- $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':modelIssue?'Local model needs attention':speechIssue?(modelReady?'English text available · speech needs attention':'Local speech needs attention'):canRecord()?(modelReady?'English voice ready':'English speech installed'):ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
+ $('#state-title').textContent=stateNames[state]??(!cfg?'SETUP UNAVAILABLE':cfg.demo?'SAMPLE MODE':modelIssue?'MODEL ERROR':!modelReady?(cfg.localModelStatus==='model-missing'?'MODEL NOT INSTALLED':'MODEL OFFLINE'):speechIssue?'SPEECH ERROR':micIssue?micIssue:canRecord()?'STANDING BY':'TEXT ONLY');
+ $('#mode').textContent=cfg?.demo?'Sample Workspace only':cfg?.verificationFixture?'Controlled voice test':modelIssue?'Local model needs attention':speechIssue?(modelReady?'English text available · speech needs attention':'Local speech needs attention'):micIssue?'English text available · microphone needs attention':canRecord()?(modelReady?'English voice ready':'English speech installed'):ready()?'Text ready · speech offline':account?'Voice not configured':'Private setup required';
  const fixture=cfg?.verificationFixture===true;
  const proven=!fixture&&modelReady&&modelWorked&&!modelIssue;
  $('#status-summary').textContent=proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
@@ -62,7 +62,7 @@ function refresh(){
  if(state==='idle'&&!ready())$('#voice-state').textContent=cfg?.demo?'Voice is off in sample mode. No recording is sent.':'Local voice is not ready. Check the home server setup.';
 }
 async function run(fn){if(busy)return;busy=true;refresh();feedback('');try{await fn();}catch(e){feedback(e?.message||'Something went wrong.');}finally{busy=false;refresh();}}
-function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
+function clearPrivate(){token=undefined;account=undefined;history=[];clearPlayback();modelWorked=false;speechWorked=false;modelIssue=false;speechIssue=false;micIssue='';micIssueMessage='';setState('idle');thread.replaceChildren();followThread=true;hero.hidden=false;$('#notes').replaceChildren();msg.value='';}
 function askReview(a,target,zone){
  return new Promise(resolve=>{
   $('#review-label').textContent=cfg?.demo?'SAMPLE WORKSPACE · NO GOOGLE CHANGES':'GOOGLE WORKSPACE';
@@ -236,11 +236,11 @@ $('#mic').onclick=async()=>{
    recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
   }});
   if(epoch!==captureEpoch||document.hidden){await session.stop(true);if(epoch===captureEpoch)setState('idle');return;}
-  pendingCapture=null;recorder=session;setState('recording');
+  pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording');
   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
   trace.append(path);
   meterStop=watchMic(session.stream,samples=>{trace.removeAttribute('hidden');path.setAttribute('d',micTrace(samples));});
- }catch(e){if(epoch===captureEpoch){pendingCapture=null;stopMeter();setState('idle');feedback(e.message);}}
+ }catch(e){if(epoch===captureEpoch){pendingCapture=null;stopMeter();micIssue=e.captureIssue||'MIC UNAVAILABLE';micIssueMessage=e.message;setState('idle');}}
 };
 window.addEventListener('keydown',e=>{
  if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open]'))return;

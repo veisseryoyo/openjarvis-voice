@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.8 microphone recovery
+
+- Built and ran 28 Node tests, 3 wake-lab tests and both Chromium local
+  voice runs. Changed browser site permission from denied to granted and
+  back to denied with a test mic. Checked blocked feedback, fresh tap
+  recovery, and no upload after a denied or discarded attempt.
+- Inspected the desktop and phone-size permission screens. Native OS
+  prompts, microphone hardware faults, an actual phone and Umbrel remain
+  untested. No account or network scope change.
+
 ## 0.4.7 wake playback verification
 
 - Generated and tested two independently synthesized batches with 3 target

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.8
+
+- Show a microphone permission or hardware problem as its own state, with
+  recovery instructions and text chat still available. The app only retries
+  microphone capture when the user taps the core again.
+
 ## 0.4.7
 
 - Expanded the offline wake lab with simulated speaker playback and a
