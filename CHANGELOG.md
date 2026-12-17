@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.20
+
+- Fixed Docker packaging: the runtime now includes the full built source
+  folder rather than a stale list of modules. Added a staged-runtime server
+  boot test and ran the real local voice browser suites from those files.
+
 ## 0.4.19
 
 - Gave Connections, manual changes, saved memory and approval dialogs

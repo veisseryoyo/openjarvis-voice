@@ -7,7 +7,7 @@ const {createServer}=require('node:net');
 const {mkdirSync,writeFileSync}=require('node:fs');
 const {once}=require('node:events');
 const {resolve}=require('node:path');
-const appRoot=resolve(__dirname,'..'),out=resolve(process.env.JARVIS_SCREENSHOTS||'/tmp/openjarvis-local-verified');
+const appRoot=resolve(process.env.JARVIS_APP_ROOT||resolve(__dirname,'..')),out=resolve(process.env.JARVIS_SCREENSHOTS||'/tmp/openjarvis-local-verified');
 mkdirSync(out,{recursive:true});
 const input=process.env.JARVIS_TEST_MIC_WAV,py=process.env.LOCAL_SPEECH_PYTHON,modelDir=process.env.LOCAL_SPEECH_MODELS;
 if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local speech paths.');

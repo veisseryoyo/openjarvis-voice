@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.20
+
+- Fixed a container startup blocker and added a regression check that boots
+  the actual shipped file layout. Verify the actual rebuilt container and
+  voice pipeline on the Umbrel before relying on it.
+
 ## Shipped: 0.4.19
 
 - Added keyboard checks around microphone focus and manual reviews, plus

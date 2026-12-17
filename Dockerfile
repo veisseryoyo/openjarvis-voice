@@ -12,12 +12,11 @@ WORKDIR /app
 COPY --from=build /app/public ./public
 COPY serve.js ./
 COPY umbrel-launcher.js ./
-COPY src/actions.js src/approval.js src/google.js src/local-brain.js src/local-speech.js ./src/
-COPY src/upstream ./src/upstream
+COPY --from=build /app/src ./src
 COPY speech ./speech
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates libgomp1 && rm -rf /var/lib/apt/lists/* \
  && python3 -m venv /opt/speech && /opt/speech/bin/pip install --no-cache-dir --only-binary=:all: -r speech/requirements.txt
 COPY package.json ./
 USER node
-EXPOSE 8080
+EXPOSE 8196 8080
 CMD ["node", "serve.js"]

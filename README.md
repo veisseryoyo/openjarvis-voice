@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.19.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.20.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -56,6 +56,10 @@ Version 0.4.1 adds an optional [offline wake-word lab](lab/wake-word/README.md).
 The tested candidate falsely triggered on similar phrases, so push-to-talk
 remains the only production mic path. There is no wake-word dependency or
 installation change for the home app.
+
+**Using Docker?** Use v0.4.20 or later and rebuild from source. Earlier
+versions could build an image that failed to start because a runtime module
+was missing. Existing volumes and private configuration do not need replacing.
 
 ## 1. Check the Umbrel before installing
 
@@ -279,8 +283,8 @@ Sign in through Connections, then choose **Connect Google Workspace** only
 when you want to grant it. For server-side reviewed writes, set
 `ALLOWED_FIREBASE_UID` to the exact approved sign-in's UID, then recreate the
 app container. Firebase and Google access from a real account weren't tested.
-Memories require deliberate saving, and including notes in a local chat turn
-is optional. The app does not keep full chat history after closing the session.
+Saving a note is deliberate. Once signed in, recent saved notes are
+automatically included in local model turns. Sign out to chat without notes. The app does not keep full chat history after closing the session.
 Calendar dates use the device time zone shown in the form. Review shows
 both exact UTC offsets. A time skipped or repeated by a clock change must
 be changed before review; no guess is sent to Google. Events still use the

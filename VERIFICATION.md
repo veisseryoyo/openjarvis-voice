@@ -1,5 +1,20 @@
 # Local Voice Edition verification
 
+## 0.4.20 staged Docker runtime
+
+- Reproduced the prior failure by starting a real Node process from the
+  Dockerfile runtime COPY layout: Node could not load `src/turn-memory.js`.
+  Copying the full built source directory fixed that missing dependency and
+  included later helpers. The new layout starts the real server, serves `/healthz`
+  and the bundled browser app, and still does not serve source modules.
+- Ran both full local voice browser sizes from a directory populated only by
+  the Dockerfile runtime COPY clauses rather than the source checkout.
+  Whisper, Ollama and Piper ran locally; both browser runs passed. This
+  environment has no Docker daemon, so it was a staged-runtime boot, not an
+  actual Docker engine build or run, nor an Umbrel install.
+- Built, ran 35 Node tests, 3 wake tests, 2 overlap tests and both synthetic
+  saved-note browser sizes. Both Compose profiles validated as configuration.
+
 ## 0.4.19 keyboard and dialog checks
 
 - Chromium checked that Space in the chat field types a space, while Space
