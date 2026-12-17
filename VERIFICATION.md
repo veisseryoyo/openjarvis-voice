@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.17 slow-turn feedback
+
+- Desktop and phone-size Chromium advanced a controlled clock past the delay
+  while holding the answer and then the audio response. Both messages
+  appeared only while the relevant response was pending. Cancel suppressed
+  stale feedback and audio; the already visible real text answer remained.
+- Inspected the slow-turn messages. Built, ran 34 Node tests, 3 wake tests,
+  2 overlap tests and both full local voice browser sizes. No actual Umbrel
+  or live Google account tested.
+
 ## 0.4.16 stage timings
 
 - Checked real Server-Timing responses and all three rendered stage durations

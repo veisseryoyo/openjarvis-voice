@@ -173,6 +173,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await micPermission.close();console.log('Chromium blocked real getUserMedia after denied/revoked site permission and recovered after granting it, without uploading an unsent capture.');
  const cancelPage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});cancelPage.setDefaultTimeout(15000);
  await cancelPage.context().grantPermissions(['microphone'],{origin});
+ await cancelPage.clock.install();
  await cancelPage.addInitScript(()=>{
   const original=AudioContext.prototype.decodeAudioData;
   AudioContext.prototype.decodeAudioData=function(...args){
@@ -201,18 +202,26 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  },{times:1});
  async function submitOnCancelPage(message){await cancelPage.getByRole('textbox',{name:'Type a message'}).fill(message);await cancelPage.getByRole('button',{name:'Send',exact:true}).click();}
  await submitOnCancelPage('Test waiting cancellation');await sawRequest.promise;await cancelControl.waitFor();
- if(process.env.JARVIS_SCREENSHOTS)await cancelPage.screenshot({path:resolve(out,`jarvis-cancel-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await cancelPage.getByText('Preparing a local reply…',{exact:true}).waitFor();
+ await cancelPage.clock.fastForward(6600);
+ await cancelPage.getByText('Still waiting for a local reply. You can cancel.',{exact:true}).waitFor();
+ if(process.env.JARVIS_SCREENSHOTS)await cancelPage.screenshot({path:resolve(out,`jarvis-slow-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  await cancelPage.keyboard.press('Escape');await cancelPage.getByText('Stopped waiting. No new reply will appear.',{exact:true}).waitFor();simulatedLate.resolve();
  assert.equal(await cancelControl.count(),0);
  const audioGate=Promise.withResolvers(), sawAudio=Promise.withResolvers();
  await cancelPage.route('**/api/speak',async route=>{sawAudio.resolve();await audioGate.promise;await route.abort().catch(()=>{});},{times:1});
  const nextReply=cancelPage.waitForResponse(r=>r.url().endsWith('/api/converse')&&r.ok());
  await submitOnCancelPage('Hello Jarvis');const nextAnswer=await (await nextReply).json();await sawAudio.promise;
+ await cancelPage.clock.fastForward(6600);
+ await cancelPage.getByText('Still waiting for audio. The text reply is below.',{exact:true}).waitFor();
+ if(process.env.JARVIS_SCREENSHOTS)await cancelPage.screenshot({path:resolve(out,`jarvis-slow-audio-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  await cancelControl.click();audioGate.resolve();
  await cancelPage.getByText('Audio canceled. The reply is in the transcript.',{exact:true}).waitFor();
  await cancelPage.getByText(nextAnswer.reply,{exact:true}).waitFor();assert.equal(nextAnswer.modelReplied,true);
  assert.equal(await cancelPage.getByText('This stale reply must never appear.',{exact:true}).count(),0);
  assert.equal(await cancelPage.getByText('SPEAKING',{exact:true}).count(),0);assert.equal(await cancelControl.count(),0);
+ await cancelPage.clock.fastForward(6600);
+ assert.equal(await cancelPage.getByText(/Still waiting for a local reply|Still waiting for audio/).count(),0);
  console.log('Canceled before upload, while waiting, and during audio at controlled browser boundaries; no late reply or audio appeared, and a real local text answer stayed readable.');
  await cancelPage.locator('.readouts summary').click();
  await cancelPage.getByRole('button',{name:'Start fresh chat',exact:true}).click();

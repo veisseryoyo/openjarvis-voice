@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.17
+
+- Slow-turn feedback describes what the browser is still waiting for and
+  keeps Cancel reply available. Detailed live progress still needs its own
+  transport and timing work if it becomes useful.
+
 ## Shipped: 0.4.16
 
 - Last-turn server timings are visible in the local status panel. Use these
@@ -178,7 +184,7 @@ not dates or commitments.
 | --- | --- | --- |
 | First mobile turn has a lot to fit on screen | Try a compact mic mode after the first successful turn; test that a reply and the mic fit on common phone heights at large text sizes. | Idea |
 | Mic permission denied or revoked | Explain browser/device checks after a real rejection; test denied, revoked, and granted states. | Browser transitions verified; native OS and physical phone pending |
-| Slow startup feels like a hang | Distinguish transcription, local model warm-up and synthesis using real pipeline stages; verify no stage is shown early. | Idea |
+| Slow startup feels like a hang | Add honest waiting cues; distinguish transcription, local model warm-up and synthesis with real stage events if useful. | Wait cues and measured stage totals shipped; live stage events pending |
 | Small models vary in useful replies and speed | Measure latency and test English multi-turn prompts and context recovery on the user's actual server. | Seeded baseline shipped; target-hardware results pending |
 | The device cannot wake hands-free without changing its privacy model | Evaluate Home Assistant's [wake-word architecture](https://www.home-assistant.io/voice_control/about_wake_word/) and the [Linux voice satellite](https://github.com/OHF-Voice/linux-voice-assistant/). Only an opt-in prototype: visible mic indicator, physical mute, false-wake testing with household consent, no hot mic on the browser. | Offline lab showed that exact playback passes the phrase gate; production deferred |
 | Speaking over Jarvis would be more natural than pressing stop | Compare non-overlapping tap/Escape interruption with true audio barge-in, echo cancellation and streaming per [Gemini Live controls](https://support.google.com/gemini/answer/15274899?hl=en-gb) and [ChatGPT Voice](https://help.openai.com/en/articles/20001274-chatgpt-voice). Test feedback and delayed replies without keeping the microphone active. | Tap/Escape tested; offline fixed echo subtraction tripped early; full duplex deferred |

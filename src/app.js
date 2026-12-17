@@ -220,17 +220,25 @@ async function waitForReplyStep(promise,signal){
  try{return await Promise.race([promise,canceled]);}
  finally{signal.removeEventListener('abort',stop);}
 }
+function stopSlowReplyCue(reply){clearTimeout(reply.slowCue);}
+function waitCue(reply,phase,initial,slow){
+ stopSlowReplyCue(reply);reply.phase=phase;
+ setState('working',initial);
+ reply.slowCue=setTimeout(()=>{
+  if(activeReply===reply&&reply.phase===phase&&!reply.controller.signal.aborted&&state==='working')setState('working',slow);
+ },6500);
+}
 async function runReply(fn){
  const reply={controller:new AbortController(),phase:'prepare'};
  activeReply=reply;
  try{await fn(reply);}
  catch(error){if(!reply.controller.signal.aborted){setState('idle');throw error;}}
- finally{if(activeReply===reply){activeReply=null;refresh();}}
+ finally{stopSlowReplyCue(reply);if(activeReply===reply){activeReply=null;refresh();}}
 }
 function cancelReply(){
  const reply=activeReply;
  if(!reply||reply.controller.signal.aborted)return;
- reply.controller.abort();clearPlayback();
+ reply.controller.abort();stopSlowReplyCue(reply);clearPlayback();
  setState('idle',reply.phase==='spoken'?'Audio canceled. The reply is in the transcript.':reply.phase==='sent'?'Stopped waiting. No new reply will appear.':'Canceled before sending the chat turn.');
 }
 $('#cancel-reply').onclick=cancelReply;
@@ -242,21 +250,20 @@ async function converse({clip,message},reply){
  const memory=await waitForReplyStep(turnMemory(fb,account),signal);
  signal.throwIfAborted();
  if(message)bubble('You',message);
- setState('working',clip?'Transcribing and preparing a local reply…':'Preparing a local reply…');
- reply.phase='sent';
+ waitCue(reply,'sent',clip?'Transcribing and preparing a local reply…':'Preparing a local reply…','Still waiting for a local reply. You can cancel.');
  let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()},signal);}catch(e){signal.throwIfAborted();if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
  const p=await r.json();
- signal.throwIfAborted();
+ signal.throwIfAborted();stopSlowReplyCue(reply);
  lastVoiceTiming=voiceTimingValues(r.headers.get('Server-Timing'));
  if(p.modelReplied===true){modelIssue=false;modelWorked=true;}
  if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
  if(clip&&p.transcript)bubble('You',p.transcript);
  bubble('Jarvis',p.reply);rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
  if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
- reply.phase='spoken';setState('working','Preparing the spoken reply…');
+ waitCue(reply,'spoken','Preparing the spoken reply…','Still waiting for audio. The text reply is below.');
  try{
   const speech=await voiceRequest('/api/speak',{id:p.speechId},signal);
-  const bytes=await speech.blob();signal.throwIfAborted();
+  const bytes=await speech.blob();signal.throwIfAborted();stopSlowReplyCue(reply);
   Object.assign(lastVoiceTiming,voiceTimingValues(speech.headers.get('Server-Timing')));
   const audio=makeSound(bytes,()=>{if(player===audio){clearPlayback();setState('idle');}});
   player=audio;speechWorked=true;speechIssue=false;

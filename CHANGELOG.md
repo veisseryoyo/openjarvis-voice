@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.17
+
+- Long waits now distinguish a pending local reply from audio that is still
+  pending after text arrives. No estimated completion time, automatic retry,
+  or extra progress request.
+
 ## 0.4.16
 
 - The expanded status panel shows actual server durations for completed
