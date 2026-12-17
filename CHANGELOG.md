@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.77
+
+- Add an opt-in text-reply setting. It keeps microphone input available
+  and skips audio generation. The voice-first default is unchanged.
+
 ## 0.4.76
 
 - Add an offline comparison of whether the local models distinguish a

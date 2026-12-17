@@ -1,5 +1,13 @@
 # Local Voice Edition verification
 
+## 0.4.77 text replies only
+
+- Staged authenticated HTTPS browser checks at phone and desktop sizes
+  played an initial real voice reply. With the option on, a real second
+  voice input reached Whisper and Qwen3, without a speech receipt or
+  synthesis request. The runtime defaults did not change.
+- Build, 54 Node tests and both four-test labs passed.
+
 ## 0.4.76 current corrections lab
 
 - Both model sizes completed all 24 stock and candidate test turns in

@@ -160,3 +160,17 @@ test('local, sample and incomplete setup do not allow browser requests to option
   }finally{stop();}
  }
 });
+
+
+test('an explicit text reply requests no synthesis receipt even when speech files are present',async()=>{
+ const modelDir=await mkdtemp(join(tmpdir(),'jarvis-quiet-turn-'));
+ const {stop,url}=await start({LOCAL_SPEECH_MODELS:modelDir});
+ try{
+  for(const file of ['ggml-tiny.en.bin','en_US-ljspeech-medium.onnx','en_US-ljspeech-medium.onnx.json'])await writeFile(join(modelDir,file),'file fixture');
+  const post=spokenReply=>fetch(`${url}/api/converse`,{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({message:'Remind me tomorrow',spokenReply})});
+  assert.equal((await post('false')).status,400);
+  const quiet=await post(false);assert.equal(quiet.status,200);assert.equal((await quiet.json()).speechId,null);
+  await wait(1250);
+  const original=await post(undefined);assert.equal(original.status,200);assert.ok((await original.json()).speechId);
+ }finally{stop();await rm(modelDir,{recursive:true,force:true});}
+});

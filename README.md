@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.76.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.77.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -305,6 +305,10 @@ reload the page before running that check.
 If the app is still waiting after several seconds, it says whether the text
 or only the audio is pending. The cue is not a completion estimate. Use
 Cancel reply to stop waiting if a turn takes too long.
+
+For quiet use, expand the status and choose **Text replies only**. This
+keeps the microphone available but skips audio generation for new replies.
+Spoken replies remain the default and return when you reload the page.
 
 If you want to correct speech recognition before Jarvis replies, turn on
 **Review transcript before sending** in the expanded status panel. If you send

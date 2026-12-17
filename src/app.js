@@ -17,6 +17,7 @@ let setupVersionChanged=false;
 let activeReply,lastVoiceTiming={},lastTurnNotes=null,retryAudio,retryAudioTimer;
 const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
 reviewTranscriptMode.checked=false;
+const quietReplies=$('#quiet-replies');quietReplies.checked=false;
 const holdKeyMode=$('#hold-key-mode');holdKeyMode.checked=false;let holdingCaptureKey=false;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, heldRecording, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace'), recordingClock=$('#recording-clock');
@@ -67,7 +68,7 @@ function refresh(){
  mi.textContent=fixture?'Text model: test fixture only':modelIssue?'Local model: last turn failed':!ready()?'Local chat: disconnected':modelReady?(modelWorked?'Local model: replied this session':'Local model: installed, not yet verified'):cfg.localModelStatus==='model-missing'?'Local model: not installed':'Local Ollama: not connected';
  mi.dataset.tested=String(proven);
  mi.dataset.fixture=String(fixture);
- $('#voice-disclosure').textContent=ready()&&!modelReady?'Local chat unavailable · Microphone off':canChat()&&!speechReady?(!fixture&&modelWorked?'Text only · AI-generated replies · Microphone off':'Text only · Microphone off'):!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
+ $('#voice-disclosure').textContent=ready()&&!modelReady?'Local chat unavailable · Microphone off':canRecord()&&quietReplies.checked?'Text replies only · Microphone available':canChat()&&!speechReady?(!fixture&&modelWorked?'Text only · AI-generated replies · Microphone off':'Text only · Microphone off'):!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
  $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':incompleteGoogleSetup()?'Optional Google setup is incomplete. Local chat does not need it.':'Firebase not configured.';
  const recordingLocked=state==='recording'||state==='permission'||!!heldRecording;
  $('#sign-in').hidden=!fb||!!account;
@@ -90,6 +91,7 @@ function refresh(){
  $('#review-transcript-setting').hidden=!canRecord();
  reviewTranscriptMode.disabled=busy||recordingLocked;
  $('#hold-key-setting').hidden=!canRecord();holdKeyMode.disabled=busy||recordingLocked;
+ $('#quiet-replies-setting').hidden=!canRecord();quietReplies.disabled=busy||recordingLocked;
  $('#cancel-reply').hidden=state!=='working'||!activeReply;
  $('#cancel-reply').textContent=activeReply?.phase==='transcribing'?'Cancel transcription':'Cancel reply';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
@@ -282,6 +284,10 @@ async function playReply(){
 }
 $('#play').onclick=()=>{void playReply();};
 function stopPlayback(){clearPlayback();setState('idle');}
+quietReplies.onchange=()=>{
+ if(quietReplies.checked&&state==='speaking')stopPlayback();
+ else{if(quietReplies.checked)clearPlayback();refresh();}
+};
 $('#stop-play').onclick=stopPlayback;
 async function waitForReplyStep(promise,signal){
  let stop;
@@ -315,14 +321,14 @@ function cancelReply(){
 }
 $('#cancel-reply').onclick=cancelReply;
 async function converse({clip,message},reply){
- const {signal}=reply.controller;
+ const {signal}=reply.controller,spokenReply=!quietReplies.checked;
  signal.throwIfAborted();
  if(!canChat())throw Error('Check local setup before sending a message.');
  if(fb&&account)setState('working','Loading saved notes…');
  const memory=await waitForReplyStep(turnMemory(fb,account),signal);
  signal.throwIfAborted();
  waitCue(reply,'sent',clip?'Transcribing and preparing a local reply…':'Preparing a local reply…','Still waiting for a local reply. You can cancel.');
- let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone()},signal);}catch(e){signal.throwIfAborted();if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
+ let r;try{r=await voiceRequest('/api/converse',{clip,message,memory,history,timeZone:deviceTimeZone(),spokenReply},signal);}catch(e){signal.throwIfAborted();if(e.component==='model')modelIssue=true;if(e.component==='speech')speechIssue=true;throw e;}
  const p=await r.json();
  signal.throwIfAborted();stopSlowReplyCue(reply);
  lastVoiceTiming=voiceTimingValues(r.headers.get('Server-Timing'));
@@ -330,7 +336,7 @@ async function converse({clip,message},reply){
  if(clip&&p.transcript){speechIssue=false;speechWorked=true;}
  if(message||p.transcript)bubble('You',message||p.transcript);
  bubble('Jarvis',p.reply);reply.received=true;rememberTurn('user',message||p.transcript);rememberTurn('assistant',p.reply);
- if(!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
+ if(!spokenReply||!p.speechId||!cfg.localSpeechAvailable){setState('idle');return;}
  await synthesizeReply({id:p.speechId,until:Date.now()+90000},reply);
 }
 async function synthesizeReply(receipt,reply){

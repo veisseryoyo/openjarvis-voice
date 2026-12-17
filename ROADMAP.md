@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.77
+
+- Provide a quiet mode under expanded status. Test real microphone input
+  with no synthesis and the unchanged default voice path.
+
 ## Shipped: 0.4.76
 
 - Compare current corrections against old notes. Keep the stock prompt
