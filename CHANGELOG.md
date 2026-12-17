@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.44
+
+- Calendar results show the device zone and each timed event’s actual
+  starting offset. All-day dates are shown without a time conversion.
+  New Workspace rows stay visible if the transcript was following results.
+
 ## 0.4.43
 
 - The composer expands to show a short multiline draft in supporting

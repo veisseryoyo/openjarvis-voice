@@ -19,3 +19,17 @@ export function localCalendarTime(value){
  const [offset]=matching, abs=Math.abs(offset);
  return `${value}:00${offset>0?'-':'+'}${pad(Math.floor(abs/60))}:${pad(abs%60)}`;
 }
+
+
+// All-day dates are calendar labels, not midnight UTC instants. Timed
+// results include the actual offset so repeated local times stay distinct.
+export function calendarStartLabel(start, zone, locale){
+ if(typeof start?.dateTime==='string'){
+  const instant=new Date(start.dateTime);
+  if(!Number.isFinite(instant.getTime())||!/(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(start.dateTime))return 'Start time unavailable';
+  try{return new Intl.DateTimeFormat(locale,{timeZone:zone,year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'shortOffset'}).format(instant);}
+  catch{return `${instant.toISOString().slice(0,16).replace('T',' ')} UTC`;}
+ }
+ if(typeof start?.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(start.date))return `${start.date} (all day)`;
+ return 'Start time unavailable';
+}

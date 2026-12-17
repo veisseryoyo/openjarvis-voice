@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.44 Calendar result start labels
+
+- Unit tests distinguish both occurrences of 1:30 AM in a repeated hour,
+  preserve all-day dates, show a 45-minute offset and reject unknown starts.
+  A screenshot revealed results were added after auto-scroll; fixed and
+  checked that the bottom of an already-following transcript stays visible.
+  Both staged browsers verified a sample event’s listed offset and zone.
+  No live Google account, calendar, or event was used.
+- Build, 44 Node tests, 4 wake tests, 4 overlap tests, both full staged voice
+  suites and both authenticated HTTPS first turns passed.
+
 ## 0.4.43 multiline composer
 
 - Both signed-in Chromium fixture sizes verified a restored two-line draft

@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.44
+
+- Make repeated local hours distinguishable in the Calendar list. Calendar
+  writes still require their existing exact review and approval.
+
 ## Shipped: 0.4.43
 
 - Short restored drafts stay readable in the composer. Long drafts scroll

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {localCalendarTime} from '../src/calendar-time.js';
+import {localCalendarTime,calendarStartLabel} from '../src/calendar-time.js';
 function inZone(zone,fn){
  const previous=process.env.TZ;
  process.env.TZ=zone;
@@ -24,4 +24,15 @@ test('rejects invalid dates, spring gaps, fall overlaps, and half-hour transitio
   assert.throws(()=>localCalendarTime('2026-04-05T01:45'),/occurs twice/);
   assert.throws(()=>localCalendarTime('2026-10-04T02:15'),/does not exist/);
  });
+});
+
+
+test('Calendar reads label repeated hours by their offsets and preserve all-day dates',()=>{
+ const display=start=>calendarStartLabel(start,'America/New_York','en-US');
+ assert.match(display({dateTime:'2026-11-01T05:30:00Z'}),/1:30 AM GMT-4$/);
+ assert.match(display({dateTime:'2026-11-01T06:30:00Z'}),/1:30 AM GMT-5$/);
+ assert.equal(display({date:'2026-11-01'}),'2026-11-01 (all day)');
+ assert.equal(display({dateTime:'2026-11-01T01:30:00'}),'Start time unavailable');
+ assert.equal(display({dateTime:'not a time'}),'Start time unavailable');
+ assert.match(calendarStartLabel({dateTime:'2026-12-17T00:00:00Z'},'Asia/Kathmandu','en-US'),/GMT\+5:45$/);
 });

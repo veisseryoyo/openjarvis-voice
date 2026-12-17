@@ -7,7 +7,7 @@ import {startRecording} from './upstream/recording.js';
 import {makeSound,halt,toProviderClip} from './sound.js';
 import {watchMic,micTrace} from './mic-meter.js';
 import {turnMemory} from './turn-memory.js';
-import {localCalendarTime} from './calendar-time.js';
+import {localCalendarTime,calendarStartLabel} from './calendar-time.js';
 import {deviceTimeZone} from './upstream/timezone.js';
 import {voiceTimingValues,describeVoiceTiming} from './voice-timing.js';
 const $=s=>document.querySelector(s);
@@ -111,16 +111,20 @@ function askReview(a,target,zone){
 function result(a,r){
  const rows=r.files??r.items;
  if(!rows){bubble('Workspace',partialWorkspaceReceipt(r)||({drive_trash:`Moved to trash: ${r.name||a.args.id}`,docs_read:`${r.title}\n\n${r.text}`,docs_append:'Text appended.'}[a.kind]||`Created ${r.name||r.title||r.summary||a.args.title||'item'}${r.id?`\nID: ${r.id}`:''}.`));return;}
+ const follow=threadAtEnd();
  const node=bubble('Workspace',r.nextPageToken?`Showing the first ${rows.length} results.`:rows.length?`${rows.length} result${rows.length===1?'':'s'}.`:'No results.');
- const list=elt('div',undefined,'results');node.append(list);
+ const calendarZone=a.kind==='calendar_list'?deviceTimeZone():null;
+ const list=elt('div',undefined,'results');
+ if(calendarZone&&rows.length)list.append(elt('p',`Device time zone: ${calendarZone}`,'calendar-result-zone'));
+ node.append(list);
  for(const item of rows){
-  const rawDate=item.start?.dateTime;
-  list.append(elt('div',`${item.name||item.summary||'Untitled'}${rawDate?` · ${new Date(rawDate).toLocaleString()}`:item.start?.date?` · ${item.start.date}`:''}${item.name?`\nID: ${item.id}`:''}`));
+  list.append(elt('div',`${item.name||item.summary||'Untitled'}${calendarZone?` · ${calendarStartLabel(item.start,calendarZone)}`:''}${item.name?`\nID: ${item.id}`:''}`));
   if(item.id&&item.name){
    if(item.mimeType==='application/vnd.google-apps.document'){const open=elt('button','Read document');open.onclick=()=>run(()=>act({kind:'docs_read',args:{id:item.id}}));list.append(open);}
    if(item.mimeType!=='application/vnd.google-apps.folder'){const trash=elt('button','Review move to trash');trash.onclick=()=>run(()=>act({kind:'drive_trash',args:{id:item.id}}));list.append(trash);}
   }
  }
+ if(follow)thread.scrollTop=thread.scrollHeight;
 }
 async function writeRequest(route,payload){
  const r=await fetch(route,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Firebase-Token':await fb.idToken(),'X-Workspace-Token':token},body:JSON.stringify(payload),signal:AbortSignal.timeout(payload.decision==='cancel'?8000:55000)});

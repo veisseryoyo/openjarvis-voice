@@ -375,7 +375,7 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
   await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Prepare a change'}).click();
   await b.getByRole('heading',{name:'Prepare a sample change'}).waitFor();
   await b.getByLabel('Action',{exact:true}).selectOption('calendar_create');
-  await b.getByText('Device time zone: America/New_York',{exact:true}).waitFor();
+  await b.locator('#manual').getByText('Device time zone: America/New_York',{exact:true}).waitFor();
   await b.getByLabel('Title',{exact:true}).fill('Sample calendar handoff');
  };
  const time=async(start,end)=>{
@@ -404,7 +404,10 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await b.getByRole('button',{name:'Approve',exact:true}).click();await b.getByText(/Created Sample calendar handoff/).waitFor();
  await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Upcoming events'}).click();
  await b.getByRole('button',{name:'Show results'}).click();
- await rendered.getByText(/Sample calendar handoff/).waitFor();assert.equal(await rendered.locator('div').count(),2);assert.deepEqual(sampleOutside,[]);
+ await rendered.getByText(/Sample calendar handoff.*GMT-5/).waitFor();assert.equal(await rendered.locator('div').count(),2);assert.deepEqual(sampleOutside,[]);
+ await rendered.getByText('Device time zone: America/New_York',{exact:true}).waitFor();
+ await b.waitForFunction(()=>{const t=document.querySelector('#thread');return t.scrollHeight-t.scrollTop-t.clientHeight<2;});
+ if(process.env.JARVIS_SCREENSHOTS)await b.screenshot({path:resolve(out,`jarvis-calendar-results-${desktop?'desktop':'mobile'}.png`),fullPage:true});
  console.log('Simulated Calendar blocks skipped and repeated times, reviews both exact offsets, cancels cleanly and adds exactly one approved event.');
  await b.getByRole('button',{name:'Connections',exact:true}).click();await b.getByRole('button',{name:'Saved memory',exact:true}).click();
  await b.getByRole('dialog',{name:'Saved memory',exact:true}).waitFor();await b.getByRole('textbox',{name:'New memory'}).fill('Only a fixture note');await b.getByRole('button',{name:'Save memory',exact:true}).click();

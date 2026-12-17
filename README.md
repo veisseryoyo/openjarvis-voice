@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.43.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.44.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -336,7 +336,9 @@ Saving a note is deliberate. Once signed in, recent saved notes are
 automatically included in local model turns. Sign out to chat without notes. If loading saved notes takes more than 12
 seconds before a turn, the app stops waiting without sending the message to
 the model. A typed draft remains available to retry or edit. The app does not keep full chat history after closing the session.
-Calendar dates use the device time zone shown in the form. Review shows
+Upcoming events shows the device time zone and the actual GMT offset on
+each timed start, so a repeated local hour stays distinguishable. All-day
+entries keep their calendar date without a midnight conversion. Calendar dates use the device time zone shown in the form. Review shows
 both exact UTC offsets. Invalid calendar dates are rejected, not moved to a
 different day. A time skipped or repeated by a clock change must
 be changed before review; no guess is sent to Google. Events still use the

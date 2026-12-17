@@ -38,3 +38,6 @@ dialog .row{flex-wrap:wrap}#review-details:focus-visible{outline-offset:2px}
 
 /* In supporting browsers, show a multiline draft without taking over the view. */
 @supports (field-sizing:content){#message{field-sizing:content;max-height:min(30dvh,8rem);overflow-y:auto;resize:none}}
+
+.calendar-result-zone{margin:0;color:var(--muted);font-size:.82em}
+@media(max-width:550px){.bubble:not([data-chat]) strong{letter-spacing:0}}
