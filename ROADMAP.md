@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.53
+
+- Check the running package version against the lockfile and newest docs
+  on every release test run.
+
 ## Shipped: 0.4.52
 
 - The runtime version is visible in the app. The first install still needs

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.53
+
+- Added a release check that catches version drift between the package,
+  lockfile and current release docs. No change to runtime behavior.
+
 ## 0.4.52
 
 - Show the running home app version in the expanded status, so an install

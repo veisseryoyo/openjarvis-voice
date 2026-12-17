@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.53 release version consistency
+
+- The exact clean source ZIP built and passed 47 Node tests. Deliberately
+  changing its README version produced a specific failure. The unchanged
+  ZIP was used for the staged first real voice turn and authenticated HTTPS
+  first turns on both Chromium screen sizes.
+- 4 offline wake tests and 4 overlap tests passed. No new UI, real account,
+  Docker image boot or Umbrel install.
+
 ## 0.4.52 running app version
 
 - A staged runtime boot returned the version from the shipped package file
