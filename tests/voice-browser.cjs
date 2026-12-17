@@ -181,6 +181,17 @@ if(!input||!py||!modelDir)throw Error('Set the microphone fixture WAV and local 
  await again.click();await setupPage.getByText('STANDING BY',{exact:true}).waitFor();
  assert.equal(setupReads,3);assert.equal(await setupPage.locator('#mic').isEnabled(),true);assert.deepEqual(setupTurns,[]);
  await setupPage.close();console.log('Stalled or invalid startup config kept capture and chat off; a manual recheck recovered without reload.');
+ const incompletePage=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});incompletePage.setDefaultTimeout(10000);
+ await incompletePage.route('**/config.json',route=>route.fulfill({json:{...realCfg,firebase:null,firebaseStatus:'incomplete'}}));
+ await incompletePage.goto(origin);await incompletePage.getByText('STANDING BY',{exact:true}).waitFor();
+ assert.equal(await incompletePage.locator('#send').isEnabled(),true);assert.equal(await incompletePage.locator('#mic').isEnabled(),true);
+ await incompletePage.getByRole('button',{name:'Connections',exact:true}).click();
+ const setupDialog=incompletePage.getByRole('dialog',{name:'Connections',exact:true});
+ await setupDialog.getByText('Optional Google setup is incomplete. Local chat does not need it.',{exact:true}).waitFor();
+ assert.equal(await setupDialog.getByRole('button',{name:'Sign in with Google',exact:true}).count(),0);
+ assert.equal(await setupDialog.getByRole('button',{name:'Prepare a change',exact:true}).isEnabled(),false);
+ if(process.env.JARVIS_SCREENSHOTS)await incompletePage.screenshot({path:resolve(out,`jarvis-optional-config-${desktop?'desktop':'mobile'}.png`),fullPage:true});
+ await incompletePage.close();console.log('Incomplete optional Google setup exposed a clear status while keeping local voice and text available.');
  const failure=await browser.newPage({viewport:desktop?{width:1440,height:960}:{width:390,height:844}});failure.setDefaultTimeout(12000);await failure.context().grantPermissions(['microphone'],{origin});
  let due=[];
  await failure.route('**/api/converse',route=>{

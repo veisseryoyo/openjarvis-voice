@@ -1,5 +1,15 @@
 # Local Voice Edition verification
 
+## 0.4.51 optional Google setup isolation
+
+- Live loopback process fixtures started with incomplete or invalid Google
+  config, kept sign-in data out of the response and blocked Workspace review.
+  Both staged browsers showed the status and kept local voice and text
+  controls ready, without reaching Google. Inspected the Connections screen.
+- Build, 46 Node tests, 4 wake tests, 4 overlap tests, both signed-in account
+  fixtures, both full staged voice suites and both authenticated HTTPS first
+  turns passed.
+
 ## 0.4.50 clean source archive
 
 - Created and extracted a Git source ZIP, checked that private config, TLS,

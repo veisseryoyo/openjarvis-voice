@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.4.50.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.4.51.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -51,7 +51,8 @@ repo and rebuild using the same Compose profile. Keep your `.env` or `.env.lan`,
 certificates, and model volumes. No new download, key, or Google setup is required.
 To revert, rebuild from the prior version's source with the same settings.
 
-Connections appears when Google is configured, so you can sign in. Once signed
+Connections appears when you configure Google. Incomplete settings are shown
+there without enabling sign-in or blocking local chat. Once signed
 in, each chat turn automatically reads and includes up to four recent saved
 notes, up to 160 characters each, in the local model context. Only saved notes
 are read from Google; the local model, transcript and recordings stay on the

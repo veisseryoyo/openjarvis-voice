@@ -117,3 +117,16 @@ printf '%s' 'RIFF0000WAVE00000000000000000000000000000000000000000000'
   }finally{controller.abort();await pending.catch(()=>{});}
  }finally{stop();await rm(modelDir,{recursive:true,force:true});}
 });
+
+
+test('partial or invalid optional Google config leaves the local app available without credentials',async()=>{
+ for(const env of [{FIREBASE_PROJECT_ID:'sample-test-project',FIREBASE_WEB_API_KEY:'NOT-PUBLISHED-PARTIAL'}, {FIREBASE_PROJECT_ID:'invalid project',FIREBASE_APP_ID:'fixture-app',FIREBASE_WEB_API_KEY:'NOT-PUBLISHED-PARTIAL'}]){
+  const {stop,url}=await start(env);
+  try{
+   const raw=await (await fetch(`${url}/config.json`)).text();assert.doesNotMatch(raw,/NOT-PUBLISHED-PARTIAL/);
+   const config=JSON.parse(raw);assert.equal(config.firebase,null);assert.equal(config.firebaseStatus,'incomplete');assert.equal(config.voiceAvailable,true);
+   const write=await fetch(`${url}/api/review`,{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:'{}'});
+   assert.equal(write.status,403);assert.equal((await write.json()).notApplied,true);
+  }finally{stop();}
+ }
+});

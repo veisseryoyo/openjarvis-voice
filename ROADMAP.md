@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.51
+
+- Local chat remains independent of optional Google setup errors. Review
+  and approval remain unavailable until Google is configured and connected.
+
 ## Shipped: 0.4.50
 
 - Verify the source archive builds independently. The actual Docker engine

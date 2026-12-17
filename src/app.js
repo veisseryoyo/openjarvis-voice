@@ -31,6 +31,7 @@ const threadAtEnd=()=>thread.scrollHeight-thread.scrollTop-thread.clientHeight<2
 thread.addEventListener('scroll',()=>{followThread=threadAtEnd();},{passive:true});
 window.addEventListener('resize',()=>{if(followThread)thread.scrollTop=thread.scrollHeight;},{passive:true});
 function bubble(who,text){const e=elt('article',undefined,`bubble ${who==='You'?'user':''}`);e.append(elt('strong',who),elt('div',text));e.lastChild.dir='auto';if(who==='You'||who==='Jarvis'){e.dataset.chat='true';document.body.classList.add('chat-started');}const follow=threadAtEnd();thread.append(e);if(follow)thread.scrollTop=thread.scrollHeight;return e;}
+const incompleteGoogleSetup=()=>cfg?.firebaseStatus==='incomplete'&&!cfg.demo;
 function refresh(){
  const modelReady=cfg?.localModelStatus==='configured';
  const speechReady=cfg?.localSpeechAvailable===true;
@@ -40,7 +41,7 @@ function refresh(){
  const proven=!fixture&&modelReady&&modelWorked&&!modelIssue;
  $('#status-summary').textContent=proven&&speechWorked&&speechReady&&!speechIssue?'Speech & model local':speechIssue?'Local speech needs attention':proven?'Model ran locally':speechWorked&&speechReady?'Speech ran locally':cfg?.demo?'Sample mode':modelReady?'Local setup':'Local setup needed';
  $('#status-dot').dataset.active=String(proven||(!speechIssue&&speechReady&&speechWorked));
- $('#settings-open').hidden=!(fb||cfg?.demo);
+ $('#settings-open').hidden=!(fb||cfg?.demo||incompleteGoogleSetup());
  const si=$('#speech-indicator'), mi=$('#model-indicator'), ti=$('#voice-timing');
  const timingCopy=describeVoiceTiming(lastVoiceTiming);
  ti.hidden=!timingCopy||fixture;ti.textContent=timingCopy?`Last turn on server: ${timingCopy}`:'';
@@ -53,7 +54,7 @@ function refresh(){
  mi.dataset.tested=String(proven);
  mi.dataset.fixture=String(fixture);
  $('#voice-disclosure').textContent=!fixture&&modelWorked?'Synthetic voice · AI-generated replies · No always-on mic':'English voice · No always-on mic';
- $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':'Firebase not configured.';
+ $('#account').textContent=cfg?.demo?'Sample Workspace only, no live voice or model.':account?`${account.email||'Google user'} · ${token?'Workspace connected':'Workspace not connected'}`:fb?'Sign in only for Google and saved memory.':incompleteGoogleSetup()?'Optional Google setup is incomplete. Local chat does not need it.':'Firebase not configured.';
  const recordingLocked=state==='recording'||state==='permission'||!!heldRecording;
  $('#sign-in').hidden=!fb||!!account;
  $('#sign-out').hidden=!account;
@@ -61,6 +62,7 @@ function refresh(){
  $('#workspace').textContent=token?'Reconnect Workspace':'Connect Google Workspace';
  $('#model-note').textContent=cfg?.demo?'Use the Workspace buttons for local test data.':cfg?.voiceAvailable?`Local chat only: ${cfg.voiceModel}. Cloud model: not connected. ${cfg.localSpeechAvailable?'Local speech files installed.':'Local speech files missing.'}${account?` Account UID: ${account.uid}`:''}`:'Local chat is off.';
  for(const el of document.querySelectorAll('#sign-in,#sign-out,#workspace,[data-action],#memory-button,#manual-workspace,#send'))el.disabled=busy||recordingLocked;
+ if(incompleteGoogleSetup())for(const el of document.querySelectorAll('[data-action],#memory-button,#manual-workspace'))el.disabled=true;
  $('#send').disabled ||= !ready();
  $('#open-fresh-chat').hidden=!thread.querySelector('[data-chat]');
  $('#open-fresh-chat').disabled=busy||recordingLocked;

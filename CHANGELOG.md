@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.51
+
+- Incomplete or invalid optional Google settings no longer keep the local
+  voice app from starting. Connections explains what is disabled.
+
 ## 0.4.50
 
 - Added a clean ZIP build check using the committed source and package lock,
