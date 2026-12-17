@@ -1,5 +1,10 @@
 # Changes
 
+## 0.5.17
+
+- Add Joe (American English), an optional local Piper voice. The default
+  voice, natural pace and household access setting are unchanged.
+
 ## 0.5.16
 
 - Add an optional local Piper pace setting for slower spoken replies.

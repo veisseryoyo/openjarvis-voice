@@ -45,6 +45,17 @@ test('Piper pace is reported as a validated length multiplier',async()=>{
  }
 });
 
+test('Joe is an optional Piper preset and keeps the natural default pace',async()=>{
+ const modelDir=await mkdtemp(join(tmpdir(),'jarvis-joe-'));
+ const {stop,url}=await start({PIPER_VOICE:'joe',PIPER_LENGTH_SCALE:'1.00',LOCAL_SPEECH_MODELS:modelDir});
+ try{
+  const config=async()=>await (await fetch(`${url}/config.json`)).json();
+  const first=await config();assert.equal(first.speechVoice,'Joe (American English)');assert.equal(first.speechLengthScale,1);assert.equal(first.localSynthesisAvailable,false);
+  for(const file of ['en_US-joe-medium.onnx','en_US-joe-medium.onnx.json'])await writeFile(join(modelDir,file),'presence fixture, never decoded');
+  assert.equal((await config()).localSynthesisAvailable,true);
+ }finally{stop();await rm(modelDir,{recursive:true,force:true});}
+});
+
 test('guest opt-in is not available on loopback, sample mode, or with Firebase settings',()=>{
  for(const [extra,reason] of [
   [{LAN_HOUSEHOLD_GUEST:'yes'},/Set LAN_HOUSEHOLD_GUEST/],

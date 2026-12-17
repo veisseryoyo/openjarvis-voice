@@ -1,5 +1,10 @@
 # Local Voice Edition verification
 
+## 0.5.17 Joe at natural pace
+
+- Verified Joe model files against the pinned hashes. See the release checks
+  below for the authenticated and household access boundaries.
+
 ## 0.5.16 local voice settings and household access
 
 - Built with Node 24 and passed 67 Node tests, including invalid pace, names,

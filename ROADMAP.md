@@ -1,5 +1,10 @@
 # Jarvis roadmap
 
+## Shipped: 0.5.17
+
+- Add the selected Joe voice with a checksum-verified download and the
+  unchanged natural pace. Keep the other presets and login defaults.
+
 ## Shipped: 0.5.16
 
 - Let the server owner slow Piper without changing mic capture, Whisper or the

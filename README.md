@@ -11,7 +11,7 @@ companion, not a full upstream runtime fork. It adapts the pinned upstream
 recorder and time-zone helpers. Review [what was actually tested](VERIFICATION.md)
 before installing it alongside other apps.
 
-**Version 0.5.16.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
+**Version 0.5.17.** See the [change log](CHANGELOG.md), [roadmap](ROADMAP.md) and
 [release checks](VERIFICATION.md) and [voice-assistant research](LANDSCAPE.md). The roadmap also records the checks and bug
 fixes required before handing off each version.
 
@@ -186,15 +186,19 @@ with the same Compose profile. Remove the setting or set it to `1.00` and
 restart to go back. Keep your existing login, TLS files and models.
 
 To change the voice, choose `PIPER_VOICE=british` for Northern English or
-`PIPER_VOICE=ryan` for Ryan (American English). Keep `PIPER_VOICE=default`
+`PIPER_VOICE=ryan` for Ryan or `PIPER_VOICE=joe` for Joe (both American
+English). Keep `PIPER_VOICE=default`
 for the previous voice. Before selecting an optional voice, run
-`./speech/download-models.sh --voice british` (or `--voice ryan`) against the
+`./speech/download-models.sh --voice british` (or use `--voice ryan` or `--voice joe`) against the
 same models directory you already use. In the store package, follow its
 [setup guide](umbrel/store-package/SETUP.md) to download files into the mounted
 models directory. Voice weights are not bundled. Upstream model cards:
 [Northern English, CC BY-SA 4.0](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_GB/northern_english_male/medium/MODEL_CARD)
 and [Ryan, CC BY-NC-SA 4.0](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_US/ryan/medium/MODEL_CARD)
-(the Ryan voice is for non-commercial use). Restart after changing the voice.
+(the Ryan voice is for non-commercial use), and
+[Joe, CC0](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/en/en_US/joe/medium/MODEL_CARD).
+Restart after changing the voice. Joe at `PIPER_LENGTH_SCALE=1.00` uses the
+pace in the natural-rate preview.
 
 ### Optional household guest access
 
