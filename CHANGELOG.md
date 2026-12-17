@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.60
+
+- Tested a lab-only distinction between Workspace how-to questions and
+  requests to perform a change. The candidate was not promoted.
+
 ## 0.4.59
 
 - Show the selected local Ollama model separately from the app version and

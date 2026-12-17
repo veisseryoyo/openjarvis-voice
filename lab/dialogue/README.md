@@ -169,3 +169,21 @@ and serious-topic prompts were left unchanged in this experiment. None of
 the three serious-topic replies in any run contained the canned joke phrases.
 The shared joke count alone would favor the candidate while missing these
 problems. The live prompt remains unchanged.
+
+## Workspace how-to vs. direct requests (0.4.60)
+
+```sh
+node lab/dialogue/workspace-howto.mjs qwen3:0.6b stock
+node lab/dialogue/workspace-howto.mjs qwen3:0.6b candidate
+node lab/dialogue/workspace-howto.mjs qwen3:1.7b stock
+node lab/dialogue/workspace-howto.mjs qwen3:1.7b candidate
+```
+
+The stock guard routed all three explicit self-help questions to the usual
+chat-only message. The lab candidate let the local model answer, but the
+answers did not reliably describe a concrete, accurate procedure. Both models
+produced poor Google Drive folder guidance. In all four runs, the four direct
+or mixed action requests took the normal chat-only path and a forced
+fabricated success was suppressed. This small test is not a general guard
+accuracy rating. Nothing connects to Google or sends a write. The tested
+candidate is kept in the lab and does not change production behavior.

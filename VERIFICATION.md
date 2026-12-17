@@ -1,5 +1,14 @@
 # Local Voice Edition verification
 
+## 0.4.60 Workspace how-to comparison
+
+- Ran both variants on both real local models with eight turns per run
+  plus a simulated false-receipt check. Direct and mixed write requests
+  stayed intercepted. Model how-to guidance was not reliable enough to
+  ship. No Google requests or live changes.
+- Build, 50 Node tests, 4 wake tests, 4 overlap tests and both staged
+  authenticated HTTPS first turns passed. No app runtime changes.
+
 ## 0.4.59 selected model status
 
 - Both staged Chromium sizes displayed the configured model tag before and

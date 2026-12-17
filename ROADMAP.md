@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.60
+
+- Confirmed the chat-only guard overmatches some simple how-to questions.
+  Model-only answers were unreliable. Prefer grounded in-app guidance in a
+  future comparison without giving chat any write access.
+
 ## Shipped: 0.4.59
 
 - A model change can be checked in the expanded status without signing into
