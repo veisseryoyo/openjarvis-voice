@@ -6,7 +6,7 @@ import {createVerify, createHash, timingSafeEqual} from 'node:crypto';
 import {isValidTimeZone} from './src/upstream/timezone.js';
 import {workspace} from './src/google.js';
 import {writeApprovalFlow} from './src/approval.js';
-import {makeLocalBrain} from './src/local-brain.js';
+import {makeLocalBrain,readPcm} from './src/local-brain.js';
 import {localSpeech} from './src/local-speech.js';
 import {clientDisconnect} from './src/client-disconnect.js';
 import {voiceTimingHeader} from './src/voice-timing.js';
@@ -43,7 +43,7 @@ const voiceModel=e.LOCAL_LLM_MODEL||'qwen3:1.7b';
 const speech=localSpeech({python:e.LOCAL_SPEECH_PYTHON,modelDir:e.LOCAL_SPEECH_MODELS});
 const voiceApi=makeLocalBrain({model:voiceModel,speech});
 const config={localMode:true,voiceAvailable:!demo,voiceModel,speechModel:'Piper (local)',firebase:project&&e.FIREBASE_WEB_API_KEY&&e.FIREBASE_APP_ID?{projectId:project,apiKey:e.FIREBASE_WEB_API_KEY,appId:e.FIREBASE_APP_ID,authDomain}:null,provider,model:voiceModel,demo};
-let cached={}, until=0, verifyPending=null, active=false, lastStart=0;
+let cached={}, until=0, verifyPending=null, active=false, lastStart=0,lastTranscribeStart=0;
 const speechSlots=new Map();
 const parsePart = s=>JSON.parse(Buffer.from(s,'base64url').toString('utf8'));
 async function authorize(h) {
@@ -93,7 +93,7 @@ async function handler(req,res){
  try{
   if(req.method==='GET'&&req.url==='/healthz')return send(200,{status:'ok'});
   if(req.method==='GET'&&req.url==='/config.json')return send(200,{...config,localSpeechAvailable:speech.available(),localModelStatus:demo?'demo':await voiceApi.status()});
-  if(req.method==='POST'&&['/api/converse','/api/speak'].includes(req.url)){
+  if(req.method==='POST'&&['/api/converse','/api/speak','/api/transcribe'].includes(req.url)){
    if(demo)return send(503,{error:'Local conversation is disabled in sample mode.'});
    if(req.headers.origin!==origin.origin||req.headers['content-type']!=='application/json')return send(403,{error:'Open the local app to request a reply.'});
    const uid='host-authorized-local-chat';
@@ -106,6 +106,20 @@ async function handler(req,res){
     speechSlots.delete(input.id);
     try{const started=performance.now();const wav=await voiceApi.speak({text:slot.text,uid,signal});if(signal.aborted)return;
      res.setHeader('Server-Timing',voiceTimingHeader({synthesis:performance.now()-started}));res.writeHead(200,{'Content-Type':'audio/wav','Content-Length':wav.byteLength});return res.end(wav);}catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'Could not generate spoken audio.',...voiceComponent(err)});}
+   }
+   if(req.url==='/api/transcribe'){
+    if(Object.keys(input).length!==1||!Object.hasOwn(input,'clip'))return send(400,{error:'Only a recording can be transcribed here.',component:'recording'});
+    if(active)return send(429,{error:'The previous local turn is still finishing. Try again shortly.'});
+    if(Date.now()-lastTranscribeStart<1200)return send(429,{error:'Wait a moment before transcribing another recording.'});
+    active=true;lastTranscribeStart=Date.now();
+    try{
+     const started=performance.now();
+     const transcript=await speech.transcribe(readPcm(input.clip),{signal});
+     if(signal.aborted)return;
+     res.setHeader('Server-Timing',voiceTimingHeader({transcription:performance.now()-started}));
+     return send(200,{transcript});
+    }catch(err){if(signal.aborted)return;return send(err.status||502,{error:err.status?err.message:'Local transcription did not finish.',...voiceComponent(err)});}
+    finally{active=false;}
    }
    const {clip=null,message='',memory=[],history=[],timeZone='UTC'}=input;
    if((!clip&&(typeof message!=='string'||message.length>6000||!message.trim()))||(clip&&(typeof clip!=='object'||Array.isArray(clip)))||typeof timeZone!=='string'||timeZone.length>80||!isValidTimeZone(timeZone)||!Array.isArray(memory)||memory.length>8||memory.some(v=>typeof v!=='string'||v.length>1500)||!Array.isArray(history)||history.length>8||history.some(h=>!h||!['user','assistant'].includes(h.role)||typeof h.text!=='string'||h.text.length>2000))return send(400,{error:'Invalid conversation data.'});

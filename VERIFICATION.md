@@ -1,5 +1,16 @@
 # Local Voice Edition verification
 
+## 0.4.26 optional transcript review
+
+- Tested the local transcription endpoint for same-origin, sample mode and
+  clip-only inputs. Both full staged browser sizes used real Whisper before
+  review. Cancel and a hidden-tab result made no model request; explicit send
+  sent only edited text and preserved a separate typed draft. Inspected both
+  review layouts.
+- Built, ran 39 Node tests, 3 wake tests and 2 overlap tests and ran a real
+  first browser turn over the staged authenticated HTTPS LAN fixture. No
+  physical phone, actual Docker daemon, Umbrel, Google account or new access.
+
 ## 0.4.25 prompt-layout comparison
 
 - Ran both model sizes in isolated local Ollama with matched synthetic

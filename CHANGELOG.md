@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.26
+
+- Added a default-off transcript review for voice turns. The local server
+  transcribes first; only explicitly approved text reaches the model. Cancel
+  or leave the tab to discard the review. Existing typed drafts stay.
+
 ## 0.4.25
 
 - Expanded the local dialogue lab with opener, greeting and practical

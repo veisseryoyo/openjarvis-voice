@@ -28,6 +28,7 @@ test('sample server exposes allowlisted files and disables local chat in sample 
  try{
   const r=await fetch(`${url}/`);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.match(await r.text(),/Jarvis/);
   assert.equal((await fetch(`${url}/api/converse`,{method:'POST'})).status,503);
+  assert.equal((await fetch(`${url}/api/transcribe`,{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:'{}'})).status,503);
  }finally{stop();}
 });
 
@@ -41,5 +42,22 @@ test('setup recheck notices newly mounted speech files and short audio is not a 
   assert.equal(await check(),true);
   const r=await fetch(`${url}/api/converse`,{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({clip:{audio:Buffer.alloc(80).toString('base64'),mimeType:'audio/pcm'}})});
   assert.equal(r.status,400);const e=await r.json();assert.equal(e.component,'recording');assert.match(e.error,/a little longer/);
+ }finally{stop();await rm(modelDir,{recursive:true,force:true});}
+});
+
+test('transcript review endpoint accepts only audio and never produces a model reply',async()=>{
+ const modelDir=await mkdtemp(join(tmpdir(),'jarvis-transcript-test-'));
+ const engine=join(modelDir,'transcription-fixture');
+ for(const file of ['ggml-tiny.en.bin','en_US-ljspeech-medium.onnx','en_US-ljspeech-medium.onnx.json'])await writeFile(join(modelDir,file),'presence fixture, never decoded');
+ await writeFile(engine,`#!/bin/sh\n[ "$2" = "transcribe" ] || exit 2\nread -r ignored || true\nprintf '%s' '{"transcript":"fixture words"}'\n`,{mode:0o700});
+ const {stop,url}=await start({LOCAL_SPEECH_MODELS:modelDir,LOCAL_SPEECH_PYTHON:engine});
+ try{
+  const clip={audio:Buffer.alloc(10000).toString('base64'),mimeType:'audio/pcm'};
+  const post=(origin,body)=>fetch(`${url}/api/transcribe`,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await post('http://different-origin.invalid',{clip})).status,403);
+  assert.equal((await post(url,{clip,memory:['not part of transcription']})).status,400);
+  const ok=await post(url,{clip});assert.equal(ok.status,200);
+  assert.match(ok.headers.get('server-timing'),/^transcription;dur=\d+$/);
+  assert.deepEqual(await ok.json(),{transcript:'fixture words'});
  }finally{stop();await rm(modelDir,{recursive:true,force:true});}
 });

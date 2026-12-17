@@ -1,5 +1,11 @@
 # Jarvis roadmap
 
+## Shipped: 0.4.26
+
+- Optional transcript editing can recover recognition mistakes without
+  changing the normal tap-to-send flow. Tested with the staged local voice
+  pipeline; native handset editing and speech still need on-device checks.
+
 ## Shipped: 0.4.25
 
 - Prompt-layout checks now include common voice openers and everyday

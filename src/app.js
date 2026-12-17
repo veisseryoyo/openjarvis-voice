@@ -14,6 +14,8 @@ const $=s=>document.querySelector(s);
 const thread=$('#thread'), hero=$('#hero'), review=$('#review'), msg=$('#message'), freshChat=$('#fresh-chat');
 let cfg, fb, account, token, demoReq, playbackBlocked=false, samples=[], busy=false, history=[], recorder=null, state='idle', player=null, modelWorked=false, speechWorked=false, modelIssue=false, speechIssue=false;
 let activeReply,lastVoiceTiming={},lastTurnNotes=null;
+const transcriptReview=$('#transcript-review'),transcriptDraft=$('#transcript-draft'),reviewTranscriptMode=$('#review-transcript-mode');
+reviewTranscriptMode.checked=false;
 let meterStop=()=>{}, captureEpoch=0, pendingCapture, micIssue='', micIssueMessage='';
 const trace=$('#mic-trace');
 function stopMeter(){meterStop();meterStop=()=>{};trace.replaceChildren();trace.setAttribute('hidden','');}
@@ -62,9 +64,12 @@ function refresh(){
  $('#open-fresh-chat').hidden=!thread.querySelector('[data-chat]');
  $('#open-fresh-chat').disabled=busy||state==='permission'||state==='recording';
  $('#mic').disabled=!canRecord()||busy||state==='permission';
- $('#mic').setAttribute('aria-label',state==='recording'?'Stop recording and send':state==='speaking'?'Interrupt and start recording':'Start recording');
+ $('#mic').setAttribute('aria-label',state==='recording'?(reviewTranscriptMode.checked?'Stop recording and review':'Stop recording and send'):state==='speaking'?'Interrupt and start recording':'Start recording');
  $('#cancel-voice').hidden=state!=='recording';
+ $('#review-transcript-setting').hidden=!canRecord();
+ reviewTranscriptMode.disabled=busy||state==='recording'||state==='permission';
  $('#cancel-reply').hidden=state!=='working'||!activeReply;
+ $('#cancel-reply').textContent=activeReply?.phase==='transcribing'?'Cancel transcription':'Cancel reply';
  $('#play').hidden=!player||!playbackBlocked||state==='speaking';
  $('#stop-play').hidden=!player||state!=='speaking';
  $('#retry-voice').hidden=!cfg||cfg.demo||state!=='idle'||busy||(!modelIssue&&!speechIssue&&modelReady&&cfg.localSpeechAvailable);
@@ -242,7 +247,7 @@ function cancelReply(){
  const reply=activeReply;
  if(!reply||reply.controller.signal.aborted)return;
  reply.controller.abort();stopSlowReplyCue(reply);clearPlayback();
- setState('idle',reply.phase==='spoken'?'Audio canceled. The reply is in the transcript.':reply.phase==='sent'?'Stopped waiting. No new reply will appear.':'Canceled before sending the chat turn.');
+ setState('idle',reply.phase==='spoken'?'Audio canceled. The reply is in the transcript.':reply.phase==='sent'?'Stopped waiting. No new reply will appear.':reply.phase==='transcribing'?'Stopped waiting for the transcript. Nothing was sent to the model.':'Canceled before sending the chat turn.');
 }
 $('#cancel-reply').onclick=cancelReply;
 async function converse({clip,message},reply){
@@ -273,6 +278,40 @@ async function converse({clip,message},reply){
   await playReply();
  }catch(e){signal.throwIfAborted();if(e.component==='speech')speechIssue=true;setState('idle','Audio failed. The reply is available below.');feedback(e.message);}
 }
+function reviewRecognizedText(text){
+ return new Promise(resolve=>{
+  const help=$('#transcript-review-help');help.textContent='';
+  transcriptDraft.value=text;transcriptReview.returnValue='cancel';
+  const onSubmit=e=>{
+   if(e.submitter?.value==='send'&&!transcriptDraft.value.trim()){
+    e.preventDefault();help.textContent='Enter some text to send, or choose Cancel.';transcriptDraft.focus();
+   }
+  };
+  const form=transcriptReview.querySelector('form');form.addEventListener('submit',onSubmit);
+  transcriptReview.addEventListener('close',()=>{
+   const value=transcriptReview.returnValue==='send'?transcriptDraft.value.trim():'';
+   transcriptDraft.value='';help.textContent='';form.removeEventListener('submit',onSubmit);resolve(value);
+  },{once:true});
+  transcriptReview.showModal();
+ });
+}
+async function transcribeForReview(clip,reply){
+ const {signal}=reply.controller;
+ waitCue(reply,'transcribing','Transcribing on your home server…','Still waiting for the local transcript. You can cancel.');
+ const response=await voiceRequest('/api/transcribe',{clip},signal).catch(e=>{
+  signal.throwIfAborted();if(e.component==='speech')speechIssue=true;throw e;
+ });
+ const {transcript}=await response.json();signal.throwIfAborted();stopSlowReplyCue(reply);
+ if(document.hidden){setState('idle','Transcript discarded. Nothing was sent to the model.');return;}
+ if(typeof transcript!=='string'||!transcript.trim()){
+  setState('idle','No words were recognized. Nothing was sent to the model.');return;
+ }
+ speechWorked=true;speechIssue=false;
+ setState('idle','Review the transcript before sending it to the model.');
+ const text=await reviewRecognizedText(transcript);signal.throwIfAborted();
+ if(!text){setState('idle','Transcript discarded. Nothing was sent to the model.');return;}
+ await converse({message:text},reply);
+}
 async function finishRecording(discard=false){
  const session=recorder;if(!session)return;recorder=null;stopMeter();
  if(discard){
@@ -283,7 +322,10 @@ async function finishRecording(discard=false){
  await run(()=>runReply(async reply=>{
   const {signal}=reply.controller;setState('working','Preparing your recording…');
   const blob=await session.stop();signal.throwIfAborted();
-  if(!blob)throw Error('No audio was recorded.');await converse({clip:await waitForReplyStep(toProviderClip(blob),signal)},reply);
+  if(!blob)throw Error('No audio was recorded.');
+  const clip=await waitForReplyStep(toProviderClip(blob),signal);
+  if(reviewTranscriptMode.checked)await transcribeForReview(clip,reply);
+  else await converse({clip},reply);
  }));
 }
 function discardCapture(){
@@ -303,7 +345,7 @@ $('#mic').onclick=async()=>{
    recorder=null;stopMeter();setState('idle','Microphone stopped. Nothing was sent.');
   }});
   if(epoch!==captureEpoch||document.hidden){await session.stop(true);if(epoch===captureEpoch)setState('idle');return;}
-  pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording');
+  pendingCapture=null;micIssue='';micIssueMessage='';recorder=session;setState('recording',reviewTranscriptMode.checked?'Listening. Tap the microphone to transcribe locally before sending to the model.':undefined);
   const path=document.createElementNS('http://www.w3.org/2000/svg','path');
   trace.append(path);
   meterStop=watchMic(session.stream,samples=>{trace.removeAttribute('hidden');path.setAttribute('d',micTrace(samples));});
@@ -332,7 +374,7 @@ $('#composer').onsubmit=e=>{e.preventDefault();run(async()=>{
  });
 });};
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){discardCapture();if(state==='speaking')stopPlayback();}
+ if(document.hidden){discardCapture();if(transcriptReview.open)transcriptReview.close('cancel');if(state==='speaking')stopPlayback();}
 });
 window.addEventListener('pagehide',()=>{discardCapture();if(state==='speaking')stopPlayback();else clearPlayback();});
 try{
